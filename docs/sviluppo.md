@@ -1,0 +1,133 @@
+# Guida per lo sviluppo
+
+Dettagli tecnici di Financee. Per una panoramica dell'app vedi il
+[README](../README.md).
+
+## Comandi
+
+```bash
+flutter pub get
+dart run build_runner build --delete-conflicting-outputs   # dopo modifiche alle tabelle
+dart test                                                  # test (logica, CSV, database, backup)
+flutter build web --no-tree-shake-icons                    # build web in build/web
+flutter run -d chrome                                      # web in sviluppo
+flutter run                                                # Android / iOS
+dart run tool/generate_sample_report.dart                  # rigenera docs/esempi
+```
+
+Dopo un aggiornamento di `drift` va ricompilato il worker web:
+`dart compile js -O4 tool/drift_worker.dart -o web/drift_worker.js`; dopo un
+aggiornamento di `sqlite3` va scaricato il `sqlite3.wasm` della stessa versione
+dalle release di [sqlite3.dart](https://github.com/simolus3/sqlite3.dart/releases).
+
+## Database
+
+Gli importi sono salvati in **centesimi interi** (niente errori di arrotondamento).
+
+Schema del database (versione 6): `accounts` (con il tipo: normale o buoni
+pasto), `categories`, `debts` (debiti a importo totale o a rate: rata,
+numero di rate e rate già pagate; `amount_cents` è sempre il totale),
+`transactions` (entrate/uscite, ciascuna con conto e categoria; una spesa può
+avere una parte `voucher_cents` pagata dal conto dei buoni
+`voucher_account_id` ed essere il pagamento di un debito `debt_id`),
+`transfers` (da conto → a conto), `savings_goals` (obiettivo di un conto:
+saldo da raggiungere e scadenza facoltativa). L'aggiornamento dalle versioni
+precedenti è automatico (coperto da test di migrazione): dalla 1 i movimenti
+già registrati finiscono in "Conto principale"; dalla 2, 3, 4 e 5 conti e
+movimenti restano com'erano, senza buoni, debiti o obiettivi.
+
+Il database si chiama `financee` (file `financee.sqlite` su Android/iOS,
+database `financee` nel browser). Fino all'8/11/2026 l'app si chiamava
+Financiee e il database `financiee`: al primo avvio `prepareAppDatabase`
+(`lib/data/connection.dart`) ne copia tutti i dati nel nuovo, controlla che
+la copia sia identica tabella per tabella e solo allora elimina il vecchio;
+se qualcosa va storto continua a usare il vecchio e riprova all'avvio dopo.
+
+## Backup
+
+Il file di backup (`financee-backup-AAAA-MM-GG.json`) è JSON: per ogni
+tabella i nomi delle colonne e le righe così come sono nel database (date in
+secondi dal 1970), più la versione dello schema da cui è stato creato.
+Formato e ripristino sono in `lib/data/backup/backup.dart`; si ripristinano
+anche i backup creati quando l'app si chiamava Financiee.
+
+## Export CSV
+
+Separatore `;`, decimali con la virgola, date `gg/mm/aaaa`, UTF-8 con BOM
+(accenti ed € corretti in Excel), protezione dalle formule nei testi. Nel
+formato "solo movimenti" ogni trasferimento diventa due righe (uscita dal
+conto di origine, entrata in quello di destinazione), e così una spesa
+pagata in parte con i buoni pasto. Sul web il file si scarica; su mobile si
+apre il menu di condivisione.
+
+## Icona
+
+Il monogramma F (indaco-viola, con la barra centrale e la moneta verde menta)
+è disegnato in `tool/generate_app_icon.dart` e, uguale, nel logo dell'app
+(`lib/widgets/app_logo.dart`). Per rigenerare le immagini:
+
+```bash
+dart run tool/generate_app_icon.dart     # assets/branding/ e icone web
+dart run flutter_launcher_icons          # icone Android e iOS
+```
+
+Android usa l'icona adattiva (sfondo sfumato e monogramma in primo piano) e,
+da Android 13, quella monocromatica per le icone a tema.
+
+## Struttura
+
+```
+lib/
+  main.dart, app.dart, providers.dart   avvio, MaterialApp, provider Riverpod
+  core/theme/                           colori e tema
+  core/utils/                           formattazione italiana, periodi, icone/colori categorie
+  data/                                 database Drift, categorie predefinite, dati di esempio
+  data/backup/                          formato del backup, esportazione e ripristino
+  domain/                               calcoli: riepiloghi, debiti, obiettivi, buoni pasto
+  features/
+    dashboard/  transactions/  accounts/  categories/  reports/  settings/  shell/
+    backup/  debts/  goals/  meal_vouchers/
+  widgets/                              componenti condivisi (card, grafici, logo, righe movimento)
+assets/branding/                        immagini sorgente dell'icona
+web/sqlite3.wasm, web/drift_worker.js   database sul web
+tool/                                   worker Drift, generatori (CSV di esempio, icona)
+test/                                   test di logica, CSV, database e backup
+docs/screenshots/                       immagini del README
+```
+
+## Piattaforme
+
+### Web
+
+- **Uso quotidiano su Windows**: doppio clic su `avvia.bat`. Apre l'app su
+  `http://localhost:8080` (la prima volta la compila, 1-2 minuti).
+  `avvia.bat build` la ricompila dopo modifiche al codice. I dati restano nel
+  browser per quell'indirizzo; da Edge puoi anche installarla come app
+  (menu ⋯ → App → Installa questo sito come app).
+- **Sviluppo con hot reload**: `flutter run -d edge --web-port 8081` (o
+  `-d chrome`), poi `r` (hot reload), `R` (riavvio), `q` (esci). Usa sempre
+  `localhost`, non `127.0.0.1`. Il browser viene aperto con un profilo
+  temporaneo, quindi i dati possono ripartire da zero a ogni sessione: usa
+  "Dati di esempio".
+
+### iOS
+
+Si compila sul Mac con Xcode. L'identificativo è `com.financee.app`, uguale
+ad Android. Per aggiornare l'app su un iPhone senza perdere i dati non usare
+`flutter install` (disinstalla prima l'app, cancellando il database): compila
+con `flutter build ios --release` e aggiorna in place con
+`xcrun devicectl device install app --device <udid> build/ios/iphoneos/Runner.app`
+(oppure `flutter run --release`). Prima di reinstallare conviene comunque
+esportare un backup dall'app.
+
+### Android su Windows
+
+- Smart App Control di Windows, se attivo, blocca gli eseguibili non firmati
+  del motore Flutter (`flutter_tester.exe`, `impellerc.exe`,
+  `gen_snapshot.exe`, `font-subset.exe`). Per questo i test sono scritti in
+  Dart puro e si lanciano con `dart test`, e la build web usa
+  `--no-tree-shake-icons`. Le build Android restano bloccate finché Smart
+  App Control è attivo: in alternativa si sviluppa in WSL2, in un container
+  o su un'altra macchina.
+- Per Android serve Android Studio (SDK + emulatore) e poi
+  `flutter doctor --android-licenses`.
