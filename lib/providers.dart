@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'core/utils/period.dart';
 import 'core/utils/streams.dart';
 import 'data/app_database.dart';
+import 'data/backup/backup.dart' show AutoBackupFrequency;
 import 'data/connection.dart';
 import 'data/models.dart';
 import 'domain/analytics.dart';
@@ -135,6 +136,46 @@ class BackupReminderSnoozeNotifier extends Notifier<DateTime?> {
 final backupReminderSnoozeProvider =
     NotifierProvider<BackupReminderSnoozeNotifier, DateTime?>(
   BackupReminderSnoozeNotifier.new,
+);
+
+/// Impostazione salvata: backup automatico (senza chiedere nulla) ogni volta
+/// che si apre l'app, se è passato il tempo scelto dall'ultimo backup.
+class AutoBackupEnabledNotifier extends Notifier<bool> {
+  static const _key = 'auto_backup_enabled';
+
+  @override
+  bool build() =>
+      ref.watch(sharedPreferencesProvider).getBool(_key) ?? false;
+
+  void set(bool value) {
+    state = value;
+    ref.read(sharedPreferencesProvider).setBool(_key, value);
+  }
+}
+
+final autoBackupEnabledProvider =
+    NotifierProvider<AutoBackupEnabledNotifier, bool>(
+  AutoBackupEnabledNotifier.new,
+);
+
+/// Ogni quanto eseguire il backup automatico, se attivo.
+class AutoBackupFrequencyNotifier extends Notifier<AutoBackupFrequency> {
+  static const _key = 'auto_backup_frequency_days';
+
+  @override
+  AutoBackupFrequency build() => AutoBackupFrequency.fromDays(
+        ref.watch(sharedPreferencesProvider).getInt(_key),
+      );
+
+  void set(AutoBackupFrequency value) {
+    state = value;
+    ref.read(sharedPreferencesProvider).setInt(_key, value.days);
+  }
+}
+
+final autoBackupFrequencyProvider =
+    NotifierProvider<AutoBackupFrequencyNotifier, AutoBackupFrequency>(
+  AutoBackupFrequencyNotifier.new,
 );
 
 // -----------------------------------------------------------------------------

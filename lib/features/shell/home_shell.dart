@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../providers.dart';
 import '../../widgets/app_logo.dart';
 import '../accounts/accounts_screen.dart';
+import '../backup/auto_backup.dart';
 import '../categories/categories_screen.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../reports/reports_screen.dart';
@@ -38,8 +39,31 @@ const _movementsTab = 1;
 const _accountsTab = 2;
 const _categoriesTab = 4;
 
-class _HomeShellState extends ConsumerState<HomeShell> {
+class _HomeShellState extends ConsumerState<HomeShell>
+    with WidgetsBindingObserver {
   int _index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => maybeRunAutomaticBackup(ref),
+    );
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      maybeRunAutomaticBackup(ref);
+    }
+  }
 
   late final List<Widget> _pages = [
     DashboardScreen(

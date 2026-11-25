@@ -23,6 +23,24 @@ String backupFileName(DateTime d) =>
 
 String _two(int n) => n.toString().padLeft(2, '0');
 
+/// Ogni quanto eseguire il backup automatico.
+enum AutoBackupFrequency {
+  daily(1, 'Ogni giorno'),
+  weekly(7, 'Ogni settimana'),
+  monthly(30, 'Ogni mese');
+
+  const AutoBackupFrequency(this.days, this.label);
+
+  /// Ogni quanti giorni è dovuto un nuovo backup.
+  final int days;
+
+  /// Etichetta da mostrare nelle impostazioni.
+  final String label;
+
+  static AutoBackupFrequency fromDays(int? days) => AutoBackupFrequency.values
+      .firstWhere((f) => f.days == days, orElse: () => AutoBackupFrequency.weekly);
+}
+
 /// Righe di una tabella: nomi delle colonne e valori così come sono salvati
 /// nel database (le date sono secondi dal 1970).
 class BackupTable {

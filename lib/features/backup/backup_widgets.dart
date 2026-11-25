@@ -7,6 +7,7 @@ import '../../data/backup/backup.dart';
 import '../../providers.dart';
 import '../../widgets/common.dart';
 import '../reports/export/file_export.dart';
+import 'auto_backup_target.dart';
 import 'restore_backup_screen.dart';
 
 /// Dopo quanti giorni dall'ultimo backup la dashboard lo ricorda.
@@ -46,10 +47,13 @@ Future<bool> exportBackup(BuildContext context, WidgetRef ref) async {
   }
 }
 
-/// `true` se l'ultimo backup manca o è più vecchio di [kBackupReminderDays].
-bool backupIsDue(DateTime? lastBackup, DateTime now) =>
-    lastBackup == null ||
-    now.difference(lastBackup).inDays >= kBackupReminderDays;
+/// `true` se l'ultimo backup manca o è più vecchio di [days].
+bool backupIsDue(
+  DateTime? lastBackup,
+  DateTime now, [
+  int days = kBackupReminderDays,
+]) =>
+    lastBackup == null || now.difference(lastBackup).inDays >= days;
 
 /// Card "Backup" delle impostazioni: esporta e ripristina tutti i dati.
 class BackupSettingsCard extends ConsumerStatefulWidget {
@@ -144,8 +148,69 @@ class _BackupSettingsCardState extends ConsumerState<BackupSettingsCard> {
               MaterialPageRoute(builder: (_) => const RestoreBackupScreen()),
             ),
           ),
+          if (autoBackupSupported) ...[
+            const Divider(height: 8),
+            const _AutoBackupSettings(),
+          ],
         ],
       ),
+    );
+  }
+}
+
+/// Interruttore e frequenza del backup automatico, senza conferme: ad ogni
+/// apertura dell'app, se è il momento, salva da solo nella cartella Financee
+/// (vedi [autoBackupLocationLabel]).
+class _AutoBackupSettings extends ConsumerWidget {
+  const _AutoBackupSettings();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final enabled = ref.watch(autoBackupEnabledProvider);
+    final frequency = ref.watch(autoBackupFrequencyProvider);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SwitchListTile(
+          secondary: const Icon(Icons.cloud_sync_rounded),
+          title: const Text('Backup automatico'),
+          subtitle: Text(
+            'Ad ogni apertura dell\'app, se è ora, salva da solo in '
+            '${autoBackupLocationLabel()}',
+          ),
+          value: enabled,
+          onChanged: (v) => ref.read(autoBackupEnabledProvider.notifier).set(v),
+        ),
+        if (enabled)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 8, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Ogni quanto',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SegmentedButton<AutoBackupFrequency>(
+                  segments: AutoBackupFrequency.values
+                      .map(
+                        (f) => ButtonSegment(value: f, label: Text(f.label)),
+                      )
+                      .toList(),
+                  selected: {frequency},
+                  onSelectionChanged: (s) => ref
+                      .read(autoBackupFrequencyProvider.notifier)
+                      .set(s.first),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }
