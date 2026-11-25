@@ -50,28 +50,50 @@ class BalanceCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          'Saldo di $monthName',
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            color: Colors.white.withValues(alpha: 0.85),
-                            fontWeight: FontWeight.w600,
+                  LayoutBuilder(
+                    builder: (context, constraints) => Row(
+                      children: [
+                        // Etichetta e occhio prendono tutto lo spazio lasciato
+                        // dalla pillola del risparmio; l'etichetta resta su una
+                        // riga e si rimpicciolisce solo se non ci sta.
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    'Saldo di $monthName',
+                                    maxLines: 1,
+                                    style: theme.textTheme.titleSmall?.copyWith(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.85,
+                                      ),
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              PrivacyToggleButton(
+                                color: Colors.white.withValues(alpha: 0.85),
+                                size: 20,
+                              ),
+                            ],
                           ),
                         ),
-                      ),
-                      PrivacyToggleButton(
-                        color: Colors.white.withValues(alpha: 0.85),
-                        size: 20,
-                      ),
-                      const Spacer(),
-                      if (rate != null)
-                        _GlassPill(
-                          icon: Icons.savings_rounded,
-                          text: 'Risparmio ${formatPercent(rate.clamp(-9.99, 1))}',
-                        ),
-                    ],
+                        if (rate != null) const SizedBox(width: 8),
+                        if (rate != null)
+                          _GlassPill(
+                            icon: Icons.savings_rounded,
+                            // Su schermi stretti basta l'icona del salvadanaio:
+                            // lo spazio va all'etichetta del saldo.
+                            text: constraints.maxWidth < 300
+                                ? formatPercent(rate.clamp(-9.99, 1))
+                                : 'Risparmio ${formatPercent(rate.clamp(-9.99, 1))}',
+                          ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 6),
                   FittedBox(
