@@ -29,7 +29,11 @@ dependencies:
   path_provider: ^2.1.6
   web: ^1.1.2
   file_selector: ^1.1.0
-
+  http: ^1.6.0
+  flutter_secure_storage: ^11.2.0
+  flutter_web_auth_2: ^5.1.0
+  crypto: ^3.0.8
+  flutter_svg: ^2.5.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -67,6 +71,10 @@ flutter:
   # inclusa nell'app: niente download a runtime e funziona offline.
   assets:
     - assets/fonts/OFL.txt
+    # Logo di ChatGPT fornito da OpenAI per "Continua con ChatGPT"
+    # (developers.openai.com/assets/siwc/sign-in-buttons/chatgpt-logo-black.svg).
+    # Marchio di OpenAI: va usato così com'è, solo per le funzioni OpenAI.
+    - assets/branding/chatgpt_logo.svg
   fonts:
     - family: PlusJakartaSans
       fonts:
