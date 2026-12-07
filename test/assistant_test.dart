@@ -267,6 +267,30 @@ void main() {
     });
   });
 
+  test('elenco modelli: formato del piano ChatGPT e formato API', () {
+    // Risposta reale di /v1/models con il piano ChatGPT (ridotta).
+    expect(
+      ResponsesClient.parseModelList({
+        'models': [
+          {'slug': 'gpt-reserve', 'visibility': 'hide', 'context_window': 1},
+          {'slug': 'modello-a', 'visibility': 'list'},
+          {'slug': 'modello-b', 'visibility': 'list'},
+        ],
+      }),
+      ['modello-a', 'modello-b'],
+    );
+    expect(
+      ResponsesClient.parseModelList({
+        'data': [
+          {'id': 'gpt-5-mini'},
+          {'id': 'gpt-5'},
+        ],
+      }),
+      ['gpt-5-mini', 'gpt-5'],
+    );
+    expect(ResponsesClient.parseModelList({'models': []}), isEmpty);
+  });
+
   group('Continua con ChatGPT', () {
     late ProviderContainer container;
     late _MemoryStore store;

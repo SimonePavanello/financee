@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import 'openai_client.dart';
@@ -51,12 +50,6 @@ class ResponsesClient {
       );
     }
     final body = utf8.decode(res.bodyBytes);
-    // TEMPORANEO: per capire il formato della risposta sul piano ChatGPT.
-    // Stampa solo l'elenco dei modelli (mai il token).
-    debugPrint(
-      '[Financee] GET /models -> ${res.statusCode}: '
-      '${body.length > 3000 ? '${body.substring(0, 3000)}…' : body}',
-    );
     if (res.statusCode != 200) throw _httpError(res.statusCode, body);
     return parseModelList(jsonDecode(body));
   }
