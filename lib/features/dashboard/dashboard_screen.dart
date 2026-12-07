@@ -7,6 +7,8 @@ import '../../data/sample_data.dart';
 import '../../domain/analytics.dart';
 import '../../providers.dart';
 import '../../widgets/common.dart';
+import '../assistant/assistant_providers.dart';
+import '../assistant/voice_assistant_sheet.dart';
 import '../backup/backup_widgets.dart';
 import '../debts/debt_widgets.dart';
 import '../goals/goal_widgets.dart';
@@ -187,7 +189,7 @@ class _DashboardContent extends ConsumerWidget {
   }
 }
 
-class _Header extends StatelessWidget {
+class _Header extends ConsumerWidget {
   const _Header({required this.period});
 
   final Widget period;
@@ -201,7 +203,7 @@ class _Header extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final title = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -225,6 +227,25 @@ class _Header extends StatelessWidget {
       ),
       icon: const Icon(Icons.tune_rounded),
     );
+    // L'assistente è facoltativo: il pulsante compare solo se OpenAI è
+    // collegato (si collega dalle impostazioni). Sul telefono si apre tenendo
+    // premuto il + e scorrendo verso l'alto, quindi qui serve solo sugli
+    // schermi larghi (barra laterale, senza il + in basso).
+    final wide = MediaQuery.sizeOf(context).width >= 840;
+    final actions = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (wide && ref.watch(assistantConnectedProvider)) ...[
+          IconButton.filledTonal(
+            tooltip: 'Assistente',
+            onPressed: () => openVoiceAssistant(context, ref),
+            icon: const Icon(Icons.auto_awesome_rounded),
+          ),
+          const SizedBox(width: 8),
+        ],
+        settings,
+      ],
+    );
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -234,14 +255,14 @@ class _Header extends StatelessWidget {
               Expanded(child: title),
               period,
               const SizedBox(width: 12),
-              settings,
+              actions,
             ],
           );
         }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(children: [Expanded(child: title), settings]),
+            Row(children: [Expanded(child: title), actions]),
             const SizedBox(height: 14),
             period,
           ],

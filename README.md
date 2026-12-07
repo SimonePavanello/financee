@@ -8,11 +8,13 @@
 
 Entrate, spese, conti, debiti, obiettivi di risparmio e report in un'app
 semplice e curata. Funziona offline e i dati restano sul tuo dispositivo.
+Se vuoi, un assistente AI risponde alle tue domande, anche a voce.
 
 ![Flutter](https://img.shields.io/badge/Flutter-3.47-02569B?logo=flutter&logoColor=white)
 ![Dart](https://img.shields.io/badge/Dart-3-0175C2?logo=dart&logoColor=white)
 ![Piattaforme](https://img.shields.io/badge/piattaforme-Android%20·%20iOS%20·%20Web-6E3FF3)
 ![Offline](https://img.shields.io/badge/offline-first-2BB673)
+![Assistente AI](https://img.shields.io/badge/assistente%20AI-facoltativo-10A37F)
 ![Lingua](https://img.shields.io/badge/lingua-italiano-009246)
 
 <br />
@@ -28,10 +30,15 @@ semplice e curata. Funziona offline e i dati restano sul tuo dispositivo.
 - 🔒 **Privata per scelta**: nessun account, nessun server, nessun tracciamento.
   I dati vivono in un database SQLite sul dispositivo (o nel browser) e
   all'apertura gli importi sono nascosti finché non tocchi l'occhio.
+  L'assistente AI è spento finché non lo colleghi tu.
 - 🇮🇹 **Pensata in italiano**: categorie, date, importi (`1.234,56 €`) ed
   export CSV pronti per Excel, Numbers e Google Sheets.
 - 🧾 **Fatta per la vita reale**: buoni pasto usati in parte su una spesa,
   acquisti in 3 rate, finanziamenti, trasferimenti tra conti.
+- ✨ **Un assistente che conosce i tuoi conti**: «in cosa ho speso di più?»,
+  «posso permettermi un telefono da 900 €?», «aggiungi 12 euro di pizza».
+  Puoi parlargli invece di scrivere, e da una foto dello scontrino la spesa
+  si compila da sola.
 - 📱 **Una sola app, ovunque**: Android, iOS e web, con layout adattivo
   (barra in basso su telefono, barra laterale su tablet e desktop), tema
   chiaro e scuro.
@@ -102,6 +109,44 @@ progressivo) o **solo movimenti** per tabelle pivot. Separatore `;`,
 decimali con la virgola e UTF-8 con BOM, quindi si apre correttamente in
 Excel. Esempi in [docs/esempi](docs/esempi).
 
+### ✨ Assistente AI (facoltativo)
+Collega OpenAI dalle **Impostazioni** in due modi:
+- **Continua con ChatGPT**: usi il tuo abbonamento ChatGPT (ad esempio Go
+  o Plus) con il login di OpenAI, senza chiavi da copiare. Su Android e iOS.
+- **Chiave API** di OpenAI, a consumo. Funziona anche sul web.
+
+Poi puoi:
+- **Fare domande sulle tue finanze**: dove spendi di più, quale mese è
+  andato peggio, confronti con la media, abbonamenti e spese ricorrenti,
+  come vanno gli obiettivi.
+- **Chiedere consigli per risparmiare**: l'assistente guarda le tue spese
+  per categoria e gli abbonamenti e propone azioni concrete, ognuna con il
+  risparmio stimato in euro al mese.
+- **Chiedere «posso permettermelo?»**: per una spesa una tantum, a rate o
+  mensile (abbonamento, affitto). L'app calcola il saldo prima e dopo, il
+  margine medio degli ultimi 6 mesi, quanti mesi di spese restano di
+  riserva, ricorrenti, obiettivi e rate. L'assistente dà un verdetto
+  chiaro (*Sì*, *Sì, ma con cautela*, *Meglio di no*) e, se serve, come
+  rendere la spesa possibile.
+- **Registrare movimenti parlando**: «aggiungi una spesa di 12 euro per la
+  pizza». Sceglie la categoria e scrive la descrizione; se hai più conti ti
+  chiede da quale. Il movimento compare con il pulsante **Annulla**.
+- **Parlare invece di scrivere**: tieni premuto il **+**, scorri verso
+  l'alto fino al ✨ e lascia. Si apre una scheda flottante già in ascolto
+  e la risposta compare lì, senza cambiare schermata. Se l'assistente ti fa
+  una domanda («da quale conto?»), il microfono si riapre da solo.
+- **Scansionare uno scontrino**: nel nuovo movimento, *Scansiona scontrino*
+  legge la foto e compila importo, data, categoria e descrizione.
+
+I calcoli li fa l'app, sul dispositivo: il modello riceve somme già fatte e
+non sbaglia le addizioni. A ogni domanda a OpenAI arrivano solo saldi dei
+conti, totali degli ultimi 12 mesi, obiettivi e debiti; i singoli movimenti
+partono solo quando l'assistente li cerca, e solo quelli trovati. Le
+richieste sono inviate con `store: false`, la chat resta in memoria finché
+l'app è aperta e chiave o login stanno nel portachiavi sicuro del telefono,
+fuori dai backup. La voce è trascritta dal riconoscimento vocale del
+telefono: a OpenAI arriva solo il testo.
+
 ### 🛟 Backup e ripristino
 Backup in un file JSON con tutti i dati; il ripristino mostra prima
 un'anteprima e avviene in un'unica transazione, quindi un file rovinato non
@@ -138,18 +183,23 @@ l'app con sei mesi di movimenti.
 | Database | Drift (SQLite): file nativo su mobile, SQLite WebAssembly + IndexedDB/OPFS sul web |
 | Grafici | fl_chart |
 | Export | share_plus su mobile, download diretto sul web |
+| Assistente AI | OpenAI: Responses API in streaming con il piano ChatGPT (login OAuth con PKCE su `127.0.0.1`), Chat Completions con la chiave API; function calling |
+| Voce e foto | speech_to_text (riconoscimento vocale di sistema), image_picker |
+| Segreti | flutter_secure_storage (Keychain / Keystore) |
 
 - Importi salvati in **centesimi interi**: niente errori di arrotondamento.
 - **Migrazioni automatiche** dello schema, coperte da test: i dati delle
   versioni precedenti si aggiornano da soli, e i backup vecchi si
   ripristinano nelle versioni nuove.
-- Test di logica, CSV, database e backup: `dart test`.
+- Test di logica, CSV, database, backup e assistente (con OpenAI simulato):
+  `flutter test`.
 
 ```
 lib/
   core/       tema e formattazione italiana
   data/       database Drift, backup, dati di esempio
-  domain/     calcoli: riepiloghi, debiti, obiettivi, buoni pasto
+  domain/     calcoli: riepiloghi, debiti, obiettivi, buoni pasto,
+              contesto e strumenti dell'assistente
   features/   una cartella per schermata (dashboard, movimenti, conti, report…)
   widgets/    componenti condivisi
 ```

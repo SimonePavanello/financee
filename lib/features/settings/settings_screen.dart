@@ -7,6 +7,7 @@ import '../../data/sample_data.dart';
 import '../../providers.dart';
 import '../../widgets/common.dart';
 import '../../widgets/app_logo.dart';
+import '../assistant/assistant_settings_card.dart';
 import '../backup/backup_widgets.dart';
 import '../meal_vouchers/meal_voucher_widgets.dart';
 import 'import_sossoldi_screen.dart';
@@ -152,6 +153,8 @@ class SettingsScreen extends ConsumerWidget {
                 const MealVoucherSettingsCard(),
                 const SizedBox(height: 20),
                 const BackupSettingsCard(),
+                const SizedBox(height: 20),
+                const AssistantSettingsCard(),
                 const SizedBox(height: 20),
                 AppCard(
                   padding: const EdgeInsets.fromLTRB(12, 20, 12, 12),

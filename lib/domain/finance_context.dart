@@ -1,0 +1,1031 @@
+import '../core/utils/formatters.dart';
+import '../data/app_database.dart';
+import '../data/models.dart';
+import 'debts.dart';
+import 'savings_goals.dart';
+
+/// Fotografia dei dati dell'utente da dare all'assistente: un riepilogo
+/// compatto per il prompt di sistema e gli strumenti (function calling) con
+/// cui il modello interroga i movimenti invece di fare i conti a mano.
+///
+/// Tutto è calcolato qui, in Dart: il modello riceve totali già sommati,
+/// così non sbaglia le addizioni.
+class FinanceSnapshot {
+  FinanceSnapshot({
+    required this.today,
+    required List<TransactionWithCategory> transactions,
+    this.transfers = const [],
+    this.accounts = const [],
+    this.categories = const [],
+    this.balances = const {},
+    this.goals = const [],
+    this.debts = const [],
+  }) : transactions = [...transactions]
+         ..sort((a, b) => b.tx.date.compareTo(a.tx.date));
+
+  final DateTime today;
+
+  /// Tutti i movimenti, dal più recente.
+  final List<TransactionWithCategory> transactions;
+  final List<TransferWithAccounts> transfers;
+  final List<AccountEntity> accounts;
+
+  /// Tutte le categorie, anche quelle non ancora usate (servono per
+  /// registrare movimenti nuovi).
+  final List<CategoryEntity> categories;
+
+  /// Saldo attuale di ogni conto (id -> centesimi).
+  final Map<int, int> balances;
+  final List<GoalSummary> goals;
+  final List<DebtSummary> debts;
+
+  /// Mesi di storico riassunti nel prompt di sistema.
+  static const summaryMonths = 12;
+
+  /// Massimo di righe restituite da [searchTransactions].
+  static const maxSearchResults = 200;
+
+  // ---------------------------------------------------------------------------
+  // Prompt di sistema
+  // ---------------------------------------------------------------------------
+
+  String systemPrompt() {
+    final b = StringBuffer()
+      ..writeln(
+        'Sei l\'assistente finanziario di Financee, un\'app di finanze '
+        'personali. Rispondi sempre in italiano, in modo chiaro e conciso, '
+        'usando il Markdown leggero (elenchi, grassetto) quando aiuta.',
+      )
+      ..writeln()
+      ..writeln('Regole:')
+      ..writeln(
+        '- Basati solo sui dati dell\'utente qui sotto e su quelli che '
+        'ottieni con gli strumenti. Non inventare movimenti o importi.',
+      )
+      ..writeln(
+        '- Per totali, confronti e classifiche usa gli strumenti '
+        '(get_totals, search_transactions): restituiscono somme già '
+        'calcolate. Non sommare a mano lunghe liste.',
+      )
+      ..writeln(
+        '- Gli importi sono in euro. Scrivili all\'italiana: 1.234,56 €.',
+      )
+      ..writeln('- I trasferimenti tra conti non sono né entrate né spese.')
+      ..writeln(
+        '- Puoi dare consigli pratici di budget e risparmio basati sui dati, '
+        'ma non consulenza su investimenti specifici: non sei un consulente '
+        'finanziario abilitato e, se serve, ricordalo in una riga.',
+      )
+      ..writeln(
+        '- Se i dati non bastano per rispondere, dillo e suggerisci cosa '
+        'registrare.',
+      )
+      ..writeln(
+        '- Consigli per risparmiare: guarda prima i dati (get_totals per '
+        'categoria sugli ultimi 3-6 mesi e sul mese in corso, '
+        'find_recurring_expenses per abbonamenti e spese fisse). Proponi 3-5 '
+        'azioni concrete legate alle sue spese reali, ognuna con il '
+        'risparmio stimato in euro al mese; evita consigli generici.',
+      )
+      ..writeln(
+        '- Domande come "posso permettermi…", "mi conviene comprare…", '
+        '"ce la faccio a pagare…": usa check_affordability. Apri con un '
+        'verdetto chiaro (Sì / Sì, ma con cautela / Meglio di no), poi i 2-3 '
+        'numeri che lo giustificano (saldo dopo l\'acquisto, margine '
+        'mensile medio, mesi di spese coperti) e, se non è sostenibile '
+        'subito, come renderlo possibile (quanti mesi aspettare, quanto '
+        'mettere da parte al mese, rate). Se manca l\'importo, chiedilo.',
+      )
+      ..writeln(
+        '- Puoi registrare una spesa o un\'entrata con add_transaction, ma '
+        'solo quando l\'utente te lo chiede (es. "aggiungi una spesa di 12 '
+        'euro per la pizza"). Scegli tu la categoria più adatta tra quelle '
+        'disponibili e scrivi una descrizione breve (es. "Pizza"). Se manca '
+        'l\'importo, chiedilo. Se l\'utente non dice il conto e ce n\'è più '
+        'di uno, chiedi da quale conto prima di registrare (elencali), a '
+        'meno che in questa conversazione non l\'abbia già indicato. Date '
+        'come "ieri" o "sabato" sono relative a oggi. Dopo la registrazione '
+        'conferma in una riga cosa hai aggiunto. Se lo strumento restituisce '
+        'un errore, correggi o chiedi all\'utente: non dire che è registrato.',
+      )
+      ..writeln()
+      ..writeln('Oggi è ${_iso(today)} (${formatWeekday(today)}).');
+
+    if (transactions.isEmpty) {
+      b.writeln('L\'utente non ha ancora registrato movimenti.');
+    } else {
+      b.writeln(
+        'Movimenti registrati: ${transactions.length}, dal '
+        '${_iso(transactions.last.tx.date)} al '
+        '${_iso(transactions.first.tx.date)}.',
+      );
+    }
+
+    if (accounts.isNotEmpty) {
+      b
+        ..writeln()
+        ..writeln('Conti (saldo attuale):');
+      for (final a in accounts) {
+        final kind = a.kind == AccountKind.mealVoucher ? ' [buoni pasto]' : '';
+        b.writeln('- ${a.name}$kind: ${formatMoney(balances[a.id] ?? 0)}');
+      }
+      final total = accounts.fold<int>(0, (s, a) => s + (balances[a.id] ?? 0));
+      b.writeln('Patrimonio totale: ${formatMoney(total)}');
+    }
+
+    if (categories.isNotEmpty) {
+      String names(TxType type) => [
+        for (final c in categories)
+          if (c.type == type) c.name,
+      ].join(', ');
+      b
+        ..writeln()
+        ..writeln('Categorie di spesa disponibili: ${names(TxType.expense)}.')
+        ..writeln('Categorie di entrata disponibili: ${names(TxType.income)}.');
+    }
+
+    final categoryNames = {
+      for (final t in transactions)
+        t.category.name: t.isIncome ? 'entrata' : 'spesa',
+    };
+    if (categoryNames.isNotEmpty) {
+      b
+        ..writeln()
+        ..writeln(
+          'Categorie usate: '
+          '${categoryNames.entries.map((e) => '${e.key} (${e.value})').join(', ')}.',
+        );
+    }
+
+    final from = DateTime(today.year, today.month - (summaryMonths - 1));
+    final months = monthlyTotals(from, DateTime(today.year, today.month + 1));
+    if (months.any((m) => m.count > 0)) {
+      b
+        ..writeln()
+        ..writeln('Ultimi $summaryMonths mesi (entrate / spese / saldo):');
+      for (final m in months) {
+        b.writeln(
+          '- ${_month(m.month)}: ${formatMoney(m.incomeCents)} / '
+          '${formatMoney(m.expenseCents)} / '
+          '${formatMoney(m.incomeCents - m.expenseCents)}'
+          '${m.month.year == today.year && m.month.month == today.month ? ' (mese in corso)' : ''}',
+        );
+      }
+    }
+
+    if (goals.isNotEmpty) {
+      b
+        ..writeln()
+        ..writeln('Obiettivi di risparmio:');
+      for (final g in goals) {
+        final deadline = g.deadline == null
+            ? ''
+            : ', entro ${_iso(g.deadline!)}';
+        final pace = g.monthlySavingCents == null
+            ? ''
+            : ', ritmo attuale ${formatMoney(g.monthlySavingCents!)}/mese';
+        b.writeln(
+          '- ${g.goal.name} (conto ${g.account.name}): '
+          '${formatMoney(g.balanceCents)} di ${formatMoney(g.targetCents)}'
+          '$deadline$pace',
+        );
+      }
+    }
+
+    final openDebts = debts.where((d) => !d.isPaidOff).toList();
+    if (openDebts.isNotEmpty) {
+      b
+        ..writeln()
+        ..writeln('Debiti da restituire:');
+      for (final d in openDebts) {
+        final rate = d.isInstallments
+            ? ', rata ${formatMoney(d.installmentCents)}, '
+                  '${d.remainingInstallments} rate rimaste'
+            : '';
+        b.writeln(
+          '- ${d.debt.name}: restano ${formatMoney(d.remainingCents)} '
+          'di ${formatMoney(d.amountCents)}$rate',
+        );
+      }
+    }
+
+    return b.toString();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Strumenti
+  // ---------------------------------------------------------------------------
+
+  /// Definizioni degli strumenti nel formato di OpenAI (Chat Completions).
+  static final List<Map<String, Object?>> toolDefinitions = [
+    {
+      'type': 'function',
+      'function': {
+        'name': 'get_totals',
+        'description':
+            'Somme di entrate e/o spese in un intervallo di date, '
+            'raggruppate per mese, per categoria, per conto o per '
+            'categoria e mese. Usalo per domande come "in cosa ho speso di '
+            'più", "quale mese ho speso di più", "quanto ho speso in '
+            'ristoranti quest\'anno".',
+        'parameters': {
+          'type': 'object',
+          'properties': {
+            'from': {
+              'type': 'string',
+              'description': 'Primo giorno incluso, formato YYYY-MM-DD.',
+            },
+            'to': {
+              'type': 'string',
+              'description': 'Ultimo giorno incluso, formato YYYY-MM-DD.',
+            },
+            'group_by': {
+              'type': 'string',
+              'enum': ['month', 'category', 'account', 'category_month'],
+            },
+            'type': {
+              'type': 'string',
+              'enum': ['expense', 'income', 'all'],
+              'description': 'Quali movimenti sommare. Predefinito: expense.',
+            },
+            'category': {
+              'type': 'string',
+              'description': 'Facoltativo: limita a una categoria (nome).',
+            },
+          },
+          'required': ['from', 'to', 'group_by'],
+        },
+      },
+    },
+    {
+      'type': 'function',
+      'function': {
+        'name': 'search_transactions',
+        'description':
+            'Elenca i singoli movimenti che rispettano i filtri, con totale '
+            'e numero dei risultati. Usalo per trovare spese specifiche '
+            '(es. "abbonamenti", "Amazon"), le spese più grandi o i '
+            'movimenti di un giorno.',
+        'parameters': {
+          'type': 'object',
+          'properties': {
+            'from': {'type': 'string', 'description': 'YYYY-MM-DD, incluso.'},
+            'to': {'type': 'string', 'description': 'YYYY-MM-DD, incluso.'},
+            'query': {
+              'type': 'string',
+              'description':
+                  'Testo da cercare nella descrizione, nella categoria o '
+                  'nel conto (senza distinzione di maiuscole).',
+            },
+            'category': {'type': 'string', 'description': 'Nome categoria.'},
+            'account': {'type': 'string', 'description': 'Nome conto.'},
+            'type': {
+              'type': 'string',
+              'enum': ['expense', 'income', 'all'],
+            },
+            'min_amount': {
+              'type': 'number',
+              'description': 'Importo minimo in euro.',
+            },
+            'max_amount': {
+              'type': 'number',
+              'description': 'Importo massimo in euro.',
+            },
+            'sort': {
+              'type': 'string',
+              'enum': ['date', 'amount'],
+              'description':
+                  'date = più recenti prima, amount = più grandi '
+                  'prima. Predefinito: date.',
+            },
+            'limit': {
+              'type': 'integer',
+              'description':
+                  'Quanti movimenti restituire (max 200). '
+                  'Predefinito 30.',
+            },
+          },
+        },
+      },
+    },
+    {
+      'type': 'function',
+      'function': {
+        'name': 'find_recurring_expenses',
+        'description':
+            'Trova le spese che si ripetono (abbonamenti, bollette, rate): '
+            'stessa descrizione e importo simile in almeno 3 mesi diversi '
+            'negli ultimi 12 mesi.',
+        'parameters': {'type': 'object', 'properties': {}},
+      },
+    },
+    {
+      'type': 'function',
+      'function': {
+        'name': 'check_affordability',
+        'description':
+            'Valuta se l\'utente può permettersi una spesa: saldo '
+            'disponibile prima e dopo, entrate, spese e margine medi degli '
+            'ultimi mesi, spese ricorrenti, obiettivi e rate, fondo di '
+            'emergenza, con un verdetto indicativo. Per spese una tantum, a '
+            'rate o mensili (abbonamenti, affitto).',
+        'parameters': {
+          'type': 'object',
+          'properties': {
+            'amount': {
+              'type': 'number',
+              'description':
+                  'Importo in euro: il totale per una spesa una tantum o a '
+                  'rate, la cifra mensile se monthly è true.',
+            },
+            'installments': {
+              'type': 'integer',
+              'description':
+                  'Numero di rate mensili, se la spesa si paga a rate.',
+            },
+            'monthly': {
+              'type': 'boolean',
+              'description':
+                  'true se è un costo che si ripete ogni mese (es. '
+                  'abbonamento, affitto, rata dell\'auto).',
+            },
+            'account': {
+              'type': 'string',
+              'description': 'Facoltativo: conto da cui pagherebbe.',
+            },
+          },
+          'required': ['amount'],
+        },
+      },
+    },
+    {
+      'type': 'function',
+      'function': {
+        'name': 'add_transaction',
+        'description':
+            'Registra una spesa o un\'entrata nell\'app. Usalo solo quando '
+            'l\'utente chiede di aggiungere un movimento. Se manca il conto e '
+            'l\'utente ne ha più di uno, prima chiedigli quale.',
+        'parameters': {
+          'type': 'object',
+          'properties': {
+            'type': {
+              'type': 'string',
+              'enum': ['expense', 'income'],
+              'description': 'expense = spesa, income = entrata.',
+            },
+            'amount': {
+              'type': 'number',
+              'description': 'Importo in euro, positivo (es. 12.5).',
+            },
+            'category': {
+              'type': 'string',
+              'description':
+                  'Nome esatto di una delle categorie disponibili del tipo '
+                  'giusto.',
+            },
+            'account': {
+              'type': 'string',
+              'description':
+                  'Nome del conto. Ometti solo se l\'utente ha un conto '
+                  'solo.',
+            },
+            'date': {
+              'type': 'string',
+              'description': 'Giorno, YYYY-MM-DD. Predefinito: oggi.',
+            },
+            'description': {
+              'type': 'string',
+              'description': 'Descrizione breve (es. "Pizza da Gino").',
+            },
+          },
+          'required': ['type', 'amount', 'category'],
+        },
+      },
+    },
+  ];
+
+  /// Gli stessi strumenti nel formato della Responses API, raccolti in un
+  /// namespace come richiesto dal flusso con il piano ChatGPT.
+  static List<Map<String, Object?>> get responsesTools => [
+    {
+      'type': 'namespace',
+      'name': 'financee',
+      'description':
+          'Strumenti per leggere e registrare i movimenti dell\'utente in '
+          'Financee.',
+      'tools': [
+        for (final t in toolDefinitions)
+          {'type': 'function', ...(t['function']! as Map<String, Object?>)},
+      ],
+    },
+  ];
+
+  /// Esegue uno strumento chiesto dal modello. Gli errori diventano un
+  /// oggetto `{error: ...}` che il modello può leggere e correggere.
+  Map<String, Object?> runTool(String name, Map<String, Object?> args) {
+    try {
+      return switch (toolName(name)) {
+        'get_totals' => _getTotals(args),
+        'search_transactions' => _search(args),
+        'find_recurring_expenses' => _recurring(),
+        'check_affordability' => checkAffordability(args),
+        _ => {'error': 'Strumento sconosciuto: $name'},
+      };
+    } on FormatException catch (e) {
+      return {'error': e.message};
+    }
+  }
+
+  /// Mesi interi (escluso quello in corso) usati per le medie di
+  /// [checkAffordability].
+  static const affordabilityMonths = 6;
+
+  /// Mesi di spese da tenere da parte come fondo di emergenza.
+  static const emergencyMonths = 3;
+
+  /// Indicatori per capire se una spesa è sostenibile. Tutti i conti sono
+  /// fatti qui; il verdetto è un'indicazione che il modello spiega.
+  Map<String, Object?> checkAffordability(Map<String, Object?> args) {
+    final raw = args['amount'];
+    final cents = raw is num && raw.isFinite
+        ? (raw * 100).round()
+        : raw is String
+        ? parseAmountToCents(raw)
+        : null;
+    if (cents == null || cents <= 0) {
+      return {'error': 'Importo mancante: chiedi all\'utente quanto costa.'};
+    }
+    final monthly = args['monthly'] == true;
+    final rawInstallments = args['installments'];
+    final installments = rawInstallments is num && rawInstallments >= 2
+        ? rawInstallments.round()
+        : null;
+
+    // Liquidità: conti normali, senza i buoni pasto.
+    final liquid = accounts
+        .where((a) => a.kind != AccountKind.mealVoucher)
+        .fold<int>(0, (s, a) => s + (balances[a.id] ?? 0));
+    final accountName = _str(args['account'])?.toLowerCase();
+    final account = accountName == null
+        ? null
+        : accounts
+              .where((a) => a.name.toLowerCase() == accountName)
+              .firstOrNull;
+
+    // Medie degli ultimi mesi interi con almeno un movimento.
+    final thisMonth = DateTime(today.year, today.month);
+    final months = monthlyTotals(
+      DateTime(today.year, today.month - affordabilityMonths),
+      thisMonth,
+    ).where((m) => m.count > 0).toList();
+    int avg(int Function(MonthTotals) f) => months.isEmpty
+        ? 0
+        : (months.fold<int>(0, (s, m) => s + f(m)) / months.length).round();
+    final avgIncome = avg((m) => m.incomeCents);
+    final avgExpense = avg((m) => m.expenseCents);
+    final avgMargin = avgIncome - avgExpense;
+    final current = monthlyTotals(
+      thisMonth,
+      DateTime(today.year, today.month + 1),
+    ).single;
+
+    final recurring = (_recurring()['recurring']! as List)
+        .cast<Map<String, Object?>>();
+    final recurringCents = recurring.fold<int>(
+      0,
+      (s, r) => s + ((r['typical_amount']! as num) * 100).round(),
+    );
+    final goalsCents = goals.fold<int>(
+      0,
+      (s, g) => s + (g.monthlyNeededCents(today) ?? 0),
+    );
+    final installmentsCents = debts
+        .where((d) => !d.isPaidOff && d.isInstallments)
+        .fold<int>(0, (s, d) => s + d.installmentCents);
+
+    // Quanto pesa sul mese e sul saldo.
+    final monthlyCost = monthly
+        ? cents
+        : installments != null
+        ? (cents / installments).ceil()
+        : 0;
+    final upfront = monthly || installments != null ? monthlyCost : cents;
+    final balanceAfter = liquid - upfront;
+    final marginAfter = avgMargin - monthlyCost;
+    double? cover(int balance) => avgExpense <= 0
+        ? null
+        : double.parse((balance / avgExpense).toStringAsFixed(1));
+    final emergencyTarget = avgExpense * emergencyMonths;
+
+    final reasons = <String>[];
+    var verdict = 'ok';
+    void flag(String level, String reason) {
+      reasons.add(reason);
+      if (level == 'no' || verdict == 'ok') verdict = level;
+    }
+
+    if (months.isEmpty) {
+      flag('caution', 'Pochi dati: nessun mese intero registrato.');
+    }
+    if (balanceAfter < 0) {
+      flag('no', 'Il saldo disponibile non basta.');
+    } else if (account != null && (balances[account.id] ?? 0) < upfront) {
+      flag(
+        'caution',
+        'Sul conto ${account.name} non ci sono abbastanza '
+            'soldi: servirebbe spostarne da un altro conto.',
+      );
+    }
+    if (monthlyCost > 0) {
+      if (marginAfter < 0) {
+        flag(
+          'no',
+          'Con questo costo mensile spenderebbe più di quanto '
+              'guadagna in media.',
+        );
+      } else if (marginAfter < goalsCents ||
+          marginAfter < (avgIncome * 0.1).round()) {
+        flag(
+          'caution',
+          'Il margine mensile resterebbe sottile '
+              '(meno del 10% delle entrate o di quanto serve agli '
+              'obiettivi).',
+        );
+      }
+    } else if (balanceAfter >= 0) {
+      if (balanceAfter < emergencyTarget) {
+        flag(
+          'caution',
+          'Dopo la spesa resterebbero meno di '
+              '$emergencyMonths mesi di spese come riserva.',
+        );
+      }
+      if (avgMargin <= 0) {
+        flag(
+          'caution',
+          'In media negli ultimi mesi non mette da parte '
+              'niente.',
+        );
+      } else if (cents > avgMargin * 3) {
+        flag('caution', 'Vale più di 3 mesi del suo risparmio medio.');
+      }
+    }
+
+    return {
+      'amount': cents / 100,
+      'kind': monthly
+          ? 'monthly'
+          : installments != null
+          ? 'installments'
+          : 'one_off',
+      'installments': ?installments,
+      if (monthlyCost > 0) 'monthly_cost': monthlyCost / 100,
+      'liquid_balance': liquid / 100,
+      if (account != null) 'account_balance': (balances[account.id] ?? 0) / 100,
+      'balance_after': balanceAfter / 100,
+      'months_averaged': months.length,
+      'avg_monthly_income': avgIncome / 100,
+      'avg_monthly_expense': avgExpense / 100,
+      'avg_monthly_margin': avgMargin / 100,
+      if (monthlyCost > 0) 'monthly_margin_after': marginAfter / 100,
+      'current_month': {
+        'income': current.incomeCents / 100,
+        'expense': current.expenseCents / 100,
+        'day': today.day,
+      },
+      'recurring_monthly_estimate': recurringCents / 100,
+      'goals_monthly_needed': goalsCents / 100,
+      'debt_installments_monthly': installmentsCents / 100,
+      'months_of_expenses_covered_now': cover(liquid),
+      'months_of_expenses_covered_after': cover(balanceAfter),
+      if (monthlyCost == 0 && avgMargin > 0)
+        'months_of_saving_to_pay_it': double.parse(
+          (cents / avgMargin).toStringAsFixed(1),
+        ),
+      'verdict_hint': verdict,
+      'reasons': reasons,
+      'rule_of_thumb':
+          'Riserva consigliata: $emergencyMonths mesi di spese '
+          '(${formatMoney(emergencyTarget)}).',
+    };
+  }
+
+  /// Nome dello strumento senza namespace: con la Responses API può arrivare
+  /// come "financee.get_totals".
+  static String toolName(String name) => name.split(RegExp(r'[.:/]|__')).last;
+
+  /// Controlla gli argomenti di add_transaction e li traduce in un movimento
+  /// da salvare. Se qualcosa manca o non torna, restituisce un errore che
+  /// il modello legge per correggersi o chiedere all'utente.
+  ({NewTransaction? tx, Map<String, Object?>? error}) prepareTransaction(
+    Map<String, Object?> args,
+  ) {
+    ({NewTransaction? tx, Map<String, Object?>? error}) fail(
+      String message, [
+      Map<String, Object?> extra = const {},
+    ]) => (tx: null, error: {'error': message, ...extra});
+
+    final type = switch (_str(args['type'])?.toLowerCase()) {
+      null || 'expense' || 'spesa' => TxType.expense,
+      'income' || 'entrata' => TxType.income,
+      _ => null,
+    };
+    if (type == null) {
+      return fail('Parametro "type" non valido: usa expense o income.');
+    }
+
+    final raw = args['amount'];
+    final cents = raw is num && raw.isFinite
+        ? (raw * 100).round()
+        : raw is String
+        ? parseAmountToCents(raw)
+        : null;
+    if (cents == null || cents <= 0) {
+      return fail(
+        'Importo mancante o non valido: chiedi all\'utente quanto ha '
+        '${type == TxType.expense ? 'speso' : 'ricevuto'}.',
+      );
+    }
+    if (cents > 100000000) {
+      return fail('Importo troppo alto: conferma la cifra con l\'utente.');
+    }
+
+    final options = [
+      for (final c in categories)
+        if (c.type == type) c,
+    ];
+    final categoryName = _str(args['category'])?.toLowerCase();
+    final category = categoryName == null
+        ? null
+        : options
+              .where((c) => c.name.toLowerCase() == categoryName)
+              .firstOrNull;
+    if (category == null) {
+      return fail(
+        categoryName == null
+            ? 'Manca la categoria.'
+            : 'Categoria "${args['category']}" inesistente.',
+        {
+          'categories': [for (final c in options) c.name],
+          'hint': 'Scegli la più adatta tra queste.',
+        },
+      );
+    }
+
+    final accountName = _str(args['account'])?.toLowerCase();
+    AccountEntity? account;
+    if (accountName == null) {
+      if (accounts.length == 1) account = accounts.single;
+    } else {
+      account =
+          accounts
+              .where((a) => a.name.toLowerCase() == accountName)
+              .firstOrNull ??
+          _single(
+            accounts.where((a) => a.name.toLowerCase().contains(accountName)),
+          );
+    }
+    if (account == null) {
+      return fail(
+        accountName == null
+            ? 'Manca il conto: chiedi all\'utente da quale conto.'
+            : 'Conto "${args['account']}" inesistente o ambiguo: chiedi '
+                  'all\'utente quale.',
+        {
+          'ask_user': true,
+          'accounts': [for (final a in accounts) a.name],
+        },
+      );
+    }
+
+    final day = DateTime(today.year, today.month, today.day);
+    DateTime date = day;
+    if (_str(args['date']) != null) {
+      final DateTime parsed;
+      try {
+        parsed = _parseDay(args['date'], 'date');
+      } on FormatException catch (e) {
+        return fail(e.message);
+      }
+      if (parsed.isAfter(day)) {
+        return fail('La data è nel futuro: chiedi conferma all\'utente.');
+      }
+      if (parsed.isBefore(DateTime(day.year - 5, day.month, day.day))) {
+        return fail('La data è troppo vecchia: chiedi conferma all\'utente.');
+      }
+      date = parsed;
+    }
+
+    var note = _str(args['description']) ?? '';
+    if (note.length > 80) note = note.substring(0, 80).trim();
+
+    return (
+      tx: NewTransaction(
+        type: type,
+        amountCents: cents,
+        category: category,
+        account: account,
+        date: date,
+        note: note,
+      ),
+      error: null,
+    );
+  }
+
+  static T? _single<T>(Iterable<T> items) =>
+      items.length == 1 ? items.single : null;
+
+  Map<String, Object?> _getTotals(Map<String, Object?> args) {
+    final from = _parseDay(args['from'], 'from');
+    final to = _parseDay(args['to'], 'to');
+    final type = _parseType(args['type'], fallback: TxType.expense);
+    final category = _str(args['category']);
+    final groupBy = _str(args['group_by']) ?? 'category';
+
+    final rows = _filter(from: from, to: to, type: type, category: category);
+
+    String keyOf(TransactionWithCategory t) => switch (groupBy) {
+      'month' => _month(t.tx.date),
+      'account' => t.account.name,
+      'category_month' => '${t.category.name} · ${_month(t.tx.date)}',
+      _ => t.category.name,
+    };
+
+    final groups = <String, _Acc>{};
+    for (final t in rows) {
+      groups.putIfAbsent(keyOf(t), _Acc.new).add(t);
+    }
+    final entries = groups.entries.toList();
+    if (groupBy == 'month') {
+      entries.sort((a, b) => a.key.compareTo(b.key));
+    } else {
+      entries.sort((a, b) => b.value.net.abs().compareTo(a.value.net.abs()));
+    }
+
+    final total = rows.fold(_Acc(), (acc, t) => acc..add(t));
+    return {
+      'from': _iso(from),
+      'to': _iso(to),
+      'type': type?.name ?? 'all',
+      'group_by': groupBy,
+      'groups': [
+        for (final e in entries) {'key': e.key, ...e.value.toJson(type)},
+      ],
+      'total': total.toJson(type),
+    };
+  }
+
+  Map<String, Object?> _search(Map<String, Object?> args) {
+    final from = args['from'] == null ? null : _parseDay(args['from'], 'from');
+    final to = args['to'] == null ? null : _parseDay(args['to'], 'to');
+    final query = _str(args['query'])?.toLowerCase();
+    final minCents = _euroToCents(args['min_amount']);
+    final maxCents = _euroToCents(args['max_amount']);
+    final limit = ((args['limit'] as num?)?.toInt() ?? 30).clamp(
+      1,
+      maxSearchResults,
+    );
+
+    final rows =
+        _filter(
+          from: from,
+          to: to,
+          type: _parseType(args['type']),
+          category: _str(args['category']),
+          account: _str(args['account']),
+        ).where((t) {
+          if (minCents != null && t.tx.amountCents < minCents) return false;
+          if (maxCents != null && t.tx.amountCents > maxCents) return false;
+          if (query == null) return true;
+          return t.tx.note.toLowerCase().contains(query) ||
+              t.category.name.toLowerCase().contains(query) ||
+              t.account.name.toLowerCase().contains(query) ||
+              (t.debt?.name.toLowerCase().contains(query) ?? false);
+        }).toList();
+
+    if (_str(args['sort']) == 'amount') {
+      rows.sort((a, b) => b.tx.amountCents.compareTo(a.tx.amountCents));
+    }
+
+    final total = rows.fold(_Acc(), (acc, t) => acc..add(t));
+    return {
+      'count': rows.length,
+      'total': total.toJson(null),
+      'returned': rows.length < limit ? rows.length : limit,
+      'transactions': [for (final t in rows.take(limit)) _txJson(t)],
+    };
+  }
+
+  Map<String, Object?> _recurring() {
+    final since = DateTime(today.year, today.month - 11);
+    final byNote = <String, List<TransactionWithCategory>>{};
+    for (final t in transactions) {
+      if (t.isIncome || t.tx.date.isBefore(since)) continue;
+      final note = t.tx.note.trim().toLowerCase();
+      if (note.isEmpty) continue;
+      byNote.putIfAbsent(note, () => []).add(t);
+    }
+
+    final result = <Map<String, Object?>>[];
+    for (final list in byNote.values) {
+      final months = {for (final t in list) _month(t.tx.date)};
+      if (months.length < 3) continue;
+      final amounts = list.map((t) => t.tx.amountCents).toList()..sort();
+      final median = amounts[amounts.length ~/ 2];
+      // Importo "simile": entro il 20% dalla mediana.
+      final similar = amounts
+          .where((a) => (a - median).abs() <= median / 5)
+          .length;
+      if (similar < list.length * 0.6) continue;
+      final last = list.first;
+      result.add({
+        'description': last.tx.note.trim(),
+        'category': last.category.name,
+        'typical_amount': median / 100,
+        'months': months.length,
+        'last_date': _iso(last.tx.date),
+        'yearly_estimate': median * 12 / 100,
+      });
+    }
+    result.sort(
+      (a, b) =>
+          (b['typical_amount']! as num).compareTo(a['typical_amount']! as num),
+    );
+    return {'recurring': result};
+  }
+
+  // ---------------------------------------------------------------------------
+  // Aggregazioni
+  // ---------------------------------------------------------------------------
+
+  /// Entrate e spese per ogni mese in [from, to).
+  List<MonthTotals> monthlyTotals(DateTime from, DateTime to) {
+    final result = <MonthTotals>[];
+    for (
+      var m = DateTime(from.year, from.month);
+      m.isBefore(to);
+      m = DateTime(m.year, m.month + 1)
+    ) {
+      result.add(MonthTotals(m));
+    }
+    for (final t in transactions) {
+      final d = t.tx.date;
+      if (d.isBefore(from) || !d.isBefore(to)) continue;
+      final i = (d.year - from.year) * 12 + d.month - from.month;
+      if (i < 0 || i >= result.length) continue;
+      result[i].add(t);
+    }
+    return result;
+  }
+
+  List<TransactionWithCategory> _filter({
+    DateTime? from,
+    DateTime? to,
+    TxType? type,
+    String? category,
+    String? account,
+  }) {
+    final cat = category?.toLowerCase();
+    final acc = account?.toLowerCase();
+    // [to] è l'ultimo giorno incluso.
+    final end = to == null ? null : DateTime(to.year, to.month, to.day + 1);
+    return transactions.where((t) {
+      final d = t.tx.date;
+      if (from != null && d.isBefore(from)) return false;
+      if (end != null && !d.isBefore(end)) return false;
+      if (type != null && t.tx.type != type) return false;
+      if (cat != null && t.category.name.toLowerCase() != cat) return false;
+      if (acc != null &&
+          t.account.name.toLowerCase() != acc &&
+          t.voucherAccount?.name.toLowerCase() != acc) {
+        return false;
+      }
+      return true;
+    }).toList();
+  }
+
+  Map<String, Object?> _txJson(TransactionWithCategory t) => {
+    'date': _iso(t.tx.date),
+    'type': t.tx.type.name,
+    'amount': t.tx.amountCents / 100,
+    'category': t.category.name,
+    'account': t.accountLabel,
+    if (t.tx.note.trim().isNotEmpty) 'description': t.tx.note.trim(),
+    if (t.usesVouchers) 'paid_with_meal_vouchers': t.voucherCents / 100,
+    if (t.debt != null) 'debt': t.debt!.name,
+  };
+
+  // ---------------------------------------------------------------------------
+  // Parsing degli argomenti
+  // ---------------------------------------------------------------------------
+
+  static String? _str(Object? v) {
+    if (v is! String) return null;
+    final s = v.trim();
+    return s.isEmpty ? null : s;
+  }
+
+  static DateTime _parseDay(Object? v, String name) {
+    final s = _str(v);
+    final d = s == null ? null : DateTime.tryParse(s);
+    if (d == null) {
+      throw FormatException('Parametro "$name" non valido: usa YYYY-MM-DD.');
+    }
+    return DateTime(d.year, d.month, d.day);
+  }
+
+  static TxType? _parseType(Object? v, {TxType? fallback}) => switch (_str(v)) {
+    'expense' => TxType.expense,
+    'income' => TxType.income,
+    'all' => null,
+    _ => fallback,
+  };
+
+  static int? _euroToCents(Object? v) => v is num ? (v * 100).round() : null;
+}
+
+/// Entrate e spese di un mese.
+/// Movimento da registrare, già controllato da
+/// [FinanceSnapshot.prepareTransaction].
+class NewTransaction {
+  const NewTransaction({
+    required this.type,
+    required this.amountCents,
+    required this.category,
+    required this.account,
+    required this.date,
+    this.note = '',
+  });
+
+  final TxType type;
+  final int amountCents;
+  final CategoryEntity category;
+  final AccountEntity account;
+  final DateTime date;
+  final String note;
+
+  bool get isIncome => type == TxType.income;
+
+  /// Riassunto per il modello dopo la registrazione.
+  Map<String, Object?> toJson(int id) => {
+    'ok': true,
+    'id': id,
+    'type': type.name,
+    'amount': amountCents / 100,
+    'category': category.name,
+    'account': account.name,
+    'date': _iso(date),
+    if (note.isNotEmpty) 'description': note,
+  };
+}
+
+class MonthTotals {
+  MonthTotals(this.month);
+
+  final DateTime month;
+  int incomeCents = 0;
+  int expenseCents = 0;
+  int count = 0;
+
+  void add(TransactionWithCategory t) {
+    count++;
+    if (t.isIncome) {
+      incomeCents += t.tx.amountCents;
+    } else {
+      expenseCents += t.tx.amountCents;
+    }
+  }
+}
+
+class _Acc {
+  int income = 0;
+  int expense = 0;
+  int count = 0;
+
+  int get net => income - expense;
+
+  void add(TransactionWithCategory t) {
+    count++;
+    if (t.isIncome) {
+      income += t.tx.amountCents;
+    } else {
+      expense += t.tx.amountCents;
+    }
+  }
+
+  Map<String, Object?> toJson(TxType? type) => switch (type) {
+    TxType.expense => {'amount': expense / 100, 'count': count},
+    TxType.income => {'amount': income / 100, 'count': count},
+    null => {
+      'income': income / 100,
+      'expense': expense / 100,
+      'net': net / 100,
+      'count': count,
+    },
+  };
+}
+
+String _two(int n) => n.toString().padLeft(2, '0');
+String _iso(DateTime d) => '${d.year}-${_two(d.month)}-${_two(d.day)}';
+String _month(DateTime d) => '${d.year}-${_two(d.month)}';
