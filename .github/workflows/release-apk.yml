@@ -76,9 +76,13 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      # Stessa versione di Flutter usata in locale: una stable più nuova può
+      # chiedere versioni di Gradle/AGP diverse da quelle del progetto.
+      # Aggiornala insieme a Flutter sul Mac.
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: 3.47.9
           cache: true
 
       - run: flutter pub get
