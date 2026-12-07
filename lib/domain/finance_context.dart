@@ -81,6 +81,22 @@ class FinanceSnapshot {
         'registrare.',
       )
       ..writeln(
+        '- Consigli per risparmiare: guarda prima i dati (get_totals per '
+        'categoria sugli ultimi 3-6 mesi e sul mese in corso, '
+        'find_recurring_expenses per abbonamenti e spese fisse). Proponi 3-5 '
+        'azioni concrete legate alle sue spese reali, ognuna con il '
+        'risparmio stimato in euro al mese; evita consigli generici.',
+      )
+      ..writeln(
+        '- Domande come "posso permettermi…", "mi conviene comprare…", '
+        '"ce la faccio a pagare…": usa check_affordability. Apri con un '
+        'verdetto chiaro (Sì / Sì, ma con cautela / Meglio di no), poi i 2-3 '
+        'numeri che lo giustificano (saldo dopo l\'acquisto, margine '
+        'mensile medio, mesi di spese coperti) e, se non è sostenibile '
+        'subito, come renderlo possibile (quanti mesi aspettare, quanto '
+        'mettere da parte al mese, rate). Se manca l\'importo, chiedilo.',
+      )
+      ..writeln(
         '- Puoi registrare una spesa o un\'entrata con add_transaction, ma '
         'solo quando l\'utente te lo chiede (es. "aggiungi una spesa di 12 '
         'euro per la pizza"). Scegli tu la categoria più adatta tra quelle '
@@ -306,6 +322,45 @@ class FinanceSnapshot {
     {
       'type': 'function',
       'function': {
+        'name': 'check_affordability',
+        'description':
+            'Valuta se l\'utente può permettersi una spesa: saldo '
+            'disponibile prima e dopo, entrate, spese e margine medi degli '
+            'ultimi mesi, spese ricorrenti, obiettivi e rate, fondo di '
+            'emergenza, con un verdetto indicativo. Per spese una tantum, a '
+            'rate o mensili (abbonamenti, affitto).',
+        'parameters': {
+          'type': 'object',
+          'properties': {
+            'amount': {
+              'type': 'number',
+              'description':
+                  'Importo in euro: il totale per una spesa una tantum o a '
+                  'rate, la cifra mensile se monthly è true.',
+            },
+            'installments': {
+              'type': 'integer',
+              'description':
+                  'Numero di rate mensili, se la spesa si paga a rate.',
+            },
+            'monthly': {
+              'type': 'boolean',
+              'description':
+                  'true se è un costo che si ripete ogni mese (es. '
+                  'abbonamento, affitto, rata dell\'auto).',
+            },
+            'account': {
+              'type': 'string',
+              'description': 'Facoltativo: conto da cui pagherebbe.',
+            },
+          },
+          'required': ['amount'],
+        },
+      },
+    },
+    {
+      'type': 'function',
+      'function': {
         'name': 'add_transaction',
         'description':
             'Registra una spesa o un\'entrata nell\'app. Usalo solo quando '
@@ -374,11 +429,186 @@ class FinanceSnapshot {
         'get_totals' => _getTotals(args),
         'search_transactions' => _search(args),
         'find_recurring_expenses' => _recurring(),
+        'check_affordability' => checkAffordability(args),
         _ => {'error': 'Strumento sconosciuto: $name'},
       };
     } on FormatException catch (e) {
       return {'error': e.message};
     }
+  }
+
+  /// Mesi interi (escluso quello in corso) usati per le medie di
+  /// [checkAffordability].
+  static const affordabilityMonths = 6;
+
+  /// Mesi di spese da tenere da parte come fondo di emergenza.
+  static const emergencyMonths = 3;
+
+  /// Indicatori per capire se una spesa è sostenibile. Tutti i conti sono
+  /// fatti qui; il verdetto è un'indicazione che il modello spiega.
+  Map<String, Object?> checkAffordability(Map<String, Object?> args) {
+    final raw = args['amount'];
+    final cents = raw is num && raw.isFinite
+        ? (raw * 100).round()
+        : raw is String
+        ? parseAmountToCents(raw)
+        : null;
+    if (cents == null || cents <= 0) {
+      return {'error': 'Importo mancante: chiedi all\'utente quanto costa.'};
+    }
+    final monthly = args['monthly'] == true;
+    final rawInstallments = args['installments'];
+    final installments = rawInstallments is num && rawInstallments >= 2
+        ? rawInstallments.round()
+        : null;
+
+    // Liquidità: conti normali, senza i buoni pasto.
+    final liquid = accounts
+        .where((a) => a.kind != AccountKind.mealVoucher)
+        .fold<int>(0, (s, a) => s + (balances[a.id] ?? 0));
+    final accountName = _str(args['account'])?.toLowerCase();
+    final account = accountName == null
+        ? null
+        : accounts
+              .where((a) => a.name.toLowerCase() == accountName)
+              .firstOrNull;
+
+    // Medie degli ultimi mesi interi con almeno un movimento.
+    final thisMonth = DateTime(today.year, today.month);
+    final months = monthlyTotals(
+      DateTime(today.year, today.month - affordabilityMonths),
+      thisMonth,
+    ).where((m) => m.count > 0).toList();
+    int avg(int Function(MonthTotals) f) => months.isEmpty
+        ? 0
+        : (months.fold<int>(0, (s, m) => s + f(m)) / months.length).round();
+    final avgIncome = avg((m) => m.incomeCents);
+    final avgExpense = avg((m) => m.expenseCents);
+    final avgMargin = avgIncome - avgExpense;
+    final current = monthlyTotals(
+      thisMonth,
+      DateTime(today.year, today.month + 1),
+    ).single;
+
+    final recurring = (_recurring()['recurring']! as List)
+        .cast<Map<String, Object?>>();
+    final recurringCents = recurring.fold<int>(
+      0,
+      (s, r) => s + ((r['typical_amount']! as num) * 100).round(),
+    );
+    final goalsCents = goals.fold<int>(
+      0,
+      (s, g) => s + (g.monthlyNeededCents(today) ?? 0),
+    );
+    final installmentsCents = debts
+        .where((d) => !d.isPaidOff && d.isInstallments)
+        .fold<int>(0, (s, d) => s + d.installmentCents);
+
+    // Quanto pesa sul mese e sul saldo.
+    final monthlyCost = monthly
+        ? cents
+        : installments != null
+        ? (cents / installments).ceil()
+        : 0;
+    final upfront = monthly || installments != null ? monthlyCost : cents;
+    final balanceAfter = liquid - upfront;
+    final marginAfter = avgMargin - monthlyCost;
+    double? cover(int balance) => avgExpense <= 0
+        ? null
+        : double.parse((balance / avgExpense).toStringAsFixed(1));
+    final emergencyTarget = avgExpense * emergencyMonths;
+
+    final reasons = <String>[];
+    var verdict = 'ok';
+    void flag(String level, String reason) {
+      reasons.add(reason);
+      if (level == 'no' || verdict == 'ok') verdict = level;
+    }
+
+    if (months.isEmpty) {
+      flag('caution', 'Pochi dati: nessun mese intero registrato.');
+    }
+    if (balanceAfter < 0) {
+      flag('no', 'Il saldo disponibile non basta.');
+    } else if (account != null && (balances[account.id] ?? 0) < upfront) {
+      flag(
+        'caution',
+        'Sul conto ${account.name} non ci sono abbastanza '
+            'soldi: servirebbe spostarne da un altro conto.',
+      );
+    }
+    if (monthlyCost > 0) {
+      if (marginAfter < 0) {
+        flag(
+          'no',
+          'Con questo costo mensile spenderebbe più di quanto '
+              'guadagna in media.',
+        );
+      } else if (marginAfter < goalsCents ||
+          marginAfter < (avgIncome * 0.1).round()) {
+        flag(
+          'caution',
+          'Il margine mensile resterebbe sottile '
+              '(meno del 10% delle entrate o di quanto serve agli '
+              'obiettivi).',
+        );
+      }
+    } else if (balanceAfter >= 0) {
+      if (balanceAfter < emergencyTarget) {
+        flag(
+          'caution',
+          'Dopo la spesa resterebbero meno di '
+              '$emergencyMonths mesi di spese come riserva.',
+        );
+      }
+      if (avgMargin <= 0) {
+        flag(
+          'caution',
+          'In media negli ultimi mesi non mette da parte '
+              'niente.',
+        );
+      } else if (cents > avgMargin * 3) {
+        flag('caution', 'Vale più di 3 mesi del suo risparmio medio.');
+      }
+    }
+
+    return {
+      'amount': cents / 100,
+      'kind': monthly
+          ? 'monthly'
+          : installments != null
+          ? 'installments'
+          : 'one_off',
+      'installments': ?installments,
+      if (monthlyCost > 0) 'monthly_cost': monthlyCost / 100,
+      'liquid_balance': liquid / 100,
+      if (account != null) 'account_balance': (balances[account.id] ?? 0) / 100,
+      'balance_after': balanceAfter / 100,
+      'months_averaged': months.length,
+      'avg_monthly_income': avgIncome / 100,
+      'avg_monthly_expense': avgExpense / 100,
+      'avg_monthly_margin': avgMargin / 100,
+      if (monthlyCost > 0) 'monthly_margin_after': marginAfter / 100,
+      'current_month': {
+        'income': current.incomeCents / 100,
+        'expense': current.expenseCents / 100,
+        'day': today.day,
+      },
+      'recurring_monthly_estimate': recurringCents / 100,
+      'goals_monthly_needed': goalsCents / 100,
+      'debt_installments_monthly': installmentsCents / 100,
+      'months_of_expenses_covered_now': cover(liquid),
+      'months_of_expenses_covered_after': cover(balanceAfter),
+      if (monthlyCost == 0 && avgMargin > 0)
+        'months_of_saving_to_pay_it': double.parse(
+          (cents / avgMargin).toStringAsFixed(1),
+        ),
+      'verdict_hint': verdict,
+      'reasons': reasons,
+      'rule_of_thumb':
+          'Riserva consigliata: $emergencyMonths mesi di spese '
+          '(${formatMoney(emergencyTarget)}).',
+    };
   }
 
   /// Nome dello strumento senza namespace: con la Responses API può arrivare

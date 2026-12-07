@@ -4,12 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../providers.dart';
 import '../../widgets/app_logo.dart';
 import '../accounts/accounts_screen.dart';
+import '../assistant/voice_assistant_sheet.dart';
 import '../backup/auto_backup.dart';
 import '../categories/categories_screen.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../reports/reports_screen.dart';
 import '../transactions/transaction_form_screen.dart';
 import '../transactions/transactions_screen.dart';
+import 'add_fab.dart';
 
 class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
@@ -159,11 +161,9 @@ class _HomeShellState extends ConsumerState<HomeShell>
       body: body,
       floatingActionButton: _index == _accountsTab || _index == _categoriesTab
           ? null
-          : FloatingActionButton(
-              heroTag: 'add-bottom',
-              tooltip: 'Nuovo movimento',
-              onPressed: _addTransaction,
-              child: const Icon(Icons.add_rounded, size: 28),
+          : AddFab(
+              onAdd: _addTransaction,
+              onAssistant: () => openVoiceAssistant(context, ref),
             ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,

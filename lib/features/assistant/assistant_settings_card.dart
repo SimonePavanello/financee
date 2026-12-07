@@ -155,7 +155,8 @@ class AssistantSettingsCard extends ConsumerWidget {
               leading: const Icon(Icons.auto_awesome_rounded),
               title: const Text('Apri l\'assistente'),
               subtitle: const Text(
-                'Chiedi dove spendi di più, confronti, consigli',
+                'Chiedi dove spendi di più, consigli, se puoi permetterti '
+                'una spesa. A voce: tieni premuto + e scorri verso l\'alto.',
               ),
               onTap: () => openAssistant(context, ref),
             ),

@@ -228,11 +228,14 @@ class _Header extends ConsumerWidget {
       icon: const Icon(Icons.tune_rounded),
     );
     // L'assistente è facoltativo: il pulsante compare solo se OpenAI è
-    // collegato (si collega dalle impostazioni).
+    // collegato (si collega dalle impostazioni). Sul telefono si apre tenendo
+    // premuto il + e scorrendo verso l'alto, quindi qui serve solo sugli
+    // schermi larghi (barra laterale, senza il + in basso).
+    final wide = MediaQuery.sizeOf(context).width >= 840;
     final actions = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (ref.watch(assistantConnectedProvider)) ...[
+        if (wide && ref.watch(assistantConnectedProvider)) ...[
           IconButton.filledTonal(
             tooltip: 'Assistente',
             onPressed: () => openVoiceAssistant(context, ref),

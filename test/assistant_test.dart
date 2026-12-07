@@ -210,6 +210,71 @@ void main() {
       },
     );
 
+    group('check_affordability', () {
+      // Sei mesi (giugno-novembre) con 2.000 € di entrate e 1.500 € di
+      // spese: margine medio 500 €/mese. Saldo: 3.000 € iniziali + 6 × 500.
+      Future<FinanceSnapshot> base() async {
+        final account = (await db.getAccounts()).first;
+        await db.updateAccount(account.copyWith(initialBalanceCents: 300000));
+        for (var m = 6; m <= 11; m++) {
+          await add('Stipendio', 200000, DateTime(2026, m, 27));
+          await add('Spesa', 150000, DateTime(2026, m, 10));
+        }
+        return snapshot();
+      }
+
+      test('spesa piccola: sostenibile', () async {
+        final r = (await base()).runTool('check_affordability', {
+          'amount': 200,
+        });
+        expect(r['liquid_balance'], 6000.0);
+        expect(r['avg_monthly_margin'], 500.0);
+        expect(r['balance_after'], 5800.0);
+        expect(r['months_of_expenses_covered_after'], 3.9);
+        expect(r['verdict_hint'], 'ok');
+      });
+
+      test('spesa che intacca la riserva: cautela', () async {
+        final r = (await base()).runTool('check_affordability', {
+          'amount': 2000,
+        });
+        expect(r['verdict_hint'], 'caution');
+        expect(r['months_of_saving_to_pay_it'], 4.0);
+        expect((r['reasons']! as List).join(), contains('3 mesi'));
+      });
+
+      test('più del saldo: no', () async {
+        final r = (await base()).runTool('check_affordability', {
+          'amount': 7000,
+        });
+        expect(r['balance_after'], -1000.0);
+        expect(r['verdict_hint'], 'no');
+      });
+
+      test('costo mensile e rate pesano sul margine', () async {
+        final s = await base();
+        final rent = s.runTool('check_affordability', {
+          'amount': 600,
+          'monthly': true,
+        });
+        expect(rent['monthly_margin_after'], -100.0);
+        expect(rent['verdict_hint'], 'no');
+
+        final phone = s.runTool('check_affordability', {
+          'amount': 1200,
+          'installments': 12,
+        });
+        expect(phone['monthly_cost'], 100.0);
+        expect(phone['monthly_margin_after'], 400.0);
+        expect(phone['verdict_hint'], 'ok');
+      });
+
+      test('senza importo chiede la cifra', () async {
+        final r = (await snapshot()).runTool('check_affordability', {});
+        expect(r['error'], contains('Importo'));
+      });
+    });
+
     test('il prompt di sistema riassume conti e mesi', () async {
       await seed();
       final prompt = (await snapshot()).systemPrompt();
