@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/utils/formatters.dart';
 import '../../widgets/common.dart';
 import 'assistant_providers.dart';
 import 'connect_openai_sheet.dart';
@@ -111,7 +112,15 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                             itemBuilder: (context, i) => PageContainer(
                               maxWidth: 760,
                               child: i < chat.messages.length
-                                  ? _Bubble(message: chat.messages[i])
+                                  ? Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        _Bubble(message: chat.messages[i]),
+                                        for (final a in chat.messages[i].added)
+                                          AddedMovementCard(movement: a),
+                                      ],
+                                    )
                                   : chat.partial.isNotEmpty
                                   ? _Bubble(
                                       message: ChatMessage(
@@ -119,7 +128,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                                         chat.partial,
                                       ),
                                     )
-                                  : _Thinking(status: chat.status),
+                                  : AssistantThinking(status: chat.status),
                             ),
                           ),
                   ),
@@ -254,8 +263,92 @@ class _Bubble extends StatelessWidget {
   }
 }
 
-class _Thinking extends StatelessWidget {
-  const _Thinking({this.status});
+/// Movimento registrato dall'assistente, con il pulsante per annullarlo.
+class AddedMovementCard extends ConsumerStatefulWidget {
+  const AddedMovementCard({super.key, required this.movement});
+
+  final AddedMovement movement;
+
+  @override
+  ConsumerState<AddedMovementCard> createState() => _AddedMovementCardState();
+}
+
+class _AddedMovementCardState extends ConsumerState<AddedMovementCard> {
+  bool _undoing = false;
+
+  Future<void> _undo() async {
+    setState(() => _undoing = true);
+    try {
+      await ref.read(assistantChatProvider.notifier).undo(widget.movement.id);
+    } finally {
+      if (mounted) setState(() => _undoing = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final m = widget.movement;
+    final tx = m.tx;
+    final title = m.undone
+        ? '${tx.isIncome ? 'Entrata' : 'Spesa'} annullata'
+        : '${tx.isIncome ? 'Entrata' : 'Spesa'} aggiunta';
+    final details = [
+      tx.category.name,
+      tx.account.name,
+      formatDayHeader(tx.date),
+      if (tx.note.isNotEmpty) tx.note,
+    ].join(' · ');
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: scheme.outlineVariant),
+        color: m.undone ? null : scheme.primaryContainer.withValues(alpha: 0.4),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            m.undone ? Icons.undo_rounded : Icons.check_circle_rounded,
+            size: 20,
+            color: m.undone ? scheme.onSurfaceVariant : scheme.primary,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '$title · ${formatMoney(tx.amountCents)}',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    decoration: m.undone ? TextDecoration.lineThrough : null,
+                  ),
+                ),
+                Text(
+                  details,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (!m.undone)
+            TextButton(
+              onPressed: _undoing ? null : _undo,
+              child: const Text('Annulla'),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class AssistantThinking extends StatelessWidget {
+  const AssistantThinking({super.key, this.status});
 
   final String? status;
 

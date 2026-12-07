@@ -8,7 +8,7 @@ import '../../domain/analytics.dart';
 import '../../providers.dart';
 import '../../widgets/common.dart';
 import '../assistant/assistant_providers.dart';
-import '../assistant/assistant_screen.dart';
+import '../assistant/voice_assistant_sheet.dart';
 import '../backup/backup_widgets.dart';
 import '../debts/debt_widgets.dart';
 import '../goals/goal_widgets.dart';
@@ -235,7 +235,7 @@ class _Header extends ConsumerWidget {
         if (ref.watch(assistantConnectedProvider)) ...[
           IconButton.filledTonal(
             tooltip: 'Assistente',
-            onPressed: () => openAssistant(context, ref),
+            onPressed: () => openVoiceAssistant(context, ref),
             icon: const Icon(Icons.auto_awesome_rounded),
           ),
           const SizedBox(width: 8),

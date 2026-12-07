@@ -356,6 +356,7 @@ Future<FinanceSnapshot> loadFinanceSnapshot(Ref ref) async {
     goalDeltas,
     debts,
     debtPayments,
+    categories,
   ) = await (
     db.watchTransactionsBetween(from, to).first,
     db.watchTransfersBetween(from, to).first,
@@ -365,6 +366,7 @@ Future<FinanceSnapshot> loadFinanceSnapshot(Ref ref) async {
     db.watchGoalAccountDeltas().first,
     db.getDebts(),
     db.watchDebtPayments().first,
+    db.getCategories(),
   ).wait;
   final today = DateTime.now();
   return FinanceSnapshot(
@@ -372,6 +374,7 @@ Future<FinanceSnapshot> loadFinanceSnapshot(Ref ref) async {
     transactions: transactions,
     transfers: transfers,
     accounts: accounts,
+    categories: categories,
     balances: balances,
     goals: GoalSummary.combine(
       goals: goals,
@@ -390,13 +393,39 @@ Future<FinanceSnapshot> loadFinanceSnapshot(Ref ref) async {
 enum ChatRole { user, assistant }
 
 class ChatMessage {
-  const ChatMessage(this.role, this.text, {this.isError = false});
+  const ChatMessage(
+    this.role,
+    this.text, {
+    this.isError = false,
+    this.added = const [],
+  });
 
   final ChatRole role;
   final String text;
 
   /// Messaggio di errore (non viene rimandato al modello).
   final bool isError;
+
+  /// Movimenti registrati dall'assistente durante questa risposta.
+  final List<AddedMovement> added;
+
+  ChatMessage withAdded(List<AddedMovement> added) =>
+      ChatMessage(role, text, isError: isError, added: added);
+}
+
+/// Movimento registrato dall'assistente, annullabile dall'utente.
+class AddedMovement {
+  const AddedMovement({
+    required this.id,
+    required this.tx,
+    this.undone = false,
+  });
+
+  final int id;
+  final NewTransaction tx;
+  final bool undone;
+
+  AddedMovement markUndone() => AddedMovement(id: id, tx: tx, undone: true);
 }
 
 class AssistantChatState {
@@ -439,6 +468,56 @@ class AssistantChatNotifier extends Notifier<AssistantChatState> {
     state = const AssistantChatState();
   }
 
+  /// Movimenti registrati durante la risposta in corso.
+  final _added = <AddedMovement>[];
+
+  /// Elimina un movimento registrato dall'assistente.
+  Future<void> undo(int id) async {
+    await ref.read(databaseProvider).deleteTransaction(id);
+    if (!ref.mounted) return;
+    state = AssistantChatState(
+      messages: [
+        for (final m in state.messages)
+          m.added.any((a) => a.id == id)
+              ? m.withAdded([
+                  for (final a in m.added) a.id == id ? a.markUndone() : a,
+                ])
+              : m,
+      ],
+      busy: state.busy,
+      status: state.status,
+      partial: state.partial,
+    );
+  }
+
+  /// Esegue uno strumento: quelli di sola lettura sulla fotografia dei dati,
+  /// add_transaction scrivendo nel database.
+  Future<Map<String, Object?>> _runTool(
+    FinanceSnapshot snapshot,
+    String name,
+    Map<String, Object?> args,
+  ) async {
+    if (FinanceSnapshot.toolName(name) != 'add_transaction') {
+      return snapshot.runTool(name, args);
+    }
+    final prepared = snapshot.prepareTransaction(args);
+    final tx = prepared.tx;
+    if (tx == null) return prepared.error!;
+    _status('Registro il movimento…');
+    final id = await ref
+        .read(databaseProvider)
+        .addTransaction(
+          type: tx.type,
+          amountCents: tx.amountCents,
+          categoryId: tx.category.id,
+          accountId: tx.account.id,
+          date: tx.date,
+          note: tx.note,
+        );
+    _added.add(AddedMovement(id: id, tx: tx));
+    return tx.toJson(id);
+  }
+
   Future<void> send(String text) async {
     final question = text.trim();
     if (question.isEmpty || state.busy) return;
@@ -452,6 +531,7 @@ class AssistantChatNotifier extends Notifier<AssistantChatState> {
       status: 'Leggo i tuoi movimenti…',
     );
 
+    _added.clear();
     try {
       final snapshot = await loadFinanceSnapshot(ref);
       final answer = switch (connection) {
@@ -464,14 +544,24 @@ class AssistantChatNotifier extends Notifier<AssistantChatState> {
       };
       if (!ref.mounted) return;
       state = AssistantChatState(
-        messages: [...history, ChatMessage(ChatRole.assistant, answer)],
+        messages: [
+          ...history,
+          ChatMessage(ChatRole.assistant, answer, added: [..._added]),
+        ],
       );
     } catch (e) {
       if (!ref.mounted) return;
+      // Anche se la risposta fallisce, i movimenti già registrati restano
+      // visibili (e annullabili).
       state = AssistantChatState(
         messages: [
           ...history,
-          ChatMessage(ChatRole.assistant, '$e', isError: true),
+          ChatMessage(
+            ChatRole.assistant,
+            '$e',
+            isError: true,
+            added: [..._added],
+          ),
         ],
       );
     }
@@ -528,7 +618,8 @@ class AssistantChatNotifier extends Notifier<AssistantChatState> {
         for (final raw in calls) {
           final call = (raw! as Map).cast<String, Object?>();
           final fn = (call['function']! as Map).cast<String, Object?>();
-          final result = snapshot.runTool(
+          final result = await _runTool(
+            snapshot,
             fn['name']! as String,
             _args(fn['arguments']),
           );
@@ -593,7 +684,8 @@ class AssistantChatNotifier extends Notifier<AssistantChatState> {
             'type': 'function_call_output',
             'call_id': call['call_id'],
             'output': jsonEncode(
-              snapshot.runTool(
+              await _runTool(
+                snapshot,
                 call['name'] as String? ?? '',
                 _args(call['arguments']),
               ),

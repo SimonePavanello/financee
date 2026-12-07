@@ -1,11 +1,14 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:drift/native.dart';
 import 'package:financee/data/app_database.dart';
+import 'package:financee/data/models.dart';
 import 'package:financee/domain/finance_context.dart';
 import 'package:financee/features/assistant/assistant_providers.dart';
 import 'package:financee/features/assistant/chatgpt_auth.dart';
 import 'package:financee/features/assistant/openai_client.dart';
+import 'package:financee/features/assistant/receipt_scanner.dart';
 import 'package:financee/features/assistant/responses_client.dart';
 import 'package:financee/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -61,6 +64,7 @@ void main() {
         .watchTransactionsBetween(DateTime(2000), DateTime(2100))
         .first,
     accounts: await db.getAccounts(),
+    categories: await db.getCategories(),
     balances: await db.watchAccountBalances().first,
   );
 
@@ -141,6 +145,71 @@ void main() {
       expect((list.single as Map)['typical_amount'], 12.99);
     });
 
+    test('add_transaction con un conto solo: categoria e data', () async {
+      final r = (await snapshot()).prepareTransaction({
+        'type': 'expense',
+        'amount': '12,50',
+        'category': 'ristoranti e bar',
+        'date': '2026-12-05',
+        'description': 'Pizza',
+      });
+      expect(r.error, isNull);
+      expect(r.tx!.amountCents, 1250);
+      expect(r.tx!.category.name, 'Ristoranti e bar');
+      expect(r.tx!.account.name, 'Conto principale');
+      expect(r.tx!.date, DateTime(2026, 12, 5));
+      expect(r.tx!.note, 'Pizza');
+    });
+
+    test('add_transaction con più conti chiede quale', () async {
+      await db.createAccount(name: 'Revolut', iconKey: 'card', color: 0);
+      final s = await snapshot();
+      final missing = s.prepareTransaction({'amount': 20, 'category': 'Spesa'});
+      expect(missing.tx, isNull);
+      expect(missing.error!['ask_user'], isTrue);
+      expect(missing.error!['accounts'], ['Conto principale', 'Revolut']);
+
+      final ok = s.prepareTransaction({
+        'amount': 20,
+        'category': 'Spesa',
+        'account': 'revolut',
+      });
+      expect(ok.tx!.account.name, 'Revolut');
+      expect(ok.tx!.date, DateTime(2026, 12, 6));
+    });
+
+    test(
+      'add_transaction rifiuta categorie, importi e date sbagliati',
+      () async {
+        final s = await snapshot();
+        final category = s.prepareTransaction({
+          'amount': 5,
+          'category': 'Gelati',
+        });
+        expect(category.error!['error'], contains('Gelati'));
+        expect(category.error!['categories'], contains('Ristoranti e bar'));
+        expect(category.error!['categories'], isNot(contains('Stipendio')));
+
+        expect(
+          s.prepareTransaction({'category': 'Spesa'}).error!['error'],
+          contains('Importo'),
+        );
+        expect(
+          s.prepareTransaction({
+            'amount': 5,
+            'category': 'Spesa',
+            'date': '2026-12-07',
+          }).error!['error'],
+          contains('futuro'),
+        );
+        // Una spesa non può avere una categoria di entrata.
+        expect(
+          s.prepareTransaction({'amount': 5, 'category': 'Stipendio'}).error,
+          isNotNull,
+        );
+      },
+    );
+
     test('il prompt di sistema riassume conti e mesi', () async {
       await seed();
       final prompt = (await snapshot()).systemPrompt();
@@ -211,6 +280,32 @@ void main() {
       expect(container.read(assistantConnectedProvider), isFalse);
     });
 
+    test('scontrino con la chiave API: foto inviata come immagine', () async {
+      await container.read(assistantConnectionProvider.future);
+      await container
+          .read(assistantConnectionProvider.notifier)
+          .connectApiKey('sk-valid-key-0123456789');
+      replies.add({
+        'role': 'assistant',
+        'content':
+            '{"total": 8.5, "merchant": "Bar Roma", '
+            '"category": "Ristoranti e bar", "description": "Colazione"}',
+      });
+      final data = await container
+          .read(receiptScannerProvider)
+          .scan(
+            Uint8List.fromList([1, 2, 3]),
+            mimeType: 'image/jpeg',
+            categories: const ['Spesa', 'Ristoranti e bar'],
+          );
+      expect(data.amountCents, 850);
+      expect(data.category, 'Ristoranti e bar');
+      final body = requests.single;
+      expect(body['response_format'], {'type': 'json_object'});
+      final content = (body['messages'] as List).last['content'] as List;
+      expect(content.last['image_url']['url'], 'data:image/jpeg;base64,AQID');
+    });
+
     test('collega, usa gli strumenti e risponde; scollega', () async {
       await seed();
       await container.read(assistantConnectionProvider.future);
@@ -267,6 +362,124 @@ void main() {
     });
   });
 
+  group('Assistente che registra', () {
+    late ProviderContainer container;
+    late List<Map<String, Object?>> replies;
+    late List<Map<String, dynamic>> requests;
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      replies = [];
+      requests = [];
+      final mock = MockClient((req) async {
+        if (req.url.path.endsWith('/models')) {
+          return http.Response('{"data":[]}', 200);
+        }
+        requests.add(jsonDecode(req.body) as Map<String, dynamic>);
+        return http.Response.bytes(
+          utf8.encode(
+            jsonEncode({
+              'choices': [
+                {'message': replies.removeAt(0)},
+              ],
+            }),
+          ),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+      container = ProviderContainer(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          secretStoreProvider.overrideWithValue(_MemoryStore()),
+          openAiClientFactoryProvider.overrideWithValue(
+            (key) => OpenAiClient(apiKey: key, httpClient: mock),
+          ),
+        ],
+      );
+      await container.read(assistantConnectionProvider.future);
+      await container
+          .read(assistantConnectionProvider.notifier)
+          .connectApiKey('sk-valid-key-0123456789');
+    });
+
+    tearDown(() => container.dispose());
+
+    Map<String, Object?> call(String id, Map<String, Object?> args) => {
+      'role': 'assistant',
+      'content': null,
+      'tool_calls': [
+        {
+          'id': id,
+          'type': 'function',
+          'function': {
+            'name': 'add_transaction',
+            'arguments': jsonEncode(args),
+          },
+        },
+      ],
+    };
+
+    Future<List<TransactionWithCategory>> saved() =>
+        db.watchTransactionsBetween(DateTime(2000), DateTime(2100)).first;
+
+    test('chiede il conto, poi registra e si può annullare', () async {
+      await db.createAccount(name: 'Revolut', iconKey: 'card', color: 0);
+      final chat = container.read(assistantChatProvider.notifier);
+
+      // Primo giro: manca il conto, lo strumento lo segnala e il modello
+      // chiede all'utente.
+      replies.addAll([
+        call('c1', {'amount': 12, 'category': 'Ristoranti e bar'}),
+        {
+          'role': 'assistant',
+          'content': 'Da quale conto? Conto principale o Revolut?',
+        },
+      ]);
+      await chat.send('Aggiungi una spesa di 12 euro per la pizza');
+      final toolResult = jsonDecode(
+        ((requests.last['messages'] as List).last as Map)['content'] as String,
+      ) as Map;
+      expect(toolResult['ask_user'], isTrue);
+      expect(await saved(), isEmpty);
+      expect(
+        container.read(assistantChatProvider).messages.last.added,
+        isEmpty,
+      );
+
+      // Secondo giro: l'utente risponde e la spesa viene registrata.
+      replies.addAll([
+        call('c2', {
+          'amount': 12,
+          'category': 'Ristoranti e bar',
+          'account': 'Revolut',
+          'description': 'Pizza',
+        }),
+        {'role': 'assistant', 'content': 'Fatto: 12,00 € di pizza su Revolut.'},
+      ]);
+      await chat.send('Revolut');
+      final rows = await saved();
+      expect(rows, hasLength(1));
+      expect(rows.single.tx.amountCents, 1200);
+      expect(rows.single.account.name, 'Revolut');
+      expect(rows.single.category.name, 'Ristoranti e bar');
+      expect(rows.single.tx.note, 'Pizza');
+
+      final added = container.read(assistantChatProvider).messages.last.added;
+      expect(added, hasLength(1));
+      expect(added.single.undone, isFalse);
+
+      await chat.undo(added.single.id);
+      expect(await saved(), isEmpty);
+      expect(
+        container.read(assistantChatProvider).messages.last.added.single.undone,
+        isTrue,
+      );
+    });
+  });
+
   test('elenco modelli: formato del piano ChatGPT e formato API', () {
     // Risposta reale di /v1/models con il piano ChatGPT (ridotta).
     expect(
@@ -289,6 +502,44 @@ void main() {
       ['gpt-5-mini', 'gpt-5'],
     );
     expect(ResponsesClient.parseModelList({'models': []}), isEmpty);
+  });
+
+  group('Scontrino', () {
+    final today = DateTime(2026, 12, 7);
+    const cats = ['Spesa', 'Ristoranti e bar'];
+
+    test('legge totale, data, negozio e categoria', () {
+      final r = ReceiptData.parse(
+        'Ecco: {"total": 23.45, "date": "2026-12-05", '
+        '"merchant": "Esselunga", "category": "spesa", '
+        '"description": "Spesa Esselunga"}',
+        categories: cats,
+        today: today,
+      );
+      expect(r.amountCents, 2345);
+      expect(r.date, DateTime(2026, 12, 5));
+      expect(r.merchant, 'Esselunga');
+      expect(r.category, 'Spesa');
+      expect(r.description, 'Spesa Esselunga');
+    });
+
+    test('importo come testo, data futura e categoria inventata scartate', () {
+      final r = ReceiptData.parse(
+        '{"total": "12,50", "date": "2027-01-01", "category": "Benzina"}',
+        categories: cats,
+        today: today,
+      );
+      expect(r.amountCents, 1250);
+      expect(r.date, isNull);
+      expect(r.category, isNull);
+    });
+
+    test('risposta senza JSON: errore leggibile', () {
+      expect(
+        () => ReceiptData.parse('non so', categories: cats, today: today),
+        throwsA(isA<OpenAiException>()),
+      );
+    });
   });
 
   group('Continua con ChatGPT', () {
@@ -573,6 +824,47 @@ void main() {
               .first['key'],
           'Spesa',
         );
+      },
+    );
+
+    test(
+      'scontrino con il piano ChatGPT: input_image nella Responses API',
+      () async {
+        await login();
+        sseReplies.add(
+          sse([
+            {
+              'type': 'response.output_text.delta',
+              'delta':
+                  '{"total": 42.1, "date": "2026-11-30", '
+                  '"merchant": "Coop", "category": "Spesa"}',
+            },
+            {
+              'type': 'response.completed',
+              'response': {'output': []},
+            },
+          ]),
+        );
+        final data = await container
+            .read(receiptScannerProvider)
+            .scan(
+              Uint8List.fromList([1, 2, 3]),
+              mimeType: 'image/png',
+              categories: const ['Spesa'],
+            );
+        expect(data.amountCents, 4210);
+        expect(data.date, DateTime(2026, 11, 30));
+        expect(data.merchant, 'Coop');
+
+        final call = requests.lastWhere((r) => r.url.path == '/v1/responses');
+        final body = jsonDecode(call.body) as Map;
+        expect(body.containsKey('tools'), isFalse);
+        expect(body['instructions'], contains('Spesa'));
+        final content = (body['input'] as List).single['content'] as List;
+        expect(content.last, {
+          'type': 'input_image',
+          'image_url': 'data:image/png;base64,AQID',
+        });
       },
     );
 

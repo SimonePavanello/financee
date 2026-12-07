@@ -1,7 +1,9 @@
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
@@ -14,6 +16,10 @@ import '../../widgets/category_widgets.dart';
 import '../../widgets/common.dart';
 import '../../widgets/privacy.dart';
 import '../accounts/account_editor_sheet.dart';
+import '../assistant/assistant_providers.dart';
+import '../assistant/connect_openai_sheet.dart';
+import '../assistant/openai_client.dart';
+import '../assistant/receipt_scanner.dart';
 import '../categories/category_editor_sheet.dart';
 import '../debts/debt_editor_sheet.dart';
 import '../debts/debt_widgets.dart';
@@ -113,6 +119,9 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
   String? _transferError;
   bool _saving = false;
 
+  /// Lettura di uno scontrino con l'AI in corso.
+  bool _scanning = false;
+
   /// Parte della spesa pagata con i buoni pasto.
   bool _useVouchers = false;
   int _voucherCents = 0;
@@ -203,6 +212,116 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
       helpText: 'Data del movimento',
     );
     if (picked != null) setState(() => _date = picked);
+  }
+
+  /// Foto di uno scontrino → l'AI compila importo, data, descrizione e
+  /// categoria. L'utente controlla e salva.
+  Future<void> _scanReceipt() async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (!ref.read(assistantConnectedProvider)) {
+      final ok = await showConnectOpenAiSheet(context);
+      if (ok != true || !mounted) return;
+    }
+
+    final source = kIsWeb
+        ? ImageSource.gallery
+        : await showModalBottomSheet<ImageSource>(
+            context: context,
+            showDragHandle: true,
+            builder: (context) => SafeArea(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.photo_camera_rounded),
+                    title: const Text('Scatta una foto'),
+                    onTap: () => Navigator.pop(context, ImageSource.camera),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.photo_library_rounded),
+                    title: const Text('Scegli dalla galleria'),
+                    onTap: () => Navigator.pop(context, ImageSource.gallery),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+              ),
+            ),
+          );
+    if (source == null || !mounted) return;
+
+    final XFile? file;
+    try {
+      // Ridotta: basta per leggere lo scontrino e pesa poco da inviare.
+      file = await ImagePicker().pickImage(
+        source: source,
+        maxWidth: 1600,
+        maxHeight: 1600,
+        imageQuality: 80,
+      );
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('Impossibile aprire la foto: $e')),
+      );
+      return;
+    }
+    if (file == null || !mounted) return;
+
+    setState(() => _scanning = true);
+    try {
+      final bytes = await file.readAsBytes();
+      final name = file.name.toLowerCase();
+      final mime = file.mimeType ??
+          (name.endsWith('.png')
+              ? 'image/png'
+              : name.endsWith('.webp')
+                  ? 'image/webp'
+                  : 'image/jpeg');
+      final categories =
+          (ref.read(categoriesProvider).asData?.value ?? const [])
+              .where((c) => c.type == TxType.expense)
+              .toList();
+      final data = await ref.read(receiptScannerProvider).scan(
+            bytes,
+            mimeType: mime,
+            categories: [for (final c in categories) c.name],
+          );
+      if (!mounted) return;
+      setState(() {
+        _kind = MovementKind.expense;
+        if (data.amountCents case final cents?) {
+          _amount.text = centsToInput(cents);
+          _amountError = null;
+          _voucherError = null;
+        }
+        if (data.date case final date?) _date = date;
+        final note = data.description ?? data.merchant;
+        if (note != null && _note.text.trim().isEmpty) _note.text = note;
+        if (data.category case final name?) {
+          final match = categories.where((c) => c.name == name).firstOrNull;
+          if (match != null) {
+            _categoryId = match.id;
+            _categoryError = false;
+          }
+        }
+      });
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            data.amountCents == null
+                ? 'Non ho letto il totale: inseriscilo tu, il resto è compilato'
+                : 'Compilato dallo scontrino: controlla e salva',
+          ),
+        ),
+      );
+    } on OpenAiException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('Lettura dello scontrino non riuscita: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _scanning = false);
+    }
   }
 
   Future<void> _newCategory() async {
@@ -500,6 +619,14 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
                 if (kinds.length > 1) ...[
                   _KindToggle(kinds: kinds, value: _kind, onChanged: _setKind),
                   const SizedBox(height: 24),
+                ],
+
+                if (_isNew && _kind == MovementKind.expense) ...[
+                  _ScanReceiptButton(
+                    scanning: _scanning,
+                    onPressed: _saving ? null : _scanReceipt,
+                  ),
+                  const SizedBox(height: 16),
                 ],
 
                 // Importo
@@ -1210,4 +1337,44 @@ class _AmountInputFormatter extends TextInputFormatter {
     TextEditingValue newValue,
   ) =>
       _valid.hasMatch(newValue.text) ? newValue : oldValue;
+}
+
+/// Pulsante "Scansiona scontrino" del nuovo movimento.
+class _ScanReceiptButton extends StatelessWidget {
+  const _ScanReceiptButton({required this.scanning, required this.onPressed});
+
+  final bool scanning;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FilledButton.tonalIcon(
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          onPressed: scanning ? null : onPressed,
+          icon: scanning
+              ? const SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.document_scanner_rounded),
+          label: Text(
+            scanning ? 'Leggo lo scontrino…' : 'Scansiona scontrino',
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'La foto viene inviata a OpenAI per compilare la spesa; poi '
+          'controlli e salvi tu.',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
 }

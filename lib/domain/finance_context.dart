@@ -16,6 +16,7 @@ class FinanceSnapshot {
     required List<TransactionWithCategory> transactions,
     this.transfers = const [],
     this.accounts = const [],
+    this.categories = const [],
     this.balances = const {},
     this.goals = const [],
     this.debts = const [],
@@ -28,6 +29,10 @@ class FinanceSnapshot {
   final List<TransactionWithCategory> transactions;
   final List<TransferWithAccounts> transfers;
   final List<AccountEntity> accounts;
+
+  /// Tutte le categorie, anche quelle non ancora usate (servono per
+  /// registrare movimenti nuovi).
+  final List<CategoryEntity> categories;
 
   /// Saldo attuale di ogni conto (id -> centesimi).
   final Map<int, int> balances;
@@ -75,6 +80,18 @@ class FinanceSnapshot {
         '- Se i dati non bastano per rispondere, dillo e suggerisci cosa '
         'registrare.',
       )
+      ..writeln(
+        '- Puoi registrare una spesa o un\'entrata con add_transaction, ma '
+        'solo quando l\'utente te lo chiede (es. "aggiungi una spesa di 12 '
+        'euro per la pizza"). Scegli tu la categoria più adatta tra quelle '
+        'disponibili e scrivi una descrizione breve (es. "Pizza"). Se manca '
+        'l\'importo, chiedilo. Se l\'utente non dice il conto e ce n\'è più '
+        'di uno, chiedi da quale conto prima di registrare (elencali), a '
+        'meno che in questa conversazione non l\'abbia già indicato. Date '
+        'come "ieri" o "sabato" sono relative a oggi. Dopo la registrazione '
+        'conferma in una riga cosa hai aggiunto. Se lo strumento restituisce '
+        'un errore, correggi o chiedi all\'utente: non dire che è registrato.',
+      )
       ..writeln()
       ..writeln('Oggi è ${_iso(today)} (${formatWeekday(today)}).');
 
@@ -98,6 +115,17 @@ class FinanceSnapshot {
       }
       final total = accounts.fold<int>(0, (s, a) => s + (balances[a.id] ?? 0));
       b.writeln('Patrimonio totale: ${formatMoney(total)}');
+    }
+
+    if (categories.isNotEmpty) {
+      String names(TxType type) => [
+        for (final c in categories)
+          if (c.type == type) c.name,
+      ].join(', ');
+      b
+        ..writeln()
+        ..writeln('Categorie di spesa disponibili: ${names(TxType.expense)}.')
+        ..writeln('Categorie di entrata disponibili: ${names(TxType.income)}.');
     }
 
     final categoryNames = {
@@ -275,6 +303,51 @@ class FinanceSnapshot {
         'parameters': {'type': 'object', 'properties': {}},
       },
     },
+    {
+      'type': 'function',
+      'function': {
+        'name': 'add_transaction',
+        'description':
+            'Registra una spesa o un\'entrata nell\'app. Usalo solo quando '
+            'l\'utente chiede di aggiungere un movimento. Se manca il conto e '
+            'l\'utente ne ha più di uno, prima chiedigli quale.',
+        'parameters': {
+          'type': 'object',
+          'properties': {
+            'type': {
+              'type': 'string',
+              'enum': ['expense', 'income'],
+              'description': 'expense = spesa, income = entrata.',
+            },
+            'amount': {
+              'type': 'number',
+              'description': 'Importo in euro, positivo (es. 12.5).',
+            },
+            'category': {
+              'type': 'string',
+              'description':
+                  'Nome esatto di una delle categorie disponibili del tipo '
+                  'giusto.',
+            },
+            'account': {
+              'type': 'string',
+              'description':
+                  'Nome del conto. Ometti solo se l\'utente ha un conto '
+                  'solo.',
+            },
+            'date': {
+              'type': 'string',
+              'description': 'Giorno, YYYY-MM-DD. Predefinito: oggi.',
+            },
+            'description': {
+              'type': 'string',
+              'description': 'Descrizione breve (es. "Pizza da Gino").',
+            },
+          },
+          'required': ['type', 'amount', 'category'],
+        },
+      },
+    },
   ];
 
   /// Gli stessi strumenti nel formato della Responses API, raccolti in un
@@ -284,7 +357,8 @@ class FinanceSnapshot {
       'type': 'namespace',
       'name': 'financee',
       'description':
-          'Strumenti per leggere i movimenti dell\'utente in Financee.',
+          'Strumenti per leggere e registrare i movimenti dell\'utente in '
+          'Financee.',
       'tools': [
         for (final t in toolDefinitions)
           {'type': 'function', ...(t['function']! as Map<String, Object?>)},
@@ -296,9 +370,7 @@ class FinanceSnapshot {
   /// oggetto `{error: ...}` che il modello può leggere e correggere.
   Map<String, Object?> runTool(String name, Map<String, Object?> args) {
     try {
-      // Con i namespace il nome può arrivare come "financee.get_totals".
-      final tool = name.split(RegExp(r'[.:/]|__')).last;
-      return switch (tool) {
+      return switch (toolName(name)) {
         'get_totals' => _getTotals(args),
         'search_transactions' => _search(args),
         'find_recurring_expenses' => _recurring(),
@@ -308,6 +380,131 @@ class FinanceSnapshot {
       return {'error': e.message};
     }
   }
+
+  /// Nome dello strumento senza namespace: con la Responses API può arrivare
+  /// come "financee.get_totals".
+  static String toolName(String name) => name.split(RegExp(r'[.:/]|__')).last;
+
+  /// Controlla gli argomenti di add_transaction e li traduce in un movimento
+  /// da salvare. Se qualcosa manca o non torna, restituisce un errore che
+  /// il modello legge per correggersi o chiedere all'utente.
+  ({NewTransaction? tx, Map<String, Object?>? error}) prepareTransaction(
+    Map<String, Object?> args,
+  ) {
+    ({NewTransaction? tx, Map<String, Object?>? error}) fail(
+      String message, [
+      Map<String, Object?> extra = const {},
+    ]) => (tx: null, error: {'error': message, ...extra});
+
+    final type = switch (_str(args['type'])?.toLowerCase()) {
+      null || 'expense' || 'spesa' => TxType.expense,
+      'income' || 'entrata' => TxType.income,
+      _ => null,
+    };
+    if (type == null) {
+      return fail('Parametro "type" non valido: usa expense o income.');
+    }
+
+    final raw = args['amount'];
+    final cents = raw is num && raw.isFinite
+        ? (raw * 100).round()
+        : raw is String
+        ? parseAmountToCents(raw)
+        : null;
+    if (cents == null || cents <= 0) {
+      return fail(
+        'Importo mancante o non valido: chiedi all\'utente quanto ha '
+        '${type == TxType.expense ? 'speso' : 'ricevuto'}.',
+      );
+    }
+    if (cents > 100000000) {
+      return fail('Importo troppo alto: conferma la cifra con l\'utente.');
+    }
+
+    final options = [
+      for (final c in categories)
+        if (c.type == type) c,
+    ];
+    final categoryName = _str(args['category'])?.toLowerCase();
+    final category = categoryName == null
+        ? null
+        : options
+              .where((c) => c.name.toLowerCase() == categoryName)
+              .firstOrNull;
+    if (category == null) {
+      return fail(
+        categoryName == null
+            ? 'Manca la categoria.'
+            : 'Categoria "${args['category']}" inesistente.',
+        {
+          'categories': [for (final c in options) c.name],
+          'hint': 'Scegli la più adatta tra queste.',
+        },
+      );
+    }
+
+    final accountName = _str(args['account'])?.toLowerCase();
+    AccountEntity? account;
+    if (accountName == null) {
+      if (accounts.length == 1) account = accounts.single;
+    } else {
+      account =
+          accounts
+              .where((a) => a.name.toLowerCase() == accountName)
+              .firstOrNull ??
+          _single(
+            accounts.where((a) => a.name.toLowerCase().contains(accountName)),
+          );
+    }
+    if (account == null) {
+      return fail(
+        accountName == null
+            ? 'Manca il conto: chiedi all\'utente da quale conto.'
+            : 'Conto "${args['account']}" inesistente o ambiguo: chiedi '
+                  'all\'utente quale.',
+        {
+          'ask_user': true,
+          'accounts': [for (final a in accounts) a.name],
+        },
+      );
+    }
+
+    final day = DateTime(today.year, today.month, today.day);
+    DateTime date = day;
+    if (_str(args['date']) != null) {
+      final DateTime parsed;
+      try {
+        parsed = _parseDay(args['date'], 'date');
+      } on FormatException catch (e) {
+        return fail(e.message);
+      }
+      if (parsed.isAfter(day)) {
+        return fail('La data è nel futuro: chiedi conferma all\'utente.');
+      }
+      if (parsed.isBefore(DateTime(day.year - 5, day.month, day.day))) {
+        return fail('La data è troppo vecchia: chiedi conferma all\'utente.');
+      }
+      date = parsed;
+    }
+
+    var note = _str(args['description']) ?? '';
+    if (note.length > 80) note = note.substring(0, 80).trim();
+
+    return (
+      tx: NewTransaction(
+        type: type,
+        amountCents: cents,
+        category: category,
+        account: account,
+        date: date,
+        note: note,
+      ),
+      error: null,
+    );
+  }
+
+  static T? _single<T>(Iterable<T> items) =>
+      items.length == 1 ? items.single : null;
 
   Map<String, Object?> _getTotals(Map<String, Object?> args) {
     final from = _parseDay(args['from'], 'from');
@@ -519,6 +716,40 @@ class FinanceSnapshot {
 }
 
 /// Entrate e spese di un mese.
+/// Movimento da registrare, già controllato da
+/// [FinanceSnapshot.prepareTransaction].
+class NewTransaction {
+  const NewTransaction({
+    required this.type,
+    required this.amountCents,
+    required this.category,
+    required this.account,
+    required this.date,
+    this.note = '',
+  });
+
+  final TxType type;
+  final int amountCents;
+  final CategoryEntity category;
+  final AccountEntity account;
+  final DateTime date;
+  final String note;
+
+  bool get isIncome => type == TxType.income;
+
+  /// Riassunto per il modello dopo la registrazione.
+  Map<String, Object?> toJson(int id) => {
+    'ok': true,
+    'id': id,
+    'type': type.name,
+    'amount': amountCents / 100,
+    'category': category.name,
+    'account': account.name,
+    'date': _iso(date),
+    if (note.isNotEmpty) 'description': note,
+  };
+}
+
 class MonthTotals {
   MonthTotals(this.month);
 

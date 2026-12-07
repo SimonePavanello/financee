@@ -70,5 +70,13 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Financee usa la fotocamera per fotografare gli scontrini e compilare le spese.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Financee usa il microfono per farti fare domande a voce all'assistente.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Financee trascrive la tua voce per fare domande all'assistente.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Financee apre le foto che scegli per leggere gli scontrini e compilare le spese.</string>
 </dict>
 </plist>

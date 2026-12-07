@@ -48,9 +48,11 @@ class OpenAiClient {
     required String model,
     required List<Map<String, Object?>> messages,
     List<Map<String, Object?>>? tools,
+    bool jsonOutput = false,
   }) async {
     final body = jsonEncode({
       'model': model,
+      if (jsonOutput) 'response_format': {'type': 'json_object'},
       'messages': messages,
       if (tools != null && tools.isNotEmpty) 'tools': tools,
       // Non conservare le conversazioni sui server di OpenAI.

@@ -34,6 +34,8 @@ dependencies:
   flutter_web_auth_2: ^5.1.0
   crypto: ^3.0.8
   flutter_svg: ^2.5.1
+  image_picker: ^1.2.4
+  speech_to_text: ^7.5.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
