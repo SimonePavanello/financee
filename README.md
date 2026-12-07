@@ -216,3 +216,11 @@ Comandi, schema del database, icona e note per piattaforma sono nella
 - [ ] Sottocategorie
 - [ ] Sincronizzazione tra dispositivi
 - [ ] Blocco con PIN o biometria
+
+## Licenza
+
+Financee è distribuito con la [PolyForm Noncommercial License 1.0.0](LICENSE.md):
+puoi usarlo, studiarlo e modificarlo per scopi personali e non commerciali.
+**Non è consentito venderlo né usarlo per scopi commerciali**, nemmeno in
+versione modificata. Per un uso commerciale serve un accordo scritto con
+l'autore.
