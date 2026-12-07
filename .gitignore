@@ -51,5 +51,4 @@ app.*.map.json
 .claude/settings.local.json
 
 # Dati personali / export di altre app: mai nel repository
-sossoldi_export_*.csv
-*.sossoldi.csv
+/*.csv

@@ -245,7 +245,7 @@ void main() {
       const damaged = 'Il backup è incompleto o danneggiato.';
       rejects('id;nome\n1;Conto', notBackup);
       rejects('[1, 2]', notBackup);
-      rejects(encoded((j) => {...j, 'format': 'sossoldi'}), notBackup);
+      rejects(encoded((j) => {...j, 'format': 'altro'}), notBackup);
       rejects(
         encoded((j) => {...j, 'schemaVersion': 6}),
         startsWith('Il backup è stato creato con una versione più recente'),
