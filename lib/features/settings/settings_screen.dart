@@ -10,7 +10,6 @@ import '../../widgets/app_logo.dart';
 import '../assistant/assistant_settings_card.dart';
 import '../backup/backup_widgets.dart';
 import '../meal_vouchers/meal_voucher_widgets.dart';
-import 'import_sossoldi_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -171,18 +170,6 @@ class SettingsScreen extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(height: 8),
-                      ListTile(
-                        leading: const Icon(Icons.upload_file_rounded),
-                        title: const Text('Importa da Sossoldi'),
-                        subtitle: const Text(
-                          'Conti, categorie, movimenti e trasferimenti da un export CSV',
-                        ),
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const ImportSossoldiScreen(),
-                          ),
-                        ),
-                      ),
                       ListTile(
                         leading: const Icon(Icons.science_rounded),
                         title: const Text('Carica dati di esempio'),
