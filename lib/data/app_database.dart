@@ -845,6 +845,10 @@ class AppDatabase extends _$AppDatabase {
   Stream<List<TransactionWithCategory>> watchDebtTransactions(int debtId) =>
       _watchTransactions(transactions.debtId.equals(debtId));
 
+  /// Un movimento con categoria e conto, `null` se non esiste più.
+  Future<TransactionWithCategory?> getTransactionWithCategory(int id) async =>
+      (await _watchTransactions(transactions.id.equals(id)).first).firstOrNull;
+
   Stream<List<TransactionWithCategory>> _watchTransactions(
     Expression<bool> filter,
   ) {
