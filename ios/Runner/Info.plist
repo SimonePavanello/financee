@@ -17,6 +17,29 @@
 	</array>
 	<key>FlutterDeepLinkingEnabled</key>
 	<false/>
+	<!-- Nomi con cui Siri può capire "Financee" nelle frasi delle App
+	     Shortcuts ("Aggiungi una spesa su Financee"). Al massimo 3. -->
+	<key>INAlternativeAppNames</key>
+	<array>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Finance</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>finance</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Finanze</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>finanze</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Financi</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>fainansi</string>
+		</dict>
+	</array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

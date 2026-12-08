@@ -128,6 +128,10 @@ Future<ExpenseDraft> resolvePendingExpense(
 /// Importa le spese in coda. L'ultimo esito resta nello stato, così la Home
 /// può mostrare l'avviso ("2 spese aggiunte da Siri") con la revisione.
 class PendingExpenseImporter extends Notifier<ExpenseImportResult?> {
+  /// Id delle ultime voci importate (per scartare i doppioni).
+  static const importedIdsKey = 'voice_imported_ids';
+  static const maxRememberedIds = 100;
+
   Future<ExpenseImportResult>? _running;
 
   @override
@@ -139,8 +143,18 @@ class PendingExpenseImporter extends Notifier<ExpenseImportResult?> {
 
   Future<ExpenseImportResult> _run(DateTime? now) async {
     final queue = ref.read(expenseQueueProvider);
-    final items = await queue.take();
-    if (items.isEmpty) return const ExpenseImportResult();
+    final prefs = ref.read(sharedPreferencesProvider);
+    final seen = prefs.getStringList(importedIdsKey) ?? const <String>[];
+    // Le voci con un id già importato si scartano: se Siri scrive la coda
+    // proprio mentre l'app la legge, una voce potrebbe arrivare due volte.
+    final items = [
+      for (final e in await queue.take())
+        if (e.id == null || !seen.contains(e.id)) e,
+    ];
+    if (items.isEmpty) {
+      await queue.commit();
+      return const ExpenseImportResult();
+    }
 
     final db = ref.read(databaseProvider);
     final categories = await db.getCategories();
@@ -169,6 +183,17 @@ class PendingExpenseImporter extends Notifier<ExpenseImportResult?> {
       );
       added.add(ImportedExpense(id: id, draft: draft));
     }
+    final ids = [
+      ...seen,
+      for (final e in items)
+        if (e.id != null) e.id!,
+    ];
+    await prefs.setStringList(
+      importedIdsKey,
+      ids.length > maxRememberedIds
+          ? ids.sublist(ids.length - maxRememberedIds)
+          : ids,
+    );
     await queue.commit();
 
     final result = ExpenseImportResult(added: added, incomplete: incomplete);

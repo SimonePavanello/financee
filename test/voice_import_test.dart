@@ -250,6 +250,18 @@ void main() {
       expect((await saved()).single.category.name, 'Ristoranti e bar');
     });
 
+    test('una voce con lo stesso id non viene importata due volte', () async {
+      await setUpContainer(ai: false);
+      final importer = container.read(pendingExpenseImportProvider.notifier);
+      const pizza = PendingExpense(id: 'siri-1', amountCents: 1200);
+      queue.items.add(pizza);
+      await importer.run(now: now);
+      queue.items.addAll(const [pizza, PendingExpense(id: 'siri-2', amountCents: 300)]);
+      final again = await importer.run(now: now);
+      expect(again.added, hasLength(1));
+      expect(await saved(), hasLength(2));
+    });
+
     test('collegamento con salva=1 e bozza per il modulo', () async {
       await setUpContainer(ai: false);
       final importer = container.read(pendingExpenseImportProvider.notifier);
