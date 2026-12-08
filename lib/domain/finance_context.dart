@@ -2,6 +2,7 @@ import '../core/utils/formatters.dart';
 import '../data/app_database.dart';
 import '../data/models.dart';
 import 'debts.dart';
+import 'movements_filter.dart';
 import 'savings_goals.dart';
 
 /// Fotografia dei dati dell'utente da dare all'assistente: un riepilogo
@@ -107,6 +108,17 @@ class FinanceSnapshot {
         'come "ieri" o "sabato" sono relative a oggi. Dopo la registrazione '
         'conferma in una riga cosa hai aggiunto. Se lo strumento restituisce '
         'un errore, correggi o chiedi all\'utente: non dire che è registrato.',
+      )
+      ..writeln(
+        '- Se l\'utente chiede di vedere, mostrare o aprire i movimenti (es. '
+        '"mostrami i movimenti", "fammi vedere le spese"), usa '
+        'show_transactions: sotto la tua risposta comparirà il pulsante '
+        '"Vedi movimenti" che apre la pagina Movimenti già filtrata. Se non '
+        'ripete categoria, periodo o conto, riusa quelli della domanda '
+        'precedente in questa conversazione (es. dopo "quanto ho speso in '
+        'ristoranti a novembre?" → categoria dei ristoranti, dal primo '
+        'all\'ultimo giorno di novembre). Poi rispondi in una riga con il '
+        'numero di movimenti e il totale, senza elencarli tutti.',
       )
       ..writeln()
       ..writeln('Oggi è ${_iso(today)} (${formatWeekday(today)}).');
@@ -403,6 +415,54 @@ class FinanceSnapshot {
         },
       },
     },
+    {
+      'type': 'function',
+      'function': {
+        'name': 'show_transactions',
+        'description':
+            'Mostra all\'utente il pulsante "Vedi movimenti", che apre la '
+            'pagina Movimenti dell\'app con questi filtri. Usalo quando '
+            'l\'utente chiede di vedere i movimenti (anche riferiti alla '
+            'domanda precedente). Restituisce numero e totale dei movimenti '
+            'filtrati.',
+        'parameters': {
+          'type': 'object',
+          'properties': {
+            'categories': {
+              'type': 'array',
+              'items': {'type': 'string'},
+              'description':
+                  'Nomi delle categorie da mostrare. Vuoto o assente = tutte.',
+            },
+            'from': {
+              'type': 'string',
+              'description': 'Primo giorno incluso, YYYY-MM-DD.',
+            },
+            'to': {
+              'type': 'string',
+              'description': 'Ultimo giorno incluso, YYYY-MM-DD.',
+            },
+            'account': {
+              'type': 'string',
+              'description': 'Facoltativo: nome del conto.',
+            },
+            'type': {
+              'type': 'string',
+              'enum': ['expense', 'income', 'all'],
+              'description':
+                  'Solo uscite, solo entrate o tutto. Predefinito: dal tipo '
+                  'delle categorie, altrimenti all.',
+            },
+            'query': {
+              'type': 'string',
+              'description':
+                  'Facoltativo: testo da cercare nella descrizione (es. '
+                  '"Amazon").',
+            },
+          },
+        },
+      },
+    },
   ];
 
   /// Gli stessi strumenti nel formato della Responses API, raccolti in un
@@ -430,6 +490,7 @@ class FinanceSnapshot {
         'search_transactions' => _search(args),
         'find_recurring_expenses' => _recurring(),
         'check_affordability' => checkAffordability(args),
+        'show_transactions' => prepareMovementsFilter(args).result,
         _ => {'error': 'Strumento sconosciuto: $name'},
       };
     } on FormatException catch (e) {
@@ -730,6 +791,106 @@ class FinanceSnapshot {
         note: note,
       ),
       error: null,
+    );
+  }
+
+  /// Controlla gli argomenti di show_transactions e li traduce in un filtro
+  /// per la pagina Movimenti. [result] è quello che legge il modello: numero e
+  /// totale dei movimenti filtrati, oppure un errore da correggere.
+  ({MovementsFilter? filter, Map<String, Object?> result})
+  prepareMovementsFilter(Map<String, Object?> args) {
+    ({MovementsFilter? filter, Map<String, Object?> result}) fail(
+      String message, [
+      Map<String, Object?> extra = const {},
+    ]) => (filter: null, result: {'error': message, ...extra});
+
+    // Categorie: accetta sia "categories" (lista) sia "category" (testo).
+    final rawCategories = args['categories'];
+    final names = <String>[
+      if (rawCategories is List)
+        for (final c in rawCategories)
+          if (_str(c) != null) _str(c)!,
+      if (rawCategories is String && _str(rawCategories) != null)
+        _str(rawCategories)!,
+      if (_str(args['category']) != null) _str(args['category'])!,
+    ];
+    final picked = <CategoryEntity>[];
+    for (final name in names) {
+      final n = name.toLowerCase();
+      final category =
+          categories.where((c) => c.name.toLowerCase() == n).firstOrNull ??
+          _single(categories.where((c) => c.name.toLowerCase().contains(n)));
+      if (category == null) {
+        return fail('Categoria "$name" inesistente o ambigua.', {
+          'categories': [for (final c in categories) c.name],
+          'hint': 'Usa i nomi esatti di queste categorie.',
+        });
+      }
+      if (!picked.any((c) => c.id == category.id)) picked.add(category);
+    }
+
+    final hasType = _str(args['type']) != null;
+    var type = _parseType(args['type']);
+    if (!hasType && picked.isNotEmpty) {
+      final types = {for (final c in picked) c.type};
+      if (types.length == 1) type = types.single;
+    }
+
+    final accountName = _str(args['account'])?.toLowerCase();
+    AccountEntity? account;
+    if (accountName != null) {
+      account =
+          accounts.where((a) => a.name.toLowerCase() == accountName).firstOrNull ??
+          _single(
+            accounts.where((a) => a.name.toLowerCase().contains(accountName)),
+          );
+      if (account == null) {
+        return fail('Conto "${args['account']}" inesistente o ambiguo.', {
+          'accounts': [for (final a in accounts) a.name],
+        });
+      }
+    }
+
+    final DateTime? from;
+    final DateTime? to;
+    try {
+      from = _str(args['from']) == null ? null : _parseDay(args['from'], 'from');
+      to = _str(args['to']) == null ? null : _parseDay(args['to'], 'to');
+    } on FormatException catch (e) {
+      return fail(e.message);
+    }
+    if (from != null && to != null && to.isBefore(from)) {
+      return fail('"to" è prima di "from".');
+    }
+
+    final filter = MovementsFilter(
+      categories: picked,
+      from: from,
+      to: to,
+      account: account,
+      type: type,
+      query: _str(args['query']),
+    );
+
+    final rows = transactions.where(filter.matches).toList();
+    final total = rows.fold(_Acc(), (acc, t) => acc..add(t));
+    final transferCount = transfers.where(filter.matches).length;
+    return (
+      filter: filter,
+      result: {
+        'ok': true,
+        'shown_to_user':
+            'Sotto la tua risposta c\'è il pulsante "Vedi movimenti" '
+            '(${filter.label}).',
+        if (from != null) 'from': _iso(from),
+        if (to != null) 'to': _iso(to),
+        'categories': [for (final c in picked) c.name],
+        'account': ?account?.name,
+        'type': type?.name ?? 'all',
+        'count': rows.length,
+        if (transferCount > 0) 'transfers': transferCount,
+        'total': total.toJson(type),
+      },
     );
   }
 

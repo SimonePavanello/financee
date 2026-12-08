@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:speech_to_text/speech_recognition_error.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
+import '../../domain/movements_filter.dart';
+import '../transactions/transactions_screen.dart';
 import 'assistant_providers.dart';
 import 'assistant_screen.dart';
 import 'connect_openai_sheet.dart';
@@ -291,6 +293,17 @@ class _VoiceAssistantSheetState extends ConsumerState<VoiceAssistantSheet>
     navigator.push(MaterialPageRoute(builder: (_) => const AssistantScreen()));
   }
 
+  /// Chiude la scheda e apre i movimenti filtrati sopra la schermata sotto.
+  void _openMovements(MovementsFilter filter) {
+    final navigator = Navigator.of(context);
+    navigator.pop();
+    navigator.push(
+      MaterialPageRoute(
+        builder: (_) => TransactionsScreen(initialFilter: filter),
+      ),
+    );
+  }
+
   void _scrollToEnd() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scroll.hasClients) return;
@@ -400,6 +413,7 @@ class _VoiceAssistantSheetState extends ConsumerState<VoiceAssistantSheet>
                             busy: chat.busy,
                             status: chat.status,
                             heard: _listening ? _heard : '',
+                            onOpenMovements: _openMovements,
                           ),
                   ),
                 ),
@@ -510,6 +524,7 @@ class _Exchange extends StatelessWidget {
     required this.busy,
     required this.status,
     required this.heard,
+    required this.onOpenMovements,
   });
 
   final String question;
@@ -520,6 +535,8 @@ class _Exchange extends StatelessWidget {
 
   /// Nuova domanda che si sta dettando, mostrata sotto la risposta.
   final String heard;
+
+  final ValueChanged<MovementsFilter> onOpenMovements;
 
   @override
   Widget build(BuildContext context) {
@@ -550,6 +567,9 @@ class _Exchange extends StatelessWidget {
           )
         else if (busy)
           AssistantThinking(status: status),
+        if (answer?.links.isNotEmpty ?? false) const SizedBox(height: 8),
+        for (final f in answer?.links ?? const <MovementsFilter>[])
+          MovementsLinkButton(filter: f, onOpen: () => onOpenMovements(f)),
         if (heard.isNotEmpty) ...[
           const Divider(height: 28),
           Text(heard, style: theme.textTheme.titleMedium),

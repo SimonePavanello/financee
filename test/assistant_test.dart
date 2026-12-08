@@ -275,6 +275,44 @@ void main() {
       });
     });
 
+    test('show_transactions prepara il filtro con numero e totale', () async {
+      await seed();
+      final s = await snapshot();
+      final r = s.prepareMovementsFilter({
+        'categories': ['ristoranti'],
+        'from': '2026-11-01',
+        'to': '2026-11-30',
+      });
+      final f = r.filter!;
+      expect(f.categories.single.name, 'Ristoranti e bar');
+      expect(f.type, TxType.expense);
+      expect(f.from, DateTime(2026, 11));
+      expect(f.end, DateTime(2026, 12));
+      expect(f.label, 'Ristoranti e bar · Novembre 2026');
+      expect(r.result['count'], 1);
+      expect(r.result['total'], {'amount': 25.0, 'count': 1});
+      expect(s.runTool('financee.show_transactions', {
+        'category': 'Spesa',
+        'from': '2026-01-01',
+        'to': '2026-12-31',
+      })['count'], 3);
+
+      final all = s.prepareMovementsFilter({});
+      expect(all.filter!.label, 'Tutti i movimenti · Tutto il periodo');
+      expect(all.result['count'], 6);
+
+      final wrong = s.prepareMovementsFilter({'categories': ['Gelati']});
+      expect(wrong.filter, isNull);
+      expect(wrong.result['error'], contains('Gelati'));
+      expect(
+        s.prepareMovementsFilter({
+          'from': '2026-11-30',
+          'to': '2026-11-01',
+        }).filter,
+        isNull,
+      );
+    });
+
     test('il prompt di sistema riassume conti e mesi', () async {
       await seed();
       final prompt = (await snapshot()).systemPrompt();
@@ -542,6 +580,82 @@ void main() {
         container.read(assistantChatProvider).messages.last.added.single.undone,
         isTrue,
       );
+    });
+  });
+
+  group('Assistente che mostra i movimenti', () {
+    late ProviderContainer container;
+    late List<Map<String, Object?>> replies;
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      replies = [];
+      final mock = MockClient((req) async {
+        if (req.url.path.endsWith('/models')) {
+          return http.Response('{"data":[]}', 200);
+        }
+        return http.Response.bytes(
+          utf8.encode(
+            jsonEncode({
+              'choices': [
+                {'message': replies.removeAt(0)},
+              ],
+            }),
+          ),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+      container = ProviderContainer(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          secretStoreProvider.overrideWithValue(_MemoryStore()),
+          openAiClientFactoryProvider.overrideWithValue(
+            (key) => OpenAiClient(apiKey: key, httpClient: mock),
+          ),
+        ],
+      );
+      await container.read(assistantConnectionProvider.future);
+      await container
+          .read(assistantConnectionProvider.notifier)
+          .connectApiKey('sk-valid-key-0123456789');
+    });
+
+    tearDown(() => container.dispose());
+
+    test('show_transactions aggiunge "Vedi movimenti" alla risposta', () async {
+      await seed();
+      final chat = container.read(assistantChatProvider.notifier);
+      replies.addAll([
+        {
+          'role': 'assistant',
+          'content': null,
+          'tool_calls': [
+            {
+              'id': 'c1',
+              'type': 'function',
+              'function': {
+                'name': 'show_transactions',
+                'arguments': jsonEncode({
+                  'categories': ['Ristoranti e bar'],
+                  'from': '2026-11-01',
+                  'to': '2026-11-30',
+                }),
+              },
+            },
+          ],
+        },
+        {'role': 'assistant', 'content': 'Ecco 1 movimento, 25,00 €.'},
+      ]);
+      await chat.send('Mostrami i movimenti');
+      final last = container.read(assistantChatProvider).messages.last;
+      expect(last.text, 'Ecco 1 movimento, 25,00 €.');
+      expect(last.links, hasLength(1));
+      expect(last.links.single.label, 'Ristoranti e bar · Novembre 2026');
+      // Annullare un movimento non fa sparire il pulsante.
+      expect(last.withAdded(const []).links, hasLength(1));
     });
   });
 

@@ -5,6 +5,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/app_database.dart';
 import '../../data/models.dart';
+import '../../domain/movements_filter.dart';
 import '../../providers.dart';
 import '../../widgets/category_widgets.dart';
 import '../../widgets/common.dart';
@@ -13,8 +14,21 @@ import 'transaction_form_screen.dart';
 
 enum _TypeFilter { all, expense, income, transfer }
 
+/// Apre la pagina Movimenti già filtrata (es. dal pulsante "Vedi movimenti"
+/// dell'assistente).
+Future<void> openFilteredMovements(
+  BuildContext context,
+  MovementsFilter filter,
+) => Navigator.of(context).push(
+  MaterialPageRoute(builder: (_) => TransactionsScreen(initialFilter: filter)),
+);
+
 class TransactionsScreen extends ConsumerStatefulWidget {
-  const TransactionsScreen({super.key});
+  const TransactionsScreen({super.key, this.initialFilter});
+
+  /// Filtro iniziale (categorie e periodo): sostituisce il mese selezionato
+  /// finché l'utente non lo rimuove.
+  final MovementsFilter? initialFilter;
 
   @override
   ConsumerState<TransactionsScreen> createState() => _TransactionsScreenState();
@@ -24,6 +38,38 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   final _search = TextEditingController();
   String _query = '';
   _TypeFilter _filter = _TypeFilter.all;
+
+  /// Filtro arrivato da fuori (categorie e periodo), `null` se rimosso.
+  MovementsFilter? _scope;
+
+  /// Conto scelto mentre c'è [_scope]: locale alla pagina, per non toccare
+  /// il filtro della scheda Movimenti.
+  int? _scopeAccountId;
+
+  @override
+  void initState() {
+    super.initState();
+    final f = widget.initialFilter;
+    if (f == null) return;
+    _scope = f;
+    _scopeAccountId = f.account?.id;
+    _query = f.query?.trim() ?? '';
+    _search.text = _query;
+    _filter = switch (f.type) {
+      TxType.expense => _TypeFilter.expense,
+      TxType.income => _TypeFilter.income,
+      null => _TypeFilter.all,
+    };
+  }
+
+  void _clearScope() {
+    _search.clear();
+    setState(() {
+      _scope = null;
+      _query = '';
+      _filter = _TypeFilter.all;
+    });
+  }
 
   /// Voci appena eliminate con lo swipe, nascoste finché il DB non emette la
   /// lista aggiornata (o finché l'utente non annulla).
@@ -37,6 +83,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
 
   bool _matches(Movement m, int? accountId) {
     if (_hidden.any((h) => _sameMovement(h, m))) return false;
+    if (!(_scope?.matchesCategory(m) ?? true)) return false;
     final q = _query.trim().toLowerCase();
     switch (m) {
       case TransactionWithCategory t:
@@ -108,11 +155,21 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   Widget build(BuildContext context) {
     final month = ref.watch(selectedMonthProvider);
     final monthNotifier = ref.read(selectedMonthProvider.notifier);
-    final async = ref.watch(monthMovementsProvider);
+    final scope = _scope;
+    final async = scope == null
+        ? ref.watch(monthMovementsProvider)
+        : ref.watch(rangeMovementsProvider((scope.start, scope.end)));
     final accounts = ref.watch(accountsProvider).asData?.value ?? const [];
-    final accountId = ref.watch(accountFilterProvider);
+    final accountId =
+        scope == null ? ref.watch(accountFilterProvider) : _scopeAccountId;
+    void setAccount(int? id) => scope == null
+        ? ref.read(accountFilterProvider.notifier).set(id)
+        : setState(() => _scopeAccountId = id);
     final filteredAccount =
         accounts.where((a) => a.id == accountId).firstOrNull;
+    final visible = async.asData?.value
+        .where((m) => _matches(m, accountId))
+        .toList();
 
     return Scaffold(
       appBar: AppBar(title: const Text('Movimenti')),
@@ -125,15 +182,24 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: PeriodNavigator(
-                      label: formatMonthYear(month),
-                      onPrevious: monthNotifier.previous,
-                      onNext: monthNotifier.next,
-                      onTapLabel: monthNotifier.reset,
+                  if (scope == null)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: PeriodNavigator(
+                        label: formatMonthYear(month),
+                        onPrevious: monthNotifier.previous,
+                        onNext: monthNotifier.next,
+                        onTapLabel: monthNotifier.reset,
+                      ),
+                    )
+                  else
+                    _ScopeHeader(
+                      filter: scope,
+                      items: visible,
+                      type: _filter,
+                      accountId: accountId,
+                      onClear: _clearScope,
                     ),
-                  ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: _search,
@@ -177,16 +243,14 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                           avatar: const Icon(Icons.account_balance_wallet_outlined, size: 18),
                           label: const Text('Tutti i conti'),
                           selected: accountId == null,
-                          onSelected: (_) =>
-                              ref.read(accountFilterProvider.notifier).set(null),
+                          onSelected: (_) => setAccount(null),
                         ),
                         for (final a in accounts)
                           ChoiceChip(
                             avatar: CategoryAvatar.account(a, size: 22),
                             label: Text(a.name),
                             selected: accountId == a.id,
-                            onSelected: (_) =>
-                                ref.read(accountFilterProvider.notifier).set(a.id),
+                            onSelected: (_) => setAccount(a.id),
                           ),
                       ],
                     ),
@@ -200,15 +264,95 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
               skipLoadingOnReload: true,
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (e, _) => ErrorView(error: e),
-              data: (items) => _MovementList(
-                items: items.where((m) => _matches(m, accountId)).toList(),
-                isFiltered: _query.isNotEmpty || _filter != _TypeFilter.all,
+              data: (_) => _MovementList(
+                items: visible ?? const [],
+                isFiltered: _query.isNotEmpty ||
+                    _filter != _TypeFilter.all ||
+                    scope != null,
                 account: filteredAccount,
                 showAccount: accounts.length > 1 && accountId == null,
                 onTap: (m) => openMovementForm(context, m),
                 onDelete: _deleteWithUndo,
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Intestazione della pagina aperta con un filtro: cosa è filtrato, quanti
+/// movimenti e il totale, con il pulsante per rimuovere il filtro.
+class _ScopeHeader extends StatelessWidget {
+  const _ScopeHeader({
+    required this.filter,
+    required this.items,
+    required this.type,
+    required this.accountId,
+    required this.onClear,
+  });
+
+  final MovementsFilter filter;
+  final List<Movement>? items;
+  final _TypeFilter type;
+  final int? accountId;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final list = items;
+    String? summary;
+    if (list != null) {
+      final txs = list.whereType<TransactionWithCategory>();
+      int sum(bool income) => txs
+          .where((t) => t.isIncome == income)
+          .fold<int>(0, (s, t) => s + t.centsFor(accountId));
+      final total = switch (type) {
+        _TypeFilter.expense => 'Uscite ${formatMoney(sum(false))}',
+        _TypeFilter.income => 'Entrate ${formatMoney(sum(true))}',
+        _ => 'Totale ${formatMoney(
+            list.fold<int>(0, (s, m) => s + _netOf(m, accountId)),
+          )}',
+      };
+      summary = '${plural(list.length, 'movimento', 'movimenti')} · $total';
+    }
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 8, 4, 8),
+      decoration: BoxDecoration(
+        color: scheme.primaryContainer.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.filter_alt_rounded, size: 20, color: scheme.primary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${filter.categoryLabel} · ${filter.periodLabel}',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (summary != null)
+                  Text(
+                    summary,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Rimuovi filtro',
+            onPressed: onClear,
+            icon: const Icon(Icons.close_rounded),
           ),
         ],
       ),
