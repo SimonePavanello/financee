@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/category_style.dart';
+import '../../core/utils/formatters.dart';
 import '../../data/app_database.dart';
 import '../../providers.dart';
 import '../../widgets/category_widgets.dart';
 import '../../widgets/common.dart';
+import '../budgets/budget_widgets.dart';
 import 'delete_category_flow.dart';
 
 /// Apre l'editor di categoria. Restituisce l'id della categoria salvata.
@@ -46,7 +48,12 @@ class _CategoryEditorSheetState extends ConsumerState<CategoryEditorSheet> {
   late TxType _type;
   late String _iconKey;
   late int _color;
+  final _budget = TextEditingController();
+
+  /// Budget mensile già impostato (centesimi), `null` se non c'è.
+  int? _savedBudget;
   String? _error;
+  String? _budgetError;
   bool _saving = false;
 
   bool get _isNew => widget.existing == null;
@@ -62,10 +69,25 @@ class _CategoryEditorSheetState extends ConsumerState<CategoryEditorSheet> {
         (_type == TxType.income
             ? const Color(0xFF10B981).toARGB32()
             : kCategoryColors.first.toARGB32());
+    if (e != null && e.type == TxType.expense) _loadBudget(e.id);
+  }
+
+  Future<void> _loadBudget(int categoryId) async {
+    final budgets = await ref.read(databaseProvider).getBudgets();
+    final cents = budgets
+        .where((b) => b.categoryId == categoryId)
+        .firstOrNull
+        ?.amountCents;
+    if (!mounted || cents == null) return;
+    setState(() {
+      _savedBudget = cents;
+      if (_budget.text.isEmpty) _budget.text = centsToInput(cents);
+    });
   }
 
   @override
   void dispose() {
+    _budget.dispose();
     _name.dispose();
     super.dispose();
   }
@@ -87,6 +109,16 @@ class _CategoryEditorSheetState extends ConsumerState<CategoryEditorSheet> {
       setState(() => _error = 'Esiste già una categoria con questo nome');
       return;
     }
+    final budgetText = _budget.text.trim();
+    final budgetCents = budgetText.isEmpty
+        ? null
+        : parseAmountToCents(budgetText);
+    if (_type == TxType.expense &&
+        budgetText.isNotEmpty &&
+        (budgetCents == null || budgetCents <= 0)) {
+      setState(() => _budgetError = 'Importo non valido');
+      return;
+    }
 
     setState(() => _saving = true);
     final db = ref.read(databaseProvider);
@@ -104,6 +136,13 @@ class _CategoryEditorSheetState extends ConsumerState<CategoryEditorSheet> {
       await db.updateCategory(
         widget.existing!.copyWith(name: name, iconKey: _iconKey, color: _color),
       );
+    }
+    if (_type == TxType.expense) {
+      if (budgetCents != null) {
+        await db.setBudget(id, budgetCents);
+      } else if (_savedBudget != null) {
+        await db.deleteBudget(id);
+      }
     }
     navigator.pop(id);
   }
@@ -192,6 +231,29 @@ class _CategoryEditorSheetState extends ConsumerState<CategoryEditorSheet> {
                 ],
                 selected: {_type},
                 onSelectionChanged: (s) => setState(() => _type = s.first),
+              ),
+              const SizedBox(height: 20),
+            ],
+
+            if (_type == TxType.expense) ...[
+              const _Label('Budget mensile (facoltativo)'),
+              TextField(
+                controller: _budget,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                inputFormatters: [budgetAmountFormatter],
+                decoration: InputDecoration(
+                  hintText: 'Nessun limite',
+                  prefixText: '€ ',
+                  errorText: _budgetError,
+                  helperText: 'Ti avviso quando ti avvicini al limite.',
+                ),
+                onChanged: (_) {
+                  if (_budgetError != null) {
+                    setState(() => _budgetError = null);
+                  }
+                },
               ),
               const SizedBox(height: 20),
             ],

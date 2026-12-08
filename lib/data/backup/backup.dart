@@ -15,7 +15,11 @@ const _readableFormats = {kBackupFormat, 'financiee-backup'};
 const kBackupFormatVersion = 1;
 
 /// Impostazioni (chiavi delle preferenze) salvate insieme ai dati.
-const kBackupSettingKeys = ['meal_voucher_value_cents', 'meal_voucher_last_load'];
+const kBackupSettingKeys = [
+  'meal_voucher_value_cents',
+  'meal_voucher_last_load',
+  'budget_warning_percent',
+];
 
 /// Nome del file di backup: `financee-backup-2026-11-08.json`.
 String backupFileName(DateTime d) =>
@@ -80,6 +84,7 @@ class BackupFile {
   int get transfers => count('transfers');
   int get debts => count('debts');
   int get savingsGoals => count('savings_goals');
+  int get budgets => count('budgets');
 
   /// Giorni del primo e dell'ultimo movimento o trasferimento.
   (DateTime, DateTime)? get dateRange {
@@ -239,6 +244,7 @@ extension BackupDatabase on AppDatabase {
     transactions,
     transfers,
     savingsGoals,
+    budgets,
   ];
 
   /// Copia di tutti i dati, letta in un'unica transazione (un'istantanea

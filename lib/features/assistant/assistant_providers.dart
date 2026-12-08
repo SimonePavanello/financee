@@ -369,6 +369,7 @@ Future<FinanceSnapshot> loadFinanceSnapshot(Ref ref) async {
     db.watchDebtPayments().first,
     db.getCategories(),
   ).wait;
+  final budgets = await db.getBudgets();
   final today = DateTime.now();
   return FinanceSnapshot(
     today: today,
@@ -384,6 +385,8 @@ Future<FinanceSnapshot> loadFinanceSnapshot(Ref ref) async {
       today: today,
     ),
     debts: DebtSummary.combine(debts, debtPayments),
+    budgets: budgets,
+    budgetWarningPercent: ref.read(budgetWarningPercentProvider),
   );
 }
 
@@ -516,6 +519,20 @@ class AssistantChatNotifier extends Notifier<AssistantChatState> {
       }
       return prepared.result;
     }
+    if (tool == 'set_budget') {
+      final prepared = snapshot.prepareBudget(args);
+      final category = prepared.category;
+      if (category == null) return prepared.result;
+      _status('Salvo il budget…');
+      final db = ref.read(databaseProvider);
+      final cents = prepared.cents;
+      if (cents == null) {
+        await db.deleteBudget(category.id);
+      } else {
+        await db.setBudget(category.id, cents);
+      }
+      return prepared.result;
+    }
     if (tool != 'add_transaction') {
       return snapshot.runTool(name, args);
     }
@@ -534,7 +551,8 @@ class AssistantChatNotifier extends Notifier<AssistantChatState> {
           note: tx.note,
         );
     _added.add(AddedMovement(id: id, tx: tx));
-    return tx.toJson(id);
+    final budget = snapshot.budgetAfter(tx, id);
+    return {...tx.toJson(id), 'budget': ?budget};
   }
 
   Future<void> send(String text) async {

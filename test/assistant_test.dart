@@ -313,6 +313,58 @@ void main() {
       );
     });
 
+    test('budget: get_budgets, set_budget e stato dopo una spesa', () async {
+      await seed();
+      final cats = await db.getCategories();
+      final food = cats.firstWhere((c) => c.name == 'Ristoranti e bar');
+      await db.setBudget(food.id, 3000);
+      final s = FinanceSnapshot(
+        today: DateTime(2026, 11, 25),
+        transactions: await db
+            .watchTransactionsBetween(DateTime(2000), DateTime(2100))
+            .first,
+        accounts: await db.getAccounts(),
+        categories: cats,
+        budgets: await db.getBudgets(),
+      );
+
+      final now = s.runTool('get_budgets', {});
+      final b = (now['budgets']! as List).single as Map;
+      expect(b['category'], 'Ristoranti e bar');
+      expect(b['spent'], 25.0);
+      expect(b['percent'], 83);
+      expect(b['level'], 'warning');
+      expect(b['projected_end_of_month'], 30.0);
+      final october = s.runTool('get_budgets', {'month': '2026-10'});
+      expect(
+        ((october['budgets']! as List).single as Map)['level'],
+        'over',
+      );
+      expect(
+        s.systemPrompt(),
+        contains(RegExp(r'Ristoranti e bar: 25,00.€ / 30,00.€ \[oltre')),
+      );
+
+      final set = s.prepareBudget({'category': 'spesa', 'amount': 250});
+      expect(set.category!.name, 'Spesa');
+      expect(set.cents, 25000);
+      expect(set.result['spent_this_month'], 60.0);
+      expect(s.prepareBudget({'category': 'Stipendio', 'amount': 5}).category,
+          isNull);
+      expect(s.prepareBudget({'category': 'Spesa'}).result['error'],
+          contains('Importo'));
+      final remove = s.prepareBudget({'category': food.name, 'remove': true});
+      expect(remove.category, isNotNull);
+      expect(remove.cents, isNull);
+
+      final tx = s.prepareTransaction({
+        'amount': 10,
+        'category': 'Ristoranti e bar',
+        'date': '2026-11-24',
+      }).tx!;
+      expect(s.budgetAfter(tx, 99)!['level'], 'over');
+    });
+
     test('il prompt di sistema riassume conti e mesi', () async {
       await seed();
       final prompt = (await snapshot()).systemPrompt();
@@ -586,15 +638,18 @@ void main() {
   group('Assistente che mostra i movimenti', () {
     late ProviderContainer container;
     late List<Map<String, Object?>> replies;
+    late List<Map<String, dynamic>> requests;
 
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       replies = [];
+      requests = [];
       final mock = MockClient((req) async {
         if (req.url.path.endsWith('/models')) {
           return http.Response('{"data":[]}', 200);
         }
+        requests.add(jsonDecode(req.body) as Map<String, dynamic>);
         return http.Response.bytes(
           utf8.encode(
             jsonEncode({
@@ -656,6 +711,40 @@ void main() {
       expect(last.links.single.label, 'Ristoranti e bar · Novembre 2026');
       // Annullare un movimento non fa sparire il pulsante.
       expect(last.withAdded(const []).links, hasLength(1));
+    });
+
+    test('crea un budget e avvisa quando una spesa lo sfora', () async {
+      Map<String, Object?> tool(String name, Map<String, Object?> args) => {
+        'role': 'assistant',
+        'content': null,
+        'tool_calls': [
+          {
+            'id': name,
+            'type': 'function',
+            'function': {'name': name, 'arguments': jsonEncode(args)},
+          },
+        ],
+      };
+      final chat = container.read(assistantChatProvider.notifier);
+      replies.addAll([
+        tool('set_budget', {'category': 'Ristoranti e bar', 'amount': 20}),
+        {'role': 'assistant', 'content': 'Budget di 20 € impostato.'},
+      ]);
+      await chat.send('Metti un budget di 20 euro per i ristoranti');
+      expect((await db.getBudgets()).single.amountCents, 2000);
+
+      replies.addAll([
+        tool('add_transaction', {
+          'amount': 25,
+          'category': 'Ristoranti e bar',
+        }),
+        {'role': 'assistant', 'content': 'Fatto, ma hai superato il budget.'},
+      ]);
+      await chat.send('Aggiungi 25 euro di pizza');
+      final result = jsonDecode(
+        ((requests.last['messages'] as List).last as Map)['content'] as String,
+      ) as Map;
+      expect((result['budget'] as Map)['level'], 'over');
     });
   });
 

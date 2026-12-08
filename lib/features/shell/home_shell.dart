@@ -1,11 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/theme/app_colors.dart';
+import '../../domain/budgets.dart';
 import '../../providers.dart';
 import '../../widgets/app_logo.dart';
 import '../accounts/accounts_screen.dart';
 import '../assistant/voice_assistant_sheet.dart';
 import '../backup/auto_backup.dart';
+import '../budgets/budget_alerts.dart';
 import '../categories/categories_screen.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../reports/reports_screen.dart';
@@ -44,11 +49,16 @@ const _categoriesTab = 4;
 class _HomeShellState extends ConsumerState<HomeShell>
     with WidgetsBindingObserver {
   int _index = 0;
+  Timer? _bannerTimer;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Avvisi dei budget: banner in app (le notifiche le manda il provider).
+    ref.listenManual(budgetRisesProvider, (_, rises) {
+      if (rises.isNotEmpty) _showBudgetBanner(rises);
+    });
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => maybeRunAutomaticBackup(ref),
     );
@@ -56,6 +66,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
 
   @override
   void dispose() {
+    _bannerTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -72,6 +83,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
       onSeeAll: () => _select(_movementsTab),
       onManageAccounts: () => _select(_accountsTab),
       onShowAccount: _showAccount,
+      onShowBudgets: () => _select(_categoriesTab),
     ),
     const TransactionsScreen(),
     AccountsScreen(onShowMovements: _showAccount),
@@ -86,6 +98,54 @@ class _HomeShellState extends ConsumerState<HomeShell>
     ref.read(accountFilterProvider.notifier).set(accountId);
     _select(_movementsTab);
   }
+
+  /// Banner in cima quando un budget arriva alla soglia o la supera (anche
+  /// subito dopo aver salvato un movimento). Si chiude da solo.
+  void _showBudgetBanner(List<BudgetStatus> rises) {
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final over = rises.any((s) => s.level == BudgetLevel.over);
+    final text = rises.length == 1
+        ? budgetAlertMessage(rises.single)
+        : '${rises.length} budget hanno raggiunto la soglia: '
+              '${rises.map((s) => s.category.name).join(', ')}.';
+    _bannerTimer?.cancel();
+    messenger
+      ..hideCurrentMaterialBanner()
+      ..showMaterialBanner(
+        MaterialBanner(
+          leading: Icon(
+            Icons.warning_amber_rounded,
+            color: over ? AppColors.expense : AppColors.warning,
+          ),
+          content: Text(text),
+          actions: [
+            TextButton(
+              onPressed: messenger.hideCurrentMaterialBanner,
+              child: const Text('Chiudi'),
+            ),
+            TextButton(
+              onPressed: () {
+                messenger.hideCurrentMaterialBanner();
+                Navigator.of(context).popUntil((r) => r.isFirst);
+                _select(_categoriesTab);
+              },
+              child: const Text('Vedi budget'),
+            ),
+          ],
+        ),
+      );
+    _bannerTimer = Timer(
+      const Duration(seconds: 10),
+      messenger.hideCurrentMaterialBanner,
+    );
+  }
+
+  /// Icona della scheda con il numero di budget oltre la soglia.
+  Widget _icon(int index, IconData icon, int alerts) =>
+      index == _categoriesTab && alerts > 0
+      ? Badge(label: Text('$alerts'), child: Icon(icon))
+      : Icon(icon);
 
   Future<void> _addTransaction() async {
     final messenger = ScaffoldMessenger.of(context);
@@ -104,6 +164,10 @@ class _HomeShellState extends ConsumerState<HomeShell>
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
+    final alerts = (ref.watch(currentBudgetStatusesProvider).asData?.value ??
+            const <BudgetStatus>[])
+        .where((s) => s.level != BudgetLevel.ok)
+        .length;
     final body = IndexedStack(index: _index, children: _pages);
 
     if (width >= 840) {
@@ -142,10 +206,10 @@ class _HomeShellState extends ConsumerState<HomeShell>
                 ),
               ),
               destinations: [
-                for (final d in _destinations)
+                for (final (i, d) in _destinations.indexed)
                   NavigationRailDestination(
-                    icon: Icon(d.icon),
-                    selectedIcon: Icon(d.selectedIcon),
+                    icon: _icon(i, d.icon, alerts),
+                    selectedIcon: _icon(i, d.selectedIcon, alerts),
                     label: Text(d.label),
                   ),
               ],
@@ -169,10 +233,10 @@ class _HomeShellState extends ConsumerState<HomeShell>
         selectedIndex: _index,
         onDestinationSelected: _select,
         destinations: [
-          for (final d in _destinations)
+          for (final (i, d) in _destinations.indexed)
             NavigationDestination(
-              icon: Icon(d.icon),
-              selectedIcon: Icon(d.selectedIcon),
+              icon: _icon(i, d.icon, alerts),
+              selectedIcon: _icon(i, d.selectedIcon, alerts),
               label: d.label,
             ),
         ],
