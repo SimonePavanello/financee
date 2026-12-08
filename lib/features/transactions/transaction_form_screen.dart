@@ -11,6 +11,7 @@ import '../../data/app_database.dart';
 import '../../data/models.dart';
 import '../../domain/debts.dart';
 import '../../domain/meal_vouchers.dart';
+import '../../domain/pending_expenses.dart';
 import '../../providers.dart';
 import '../../widgets/category_widgets.dart';
 import '../../widgets/common.dart';
@@ -35,6 +36,7 @@ Future<bool?> openTransactionForm(
   MovementKind initialKind = MovementKind.expense,
   int? accountId,
   int? debtId,
+  ExpenseDraft? draft,
 }) =>
     _open(
       context,
@@ -43,6 +45,7 @@ Future<bool?> openTransactionForm(
         initialKind: initialKind,
         initialAccountId: accountId,
         initialDebtId: debtId,
+        initialDraft: draft,
       ),
     );
 
@@ -84,6 +87,7 @@ class MovementFormScreen extends ConsumerStatefulWidget {
     this.initialAccountId,
     this.initialToAccountId,
     this.initialDebtId,
+    this.initialDraft,
   });
 
   final TransactionWithCategory? existingTransaction;
@@ -99,6 +103,9 @@ class MovementFormScreen extends ConsumerStatefulWidget {
 
   /// Debito preselezionato (aprendo il form dal dettaglio di un debito).
   final int? initialDebtId;
+
+  /// Spesa da proporre già compilata (da un collegamento o da Siri).
+  final ExpenseDraft? initialDraft;
 
   @override
   ConsumerState<MovementFormScreen> createState() => _MovementFormScreenState();
@@ -169,6 +176,13 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
       _date = tr.transfer.date;
       _fromId = tr.from.id;
       _toId = tr.to.id;
+    } else if (widget.initialDraft case final d?) {
+      _kind = MovementKind.expense;
+      amount = d.amountCents ?? 0;
+      note = d.note;
+      _date = d.date;
+      _categoryId = d.category?.id;
+      _accountId = d.account?.id ?? widget.initialAccountId;
     } else if (_isTransfer) {
       _fromId = widget.initialAccountId;
       _toId = widget.initialToAccountId;

@@ -164,6 +164,43 @@ void main() {
     expect(transfers.single.from.id, main);
   });
 
+  test('budget: uno per categoria, eliminato con la categoria', () async {
+    final cats = await db.getCategories();
+    final food = cats.first;
+    await db.setBudget(food.id, 30000);
+    await db.setBudget(food.id, 45000);
+    final budgets = await db.getBudgets();
+    expect(budgets, hasLength(1));
+    expect(budgets.single.amountCents, 45000);
+
+    await db.setBudget(cats[1].id, 1000);
+    await db.deleteBudget(cats[1].id);
+    expect((await db.getBudgets()).map((b) => b.categoryId), [food.id]);
+
+    await db.deleteCategory(food.id, moveTransactionsTo: cats[1].id);
+    expect(await db.getBudgets(), isEmpty);
+  });
+
+  test('migrazione v6 -> v7: tabella dei budget', () async {
+    final dir = await Directory.systemTemp.createTemp('financee_migr_');
+    final file = File('${dir.path}/v6.sqlite');
+    // Un database attuale riportato a v6 togliendo i budget.
+    final current = AppDatabase(NativeDatabase(file));
+    await current.getCategories();
+    await current.close();
+    final raw = sqlite3.open(file.path);
+    raw.execute('DROP TABLE budgets');
+    raw.execute('PRAGMA user_version = 6');
+    raw.close();
+
+    final migrated = AppDatabase(NativeDatabase(file));
+    final category = (await migrated.getCategories()).first;
+    await migrated.setBudget(category.id, 20000);
+    expect((await migrated.getBudgets()).single.amountCents, 20000);
+    await migrated.close();
+    await dir.delete(recursive: true);
+  });
+
   test('eliminando una categoria i movimenti vengono spostati', () async {
     final main = (await db.getAccounts()).single.id;
     final altro = await cat('Altre spese');

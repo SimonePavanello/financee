@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/utils/formatters.dart';
+import '../../domain/movements_filter.dart';
 import '../../widgets/common.dart';
+import '../transactions/transactions_screen.dart';
 import 'assistant_providers.dart';
 import 'connect_openai_sheet.dart';
 
@@ -21,6 +23,7 @@ const kSuggestedQuestions = [
   'In cosa ho speso di più questo mese?',
   'Quale mese dell\'ultimo anno ho speso di più, e perché?',
   'Confronta le mie spese di questo mese con la media degli ultimi 6 mesi',
+  'Come sto messo coi budget questo mese?',
   'Quali abbonamenti e spese ricorrenti ho?',
   'Dove posso risparmiare 100 € al mese?',
   'Posso permettermi una spesa di 500 €?',
@@ -120,6 +123,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                                         _Bubble(message: chat.messages[i]),
                                         for (final a in chat.messages[i].added)
                                           AddedMovementCard(movement: a),
+                                        for (final f in chat.messages[i].links)
+                                          MovementsLinkButton(filter: f),
                                       ],
                                     )
                                   : chat.partial.isNotEmpty
@@ -343,6 +348,76 @@ class _AddedMovementCardState extends ConsumerState<AddedMovementCard> {
               child: const Text('Annulla'),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Pulsante "Vedi movimenti": apre la pagina Movimenti con il filtro
+/// preparato dall'assistente.
+class MovementsLinkButton extends StatelessWidget {
+  const MovementsLinkButton({super.key, required this.filter, this.onOpen});
+
+  final MovementsFilter filter;
+
+  /// Cosa fare al tocco; predefinito: apre la pagina sopra quella corrente.
+  final VoidCallback? onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      constraints: const BoxConstraints(maxWidth: 620),
+      child: Material(
+        color: scheme.secondaryContainer.withValues(alpha: 0.6),
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onOpen ?? () => openFilteredMovements(context, filter),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.receipt_long_rounded,
+                  size: 20,
+                  color: scheme.onSecondaryContainer,
+                ),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Vedi movimenti',
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: scheme.onSecondaryContainer,
+                        ),
+                      ),
+                      Text(
+                        filter.label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSecondaryContainer,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: scheme.onSecondaryContainer,
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

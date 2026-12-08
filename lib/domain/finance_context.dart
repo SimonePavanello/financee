@@ -1,7 +1,9 @@
 import '../core/utils/formatters.dart';
 import '../data/app_database.dart';
 import '../data/models.dart';
+import 'budgets.dart';
 import 'debts.dart';
+import 'movements_filter.dart';
 import 'savings_goals.dart';
 
 /// Fotografia dei dati dell'utente da dare all'assistente: un riepilogo
@@ -20,6 +22,8 @@ class FinanceSnapshot {
     this.balances = const {},
     this.goals = const [],
     this.debts = const [],
+    this.budgets = const [],
+    this.budgetWarningPercent = kDefaultBudgetWarningPercent,
   }) : transactions = [...transactions]
          ..sort((a, b) => b.tx.date.compareTo(a.tx.date));
 
@@ -38,6 +42,12 @@ class FinanceSnapshot {
   final Map<int, int> balances;
   final List<GoalSummary> goals;
   final List<DebtSummary> debts;
+
+  /// Budget mensili per categoria.
+  final List<BudgetEntity> budgets;
+
+  /// Percentuale del budget oltre cui si avvisa.
+  final int budgetWarningPercent;
 
   /// Mesi di storico riassunti nel prompt di sistema.
   static const summaryMonths = 12;
@@ -107,6 +117,28 @@ class FinanceSnapshot {
         'come "ieri" o "sabato" sono relative a oggi. Dopo la registrazione '
         'conferma in una riga cosa hai aggiunto. Se lo strumento restituisce '
         'un errore, correggi o chiedi all\'utente: non dire che è registrato.',
+      )
+      ..writeln(
+        '- Budget: sono limiti di spesa mensili per categoria. Per domande '
+        'come "come sto messo coi budget?" usa get_budgets: per ogni budget '
+        'dì quanto è speso e quanto resta, segnala prima quelli superati o '
+        'oltre la soglia di avviso e cita la proiezione di fine mese se '
+        'indica uno sforamento. Crea, modifica o elimina un budget con '
+        'set_budget solo quando l\'utente lo chiede; se manca l\'importo '
+        'chiedilo (puoi proporre la media di spesa degli ultimi mesi). Dopo '
+        'add_transaction, se il risultato contiene "budget" con livello '
+        'warning o over, avvisa l\'utente in una riga.',
+      )
+      ..writeln(
+        '- Se l\'utente chiede di vedere, mostrare o aprire i movimenti (es. '
+        '"mostrami i movimenti", "fammi vedere le spese"), usa '
+        'show_transactions: sotto la tua risposta comparirà il pulsante '
+        '"Vedi movimenti" che apre la pagina Movimenti già filtrata. Se non '
+        'ripete categoria, periodo o conto, riusa quelli della domanda '
+        'precedente in questa conversazione (es. dopo "quanto ho speso in '
+        'ristoranti a novembre?" → categoria dei ristoranti, dal primo '
+        'all\'ultimo giorno di novembre). Poi rispondi in una riga con il '
+        'numero di movimenti e il totale, senza elencarli tutti.',
       )
       ..writeln()
       ..writeln('Oggi è ${_iso(today)} (${formatWeekday(today)}).');
@@ -205,6 +237,27 @@ class FinanceSnapshot {
         b.writeln(
           '- ${d.debt.name}: restano ${formatMoney(d.remainingCents)} '
           'di ${formatMoney(d.amountCents)}$rate',
+        );
+      }
+    }
+
+    final budgetStatuses = budgetStatusesFor(today);
+    if (budgetStatuses.isNotEmpty) {
+      b
+        ..writeln()
+        ..writeln(
+          'Budget del mese in corso (speso / budget, avviso al '
+          '$budgetWarningPercent%):',
+        );
+      for (final s in budgetStatuses) {
+        final level = switch (s.level) {
+          BudgetLevel.over => ' [superato]',
+          BudgetLevel.warning => ' [oltre la soglia]',
+          BudgetLevel.ok => '',
+        };
+        b.writeln(
+          '- ${s.category.name}: ${formatMoney(s.spentCents)} / '
+          '${formatMoney(s.limitCents)}$level',
         );
       }
     }
@@ -403,6 +456,101 @@ class FinanceSnapshot {
         },
       },
     },
+    {
+      'type': 'function',
+      'function': {
+        'name': 'get_budgets',
+        'description':
+            'Stato dei budget mensili per categoria: speso, budget, '
+            'residuo, percentuale, livello (ok, warning = oltre la soglia di '
+            'avviso, over = superato) e, per il mese in corso, la spesa '
+            'prevista a fine mese a questo ritmo.',
+        'parameters': {
+          'type': 'object',
+          'properties': {
+            'month': {
+              'type': 'string',
+              'description': 'Mese, YYYY-MM. Predefinito: il mese in corso.',
+            },
+          },
+        },
+      },
+    },
+    {
+      'type': 'function',
+      'function': {
+        'name': 'set_budget',
+        'description':
+            'Crea o modifica il budget mensile di una categoria di spesa, '
+            'oppure lo elimina. Usalo solo quando l\'utente lo chiede.',
+        'parameters': {
+          'type': 'object',
+          'properties': {
+            'category': {
+              'type': 'string',
+              'description': 'Nome di una categoria di spesa.',
+            },
+            'amount': {
+              'type': 'number',
+              'description': 'Limite mensile in euro (es. 300).',
+            },
+            'remove': {
+              'type': 'boolean',
+              'description': 'true per eliminare il budget della categoria.',
+            },
+          },
+          'required': ['category'],
+        },
+      },
+    },
+    {
+      'type': 'function',
+      'function': {
+        'name': 'show_transactions',
+        'description':
+            'Mostra all\'utente il pulsante "Vedi movimenti", che apre la '
+            'pagina Movimenti dell\'app con questi filtri. Usalo quando '
+            'l\'utente chiede di vedere i movimenti (anche riferiti alla '
+            'domanda precedente). Restituisce numero e totale dei movimenti '
+            'filtrati.',
+        'parameters': {
+          'type': 'object',
+          'properties': {
+            'categories': {
+              'type': 'array',
+              'items': {'type': 'string'},
+              'description':
+                  'Nomi delle categorie da mostrare. Vuoto o assente = tutte.',
+            },
+            'from': {
+              'type': 'string',
+              'description': 'Primo giorno incluso, YYYY-MM-DD.',
+            },
+            'to': {
+              'type': 'string',
+              'description': 'Ultimo giorno incluso, YYYY-MM-DD.',
+            },
+            'account': {
+              'type': 'string',
+              'description': 'Facoltativo: nome del conto.',
+            },
+            'type': {
+              'type': 'string',
+              'enum': ['expense', 'income', 'all'],
+              'description':
+                  'Solo uscite, solo entrate o tutto. Predefinito: dal tipo '
+                  'delle categorie, altrimenti all.',
+            },
+            'query': {
+              'type': 'string',
+              'description':
+                  'Facoltativo: testo da cercare nella descrizione (es. '
+                  '"Amazon").',
+            },
+          },
+        },
+      },
+    },
   ];
 
   /// Gli stessi strumenti nel formato della Responses API, raccolti in un
@@ -430,6 +578,9 @@ class FinanceSnapshot {
         'search_transactions' => _search(args),
         'find_recurring_expenses' => _recurring(),
         'check_affordability' => checkAffordability(args),
+        'show_transactions' => prepareMovementsFilter(args).result,
+        'get_budgets' => _getBudgets(args),
+        'set_budget' => prepareBudget(args).result,
         _ => {'error': 'Strumento sconosciuto: $name'},
       };
     } on FormatException catch (e) {
@@ -730,6 +881,261 @@ class FinanceSnapshot {
         note: note,
       ),
       error: null,
+    );
+  }
+
+  /// Controlla gli argomenti di show_transactions e li traduce in un filtro
+  /// per la pagina Movimenti. [result] è quello che legge il modello: numero e
+  /// totale dei movimenti filtrati, oppure un errore da correggere.
+  ({MovementsFilter? filter, Map<String, Object?> result})
+  prepareMovementsFilter(Map<String, Object?> args) {
+    ({MovementsFilter? filter, Map<String, Object?> result}) fail(
+      String message, [
+      Map<String, Object?> extra = const {},
+    ]) => (filter: null, result: {'error': message, ...extra});
+
+    // Categorie: accetta sia "categories" (lista) sia "category" (testo).
+    final rawCategories = args['categories'];
+    final names = <String>[
+      if (rawCategories is List)
+        for (final c in rawCategories)
+          if (_str(c) != null) _str(c)!,
+      if (rawCategories is String && _str(rawCategories) != null)
+        _str(rawCategories)!,
+      if (_str(args['category']) != null) _str(args['category'])!,
+    ];
+    final picked = <CategoryEntity>[];
+    for (final name in names) {
+      final n = name.toLowerCase();
+      final category =
+          categories.where((c) => c.name.toLowerCase() == n).firstOrNull ??
+          _single(categories.where((c) => c.name.toLowerCase().contains(n)));
+      if (category == null) {
+        return fail('Categoria "$name" inesistente o ambigua.', {
+          'categories': [for (final c in categories) c.name],
+          'hint': 'Usa i nomi esatti di queste categorie.',
+        });
+      }
+      if (!picked.any((c) => c.id == category.id)) picked.add(category);
+    }
+
+    final hasType = _str(args['type']) != null;
+    var type = _parseType(args['type']);
+    if (!hasType && picked.isNotEmpty) {
+      final types = {for (final c in picked) c.type};
+      if (types.length == 1) type = types.single;
+    }
+
+    final accountName = _str(args['account'])?.toLowerCase();
+    AccountEntity? account;
+    if (accountName != null) {
+      account =
+          accounts.where((a) => a.name.toLowerCase() == accountName).firstOrNull ??
+          _single(
+            accounts.where((a) => a.name.toLowerCase().contains(accountName)),
+          );
+      if (account == null) {
+        return fail('Conto "${args['account']}" inesistente o ambiguo.', {
+          'accounts': [for (final a in accounts) a.name],
+        });
+      }
+    }
+
+    final DateTime? from;
+    final DateTime? to;
+    try {
+      from = _str(args['from']) == null ? null : _parseDay(args['from'], 'from');
+      to = _str(args['to']) == null ? null : _parseDay(args['to'], 'to');
+    } on FormatException catch (e) {
+      return fail(e.message);
+    }
+    if (from != null && to != null && to.isBefore(from)) {
+      return fail('"to" è prima di "from".');
+    }
+
+    final filter = MovementsFilter(
+      categories: picked,
+      from: from,
+      to: to,
+      account: account,
+      type: type,
+      query: _str(args['query']),
+    );
+
+    final rows = transactions.where(filter.matches).toList();
+    final total = rows.fold(_Acc(), (acc, t) => acc..add(t));
+    final transferCount = transfers.where(filter.matches).length;
+    return (
+      filter: filter,
+      result: {
+        'ok': true,
+        'shown_to_user':
+            'Sotto la tua risposta c\'è il pulsante "Vedi movimenti" '
+            '(${filter.label}).',
+        if (from != null) 'from': _iso(from),
+        if (to != null) 'to': _iso(to),
+        'categories': [for (final c in picked) c.name],
+        'account': ?account?.name,
+        'type': type?.name ?? 'all',
+        'count': rows.length,
+        if (transferCount > 0) 'transfers': transferCount,
+        'total': total.toJson(type),
+      },
+    );
+  }
+
+  /// Stato dei budget nel mese di [month].
+  List<BudgetStatus> budgetStatusesFor(
+    DateTime month, {
+    TransactionWithCategory? extra,
+  }) => BudgetStatus.compute(
+    budgets: budgets,
+    categories: categories,
+    transactions: [...transactions, ?extra],
+    month: month,
+    today: today,
+    warningPercent: budgetWarningPercent,
+  );
+
+  static Map<String, Object?> budgetJson(BudgetStatus s) => {
+    'category': s.category.name,
+    'month': _month(s.month),
+    'budget': s.limitCents / 100,
+    'spent': s.spentCents / 100,
+    'remaining': s.remainingCents / 100,
+    'percent': (s.ratio * 100).round(),
+    'level': s.level.name,
+    if (s.projectedCents != null) 'projected_end_of_month': s.projectedCents! / 100,
+  };
+
+  Map<String, Object?> _getBudgets(Map<String, Object?> args) {
+    var month = DateTime(today.year, today.month);
+    final raw = _str(args['month']);
+    if (raw != null) {
+      final m = RegExp(r'^(\d{4})-(\d{1,2})').firstMatch(raw);
+      if (m == null) {
+        throw const FormatException('Parametro "month" non valido: usa YYYY-MM.');
+      }
+      month = DateTime(int.parse(m.group(1)!), int.parse(m.group(2)!));
+    }
+    final statuses = budgetStatusesFor(month);
+    return {
+      'month': _month(month),
+      'warning_percent': budgetWarningPercent,
+      'budgets': [for (final s in statuses) budgetJson(s)],
+      if (statuses.isEmpty)
+        'hint': 'Nessun budget impostato: l\'utente può crearne uno.',
+    };
+  }
+
+  /// Stato del budget della categoria di [tx] dopo averlo registrato, se
+  /// la categoria ha un budget (per la risposta di add_transaction).
+  Map<String, Object?>? budgetAfter(NewTransaction tx, int id) {
+    if (tx.isIncome || !budgets.any((b) => b.categoryId == tx.category.id)) {
+      return null;
+    }
+    final extra = TransactionWithCategory(
+      TransactionEntity(
+        id: id,
+        type: tx.type,
+        amountCents: tx.amountCents,
+        categoryId: tx.category.id,
+        accountId: tx.account.id,
+        voucherCents: 0,
+        date: tx.date,
+        note: tx.note,
+        createdAt: today,
+      ),
+      tx.category,
+      tx.account,
+    );
+    final status = budgetStatusesFor(
+      tx.date,
+      extra: extra,
+    ).where((s) => s.category.id == tx.category.id).firstOrNull;
+    return status == null ? null : budgetJson(status);
+  }
+
+  /// Controlla gli argomenti di set_budget. [cents] è `null` per eliminare
+  /// il budget.
+  ({CategoryEntity? category, int? cents, Map<String, Object?> result})
+  prepareBudget(Map<String, Object?> args) {
+    ({CategoryEntity? category, int? cents, Map<String, Object?> result}) fail(
+      String message, [
+      Map<String, Object?> extra = const {},
+    ]) => (category: null, cents: null, result: {'error': message, ...extra});
+
+    final expense = [
+      for (final c in categories)
+        if (c.type == TxType.expense) c,
+    ];
+    final name = _str(args['category'])?.toLowerCase();
+    final category = name == null
+        ? null
+        : expense.where((c) => c.name.toLowerCase() == name).firstOrNull ??
+              _single(expense.where((c) => c.name.toLowerCase().contains(name)));
+    if (category == null) {
+      return fail(
+        name == null
+            ? 'Manca la categoria.'
+            : 'Categoria di spesa "${args['category']}" inesistente o ambigua.',
+        {
+          'categories': [for (final c in expense) c.name],
+        },
+      );
+    }
+
+    final existing = budgets
+        .where((b) => b.categoryId == category.id)
+        .firstOrNull;
+    if (args['remove'] == true) {
+      if (existing == null) {
+        return fail('${category.name} non ha un budget da eliminare.');
+      }
+      return (
+        category: category,
+        cents: null,
+        result: {'ok': true, 'removed': true, 'category': category.name},
+      );
+    }
+
+    final raw = args['amount'];
+    final cents = raw is num && raw.isFinite
+        ? (raw * 100).round()
+        : raw is String
+        ? parseAmountToCents(raw)
+        : null;
+    if (cents == null || cents <= 0) {
+      return fail('Importo mancante o non valido: chiedi all\'utente il limite '
+          'mensile.');
+    }
+    if (cents > 100000000) {
+      return fail('Importo troppo alto: conferma la cifra con l\'utente.');
+    }
+    final month = DateTime(today.year, today.month);
+    final spent = budgetStatusesFor(month)
+        .where((s) => s.category.id == category.id)
+        .firstOrNull
+        ?.spentCents;
+    final spentNow = spent ?? transactions
+        .where(
+          (t) =>
+              t.category.id == category.id &&
+              !t.isIncome &&
+              !t.tx.date.isBefore(month) &&
+              t.tx.date.isBefore(DateTime(month.year, month.month + 1)),
+        )
+        .fold<int>(0, (s, t) => s + t.tx.amountCents);
+    return (
+      category: category,
+      cents: cents,
+      result: {
+        'ok': true,
+        'category': category.name,
+        'budget': cents / 100,
+        if (existing != null) 'previous_budget': existing.amountCents / 100,
+        'spent_this_month': spentNow / 100,
+      },
     );
   }
 

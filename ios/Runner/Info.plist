@@ -2,6 +2,44 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- Collegamenti financee://spesa/nuova e financee://assistente (Comandi,
+	     Siri): li gestisce app_links, non il Navigator di Flutter. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.financee.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>financee</string>
+			</array>
+		</dict>
+	</array>
+	<key>FlutterDeepLinkingEnabled</key>
+	<false/>
+	<!-- Nomi con cui Siri può capire "Financee" nelle frasi delle App
+	     Shortcuts ("Aggiungi una spesa su Financee"). Al massimo 3. -->
+	<key>INAlternativeAppNames</key>
+	<array>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Finance</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>finance</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Finanze</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>finanze</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Financi</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>fainansi</string>
+		</dict>
+	</array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

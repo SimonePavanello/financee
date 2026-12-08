@@ -54,6 +54,8 @@ void main() {
       targetCents: 1000000,
       deadline: DateTime(2027, 12, 31),
     );
+    final food = (await target.getCategories()).first;
+    await target.setBudget(food.id, 30000);
   }
 
   /// Tutto il contenuto del database, tabella per tabella.
@@ -90,6 +92,7 @@ void main() {
     expect(parsed.transactions, before['transactions']!.length);
     expect(parsed.debts, 1);
     expect(parsed.savingsGoals, 1);
+    expect(parsed.budgets, 1);
     expect(parsed.dateRange!.$2, DateTime(2026, 11, 8));
 
     await other.restoreBackup(parsed);
@@ -247,7 +250,7 @@ void main() {
       rejects('[1, 2]', notBackup);
       rejects(encoded((j) => {...j, 'format': 'altro'}), notBackup);
       rejects(
-        encoded((j) => {...j, 'schemaVersion': 6}),
+        encoded((j) => {...j, 'schemaVersion': 99}),
         startsWith('Il backup è stato creato con una versione più recente'),
       );
       rejects(

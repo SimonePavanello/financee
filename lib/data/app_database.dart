@@ -128,6 +128,18 @@ class SavingsGoals extends Table {
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
+/// Limite di spesa mensile di una categoria di uscita (al massimo uno per
+/// categoria).
+@DataClassName('BudgetEntity')
+class Budgets extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get categoryId => integer().unique().references(Categories, #id)();
+
+  /// Limite mensile, sempre positivo, in centesimi.
+  IntColumn get amountCents => integer()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
 /// Variazione del saldo di un conto: giorno e centesimi con segno.
 typedef BalanceDelta = (DateTime date, int cents);
 
@@ -208,7 +220,15 @@ class Transfers extends Table {
 }
 
 @DriftDatabase(
-  tables: [Accounts, Categories, Debts, Transactions, Transfers, SavingsGoals],
+  tables: [
+    Accounts,
+    Categories,
+    Debts,
+    Transactions,
+    Transfers,
+    SavingsGoals,
+    Budgets,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   /// L'executor arriva da `openAppDatabaseConnection()` (vedi connection.dart)
@@ -221,8 +241,9 @@ class AppDatabase extends _$AppDatabase {
   /// v4: debiti (le spese possono essere collegate a un debito).
   /// v5: obiettivi di risparmio sui conti.
   /// v6: debiti a rate (rata, numero di rate, rate già pagate).
+  /// v7: budget mensili per categoria.
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -274,6 +295,7 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(debts, debts.paidInstallments);
           }
           if (from < 5) await m.createTable(savingsGoals);
+          if (from < 7) await m.createTable(budgets);
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
@@ -599,8 +621,33 @@ class AppDatabase extends _$AppDatabase {
                 ..where((t) => t.categoryId.equals(categoryId)))
               .write(TransactionsCompanion(categoryId: Value(moveTransactionsTo)));
         }
+        await (delete(budgets)..where((b) => b.categoryId.equals(categoryId)))
+            .go();
         await (delete(categories)..where((c) => c.id.equals(categoryId))).go();
       });
+
+  // ---------------------------------------------------------------------------
+  // Budget
+  // ---------------------------------------------------------------------------
+
+  Stream<List<BudgetEntity>> watchBudgets() =>
+      (select(budgets)..orderBy([(b) => OrderingTerm.asc(b.id)])).watch();
+
+  Future<List<BudgetEntity>> getBudgets() =>
+      (select(budgets)..orderBy([(b) => OrderingTerm.asc(b.id)])).get();
+
+  /// Imposta il limite mensile di una categoria (lo crea o lo sostituisce).
+  Future<void> setBudget(int categoryId, int amountCents) =>
+      into(budgets).insert(
+        BudgetsCompanion.insert(categoryId: categoryId, amountCents: amountCents),
+        onConflict: DoUpdate(
+          (_) => BudgetsCompanion(amountCents: Value(amountCents)),
+          target: [budgets.categoryId],
+        ),
+      );
+
+  Future<int> deleteBudget(int categoryId) =>
+      (delete(budgets)..where((b) => b.categoryId.equals(categoryId))).go();
 
   // ---------------------------------------------------------------------------
   // Debiti
@@ -797,6 +844,10 @@ class AppDatabase extends _$AppDatabase {
   /// Tutti i pagamenti collegati a un debito, dal più recente.
   Stream<List<TransactionWithCategory>> watchDebtTransactions(int debtId) =>
       _watchTransactions(transactions.debtId.equals(debtId));
+
+  /// Un movimento con categoria e conto, `null` se non esiste più.
+  Future<TransactionWithCategory?> getTransactionWithCategory(int id) async =>
+      (await _watchTransactions(transactions.id.equals(id)).first).firstOrNull;
 
   Stream<List<TransactionWithCategory>> _watchTransactions(
     Expression<bool> filter,

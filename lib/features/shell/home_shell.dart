@@ -1,15 +1,24 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/theme/app_colors.dart';
+import '../../core/utils/formatters.dart';
+import '../../domain/budgets.dart';
 import '../../providers.dart';
 import '../../widgets/app_logo.dart';
 import '../accounts/accounts_screen.dart';
 import '../assistant/voice_assistant_sheet.dart';
 import '../backup/auto_backup.dart';
+import '../budgets/budget_alerts.dart';
 import '../categories/categories_screen.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../reports/reports_screen.dart';
 import '../transactions/transaction_form_screen.dart';
+import '../voice/expense_links.dart';
+import '../voice/imported_expenses_sheet.dart';
+import '../voice/pending_expense_import.dart';
 import '../transactions/transactions_screen.dart';
 import 'add_fab.dart';
 
@@ -44,18 +53,79 @@ const _categoriesTab = 4;
 class _HomeShellState extends ConsumerState<HomeShell>
     with WidgetsBindingObserver {
   int _index = 0;
+  Timer? _bannerTimer;
+  StreamSubscription<Uri>? _links;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => maybeRunAutomaticBackup(ref),
-    );
+    // Avvisi dei budget: banner in app (le notifiche le manda il provider).
+    ref.listenManual(budgetRisesProvider, (_, rises) {
+      if (rises.isNotEmpty) _showBudgetBanner(rises);
+    });
+    // Spese arrivate da Siri, dall'assistente Google o da un collegamento.
+    ref.listenManual(pendingExpenseImportProvider, (_, result) {
+      if (result != null && !result.isEmpty) _showImported(result);
+    });
+    _links = ref.read(appLinksProvider).listen(
+          _openLink,
+          onError: (Object _) {},
+        );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      maybeRunAutomaticBackup(ref);
+      _importPending();
+    });
+  }
+
+  void _importPending() =>
+      ref.read(pendingExpenseImportProvider.notifier).run().ignore();
+
+  /// Avviso "2 spese aggiunte da Siri" con il riepilogo da rivedere.
+  void _showImported(ExpenseImportResult result) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(capitalize(result.message)),
+          duration: const Duration(seconds: 8),
+          action: SnackBarAction(
+            label: 'Rivedi',
+            onPressed: () => showImportedExpensesSheet(context, result),
+          ),
+        ),
+      );
+  }
+
+  /// financee://spesa/nuova… apre il modulo compilato (o salva subito con
+  /// salva=1); financee://assistente apre l'assistente vocale.
+  Future<void> _openLink(Uri uri) async {
+    final link = parseFinanceeLink(uri);
+    if (link == null || !mounted) return;
+    final importer = ref.read(pendingExpenseImportProvider.notifier);
+    switch (link) {
+      case AssistantLink():
+        await openVoiceAssistant(context, ref);
+      case NewExpenseLink(:final expense, save: true):
+        await importer.addAndImport(expense);
+      case NewExpenseLink(:final expense):
+        final draft = await importer.draftFor(expense);
+        if (!mounted) return;
+        final messenger = ScaffoldMessenger.of(context);
+        final saved = await openTransactionForm(context, draft: draft);
+        if (saved == true) {
+          messenger
+            ..hideCurrentSnackBar()
+            ..showSnackBar(const SnackBar(content: Text('Movimento salvato')));
+        }
+    }
   }
 
   @override
   void dispose() {
+    _bannerTimer?.cancel();
+    _links?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -64,6 +134,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       maybeRunAutomaticBackup(ref);
+      _importPending();
     }
   }
 
@@ -72,6 +143,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
       onSeeAll: () => _select(_movementsTab),
       onManageAccounts: () => _select(_accountsTab),
       onShowAccount: _showAccount,
+      onShowBudgets: () => _select(_categoriesTab),
     ),
     const TransactionsScreen(),
     AccountsScreen(onShowMovements: _showAccount),
@@ -86,6 +158,54 @@ class _HomeShellState extends ConsumerState<HomeShell>
     ref.read(accountFilterProvider.notifier).set(accountId);
     _select(_movementsTab);
   }
+
+  /// Banner in cima quando un budget arriva alla soglia o la supera (anche
+  /// subito dopo aver salvato un movimento). Si chiude da solo.
+  void _showBudgetBanner(List<BudgetStatus> rises) {
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final over = rises.any((s) => s.level == BudgetLevel.over);
+    final text = rises.length == 1
+        ? budgetAlertMessage(rises.single)
+        : '${rises.length} budget hanno raggiunto la soglia: '
+              '${rises.map((s) => s.category.name).join(', ')}.';
+    _bannerTimer?.cancel();
+    messenger
+      ..hideCurrentMaterialBanner()
+      ..showMaterialBanner(
+        MaterialBanner(
+          leading: Icon(
+            Icons.warning_amber_rounded,
+            color: over ? AppColors.expense : AppColors.warning,
+          ),
+          content: Text(text),
+          actions: [
+            TextButton(
+              onPressed: messenger.hideCurrentMaterialBanner,
+              child: const Text('Chiudi'),
+            ),
+            TextButton(
+              onPressed: () {
+                messenger.hideCurrentMaterialBanner();
+                Navigator.of(context).popUntil((r) => r.isFirst);
+                _select(_categoriesTab);
+              },
+              child: const Text('Vedi budget'),
+            ),
+          ],
+        ),
+      );
+    _bannerTimer = Timer(
+      const Duration(seconds: 10),
+      messenger.hideCurrentMaterialBanner,
+    );
+  }
+
+  /// Icona della scheda con il numero di budget oltre la soglia.
+  Widget _icon(int index, IconData icon, int alerts) =>
+      index == _categoriesTab && alerts > 0
+      ? Badge(label: Text('$alerts'), child: Icon(icon))
+      : Icon(icon);
 
   Future<void> _addTransaction() async {
     final messenger = ScaffoldMessenger.of(context);
@@ -104,6 +224,10 @@ class _HomeShellState extends ConsumerState<HomeShell>
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
+    final alerts = (ref.watch(currentBudgetStatusesProvider).asData?.value ??
+            const <BudgetStatus>[])
+        .where((s) => s.level != BudgetLevel.ok)
+        .length;
     final body = IndexedStack(index: _index, children: _pages);
 
     if (width >= 840) {
@@ -142,10 +266,10 @@ class _HomeShellState extends ConsumerState<HomeShell>
                 ),
               ),
               destinations: [
-                for (final d in _destinations)
+                for (final (i, d) in _destinations.indexed)
                   NavigationRailDestination(
-                    icon: Icon(d.icon),
-                    selectedIcon: Icon(d.selectedIcon),
+                    icon: _icon(i, d.icon, alerts),
+                    selectedIcon: _icon(i, d.selectedIcon, alerts),
                     label: Text(d.label),
                   ),
               ],
@@ -169,10 +293,10 @@ class _HomeShellState extends ConsumerState<HomeShell>
         selectedIndex: _index,
         onDestinationSelected: _select,
         destinations: [
-          for (final d in _destinations)
+          for (final (i, d) in _destinations.indexed)
             NavigationDestination(
-              icon: Icon(d.icon),
-              selectedIcon: Icon(d.selectedIcon),
+              icon: _icon(i, d.icon, alerts),
+              selectedIcon: _icon(i, d.selectedIcon, alerts),
               label: d.label,
             ),
         ],

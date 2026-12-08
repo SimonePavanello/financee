@@ -5,6 +5,7 @@ import '../../data/app_database.dart';
 import '../../providers.dart';
 import '../../widgets/category_widgets.dart';
 import '../../widgets/common.dart';
+import '../budgets/budget_widgets.dart';
 import 'category_editor_sheet.dart';
 
 class CategoriesScreen extends ConsumerStatefulWidget {
@@ -33,7 +34,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen>
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Categorie'),
+        title: const Text('Budget e categorie'),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(56),
           child: PageContainer(
@@ -144,7 +145,7 @@ class _CategoryGrid extends StatelessWidget {
                   const spacing = 12.0;
                   final width =
                       (constraints.maxWidth - spacing * (columns - 1)) / columns;
-                  return Wrap(
+                  final grid = Wrap(
                     spacing: spacing,
                     runSpacing: spacing,
                     children: [
@@ -156,6 +157,15 @@ class _CategoryGrid extends StatelessWidget {
                             count: usage[c.id] ?? 0,
                           ),
                         ),
+                    ],
+                  );
+                  if (type == TxType.income) return grid;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const BudgetsSection(),
+                      const SizedBox(height: 20),
+                      grid,
                     ],
                   );
                 },

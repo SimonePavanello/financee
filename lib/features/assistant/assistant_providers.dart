@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../domain/debts.dart';
 import '../../domain/finance_context.dart';
+import '../../domain/movements_filter.dart';
 import '../../domain/savings_goals.dart';
 import '../../providers.dart';
 import 'chatgpt_auth.dart';
@@ -368,6 +369,7 @@ Future<FinanceSnapshot> loadFinanceSnapshot(Ref ref) async {
     db.watchDebtPayments().first,
     db.getCategories(),
   ).wait;
+  final budgets = await db.getBudgets();
   final today = DateTime.now();
   return FinanceSnapshot(
     today: today,
@@ -383,6 +385,8 @@ Future<FinanceSnapshot> loadFinanceSnapshot(Ref ref) async {
       today: today,
     ),
     debts: DebtSummary.combine(debts, debtPayments),
+    budgets: budgets,
+    budgetWarningPercent: ref.read(budgetWarningPercentProvider),
   );
 }
 
@@ -398,6 +402,7 @@ class ChatMessage {
     this.text, {
     this.isError = false,
     this.added = const [],
+    this.links = const [],
   });
 
   final ChatRole role;
@@ -409,8 +414,11 @@ class ChatMessage {
   /// Movimenti registrati dall'assistente durante questa risposta.
   final List<AddedMovement> added;
 
+  /// Movimenti filtrati da aprire con "Vedi movimenti" (show_transactions).
+  final List<MovementsFilter> links;
+
   ChatMessage withAdded(List<AddedMovement> added) =>
-      ChatMessage(role, text, isError: isError, added: added);
+      ChatMessage(role, text, isError: isError, added: added, links: links);
 }
 
 /// Movimento registrato dall'assistente, annullabile dall'utente.
@@ -471,6 +479,9 @@ class AssistantChatNotifier extends Notifier<AssistantChatState> {
   /// Movimenti registrati durante la risposta in corso.
   final _added = <AddedMovement>[];
 
+  /// Filtri preparati con show_transactions durante la risposta in corso.
+  final _links = <MovementsFilter>[];
+
   /// Elimina un movimento registrato dall'assistente.
   Future<void> undo(int id) async {
     await ref.read(databaseProvider).deleteTransaction(id);
@@ -491,13 +502,38 @@ class AssistantChatNotifier extends Notifier<AssistantChatState> {
   }
 
   /// Esegue uno strumento: quelli di sola lettura sulla fotografia dei dati,
+  /// show_transactions preparando il pulsante "Vedi movimenti",
   /// add_transaction scrivendo nel database.
   Future<Map<String, Object?>> _runTool(
     FinanceSnapshot snapshot,
     String name,
     Map<String, Object?> args,
   ) async {
-    if (FinanceSnapshot.toolName(name) != 'add_transaction') {
+    final tool = FinanceSnapshot.toolName(name);
+    if (tool == 'show_transactions') {
+      _status('Preparo i movimenti…');
+      final prepared = snapshot.prepareMovementsFilter(args);
+      final filter = prepared.filter;
+      if (filter != null && !_links.any((l) => l.label == filter.label)) {
+        _links.add(filter);
+      }
+      return prepared.result;
+    }
+    if (tool == 'set_budget') {
+      final prepared = snapshot.prepareBudget(args);
+      final category = prepared.category;
+      if (category == null) return prepared.result;
+      _status('Salvo il budget…');
+      final db = ref.read(databaseProvider);
+      final cents = prepared.cents;
+      if (cents == null) {
+        await db.deleteBudget(category.id);
+      } else {
+        await db.setBudget(category.id, cents);
+      }
+      return prepared.result;
+    }
+    if (tool != 'add_transaction') {
       return snapshot.runTool(name, args);
     }
     final prepared = snapshot.prepareTransaction(args);
@@ -515,7 +551,8 @@ class AssistantChatNotifier extends Notifier<AssistantChatState> {
           note: tx.note,
         );
     _added.add(AddedMovement(id: id, tx: tx));
-    return tx.toJson(id);
+    final budget = snapshot.budgetAfter(tx, id);
+    return {...tx.toJson(id), 'budget': ?budget};
   }
 
   Future<void> send(String text) async {
@@ -532,6 +569,7 @@ class AssistantChatNotifier extends Notifier<AssistantChatState> {
     );
 
     _added.clear();
+    _links.clear();
     try {
       final snapshot = await loadFinanceSnapshot(ref);
       final answer = switch (connection) {
@@ -546,7 +584,12 @@ class AssistantChatNotifier extends Notifier<AssistantChatState> {
       state = AssistantChatState(
         messages: [
           ...history,
-          ChatMessage(ChatRole.assistant, answer, added: [..._added]),
+          ChatMessage(
+            ChatRole.assistant,
+            answer,
+            added: [..._added],
+            links: [..._links],
+          ),
         ],
       );
     } catch (e) {

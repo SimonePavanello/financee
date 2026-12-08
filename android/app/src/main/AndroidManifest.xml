@@ -28,6 +28,20 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Collegamenti per aggiungere spese (assistente Google,
+                 scorciatoie): financee://spesa/nuova?importo=…&descrizione=…
+                 e financee://assistente. Li legge app_links. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="financee" android:host="spesa" />
+                <data android:scheme="financee" android:host="assistente" />
+            </intent-filter>
+            <!-- Scorciatoie tenendo premuta l'icona (res/xml/shortcuts.xml). -->
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+            <!-- I collegamenti li gestisce app_links, non il Navigator. -->
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
         </activity>
         <!-- Fine del login "Continua con ChatGPT": la pagina locale di ritorno
              (http://127.0.0.1/auth/callback) rimanda a financee://, che chiude
@@ -40,9 +54,25 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="financee" />
+                <!-- Solo il ritorno del login, per non intercettare gli altri
+                     collegamenti financee:// (spese, assistente). -->
+                <data android:scheme="financee" android:host="auth-done" />
             </intent-filter>
         </activity>
+        <!-- Riquadro "Spesa a voce" nelle Impostazioni rapide. -->
+        <service
+            android:name=".VoiceTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_mic"
+            android:label="@string/tile_voice_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.ACTIVE_TILE"
+                android:value="false" />
+        </service>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
