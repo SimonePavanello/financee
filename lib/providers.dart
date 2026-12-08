@@ -326,6 +326,14 @@ final monthMovementsProvider =
       .watchMovementsBetween(period.start, period.end);
 });
 
+/// Movimenti e trasferimenti in un intervallo qualsiasi [start, end), per la
+/// pagina Movimenti aperta con un filtro (es. dall'assistente).
+final rangeMovementsProvider = StreamProvider.autoDispose
+    .family<List<Movement>, (DateTime, DateTime)>(
+  (ref, range) =>
+      ref.watch(databaseProvider).watchMovementsBetween(range.$1, range.$2),
+);
+
 final dashboardProvider = StreamProvider.autoDispose<DashboardData>((ref) {
   final month = ref.watch(selectedMonthProvider);
   final db = ref.watch(databaseProvider);
