@@ -1,6 +1,7 @@
 import '../core/utils/formatters.dart';
 import '../data/app_database.dart';
 import '../data/models.dart';
+import 'budgets.dart';
 import 'debts.dart';
 import 'movements_filter.dart';
 import 'savings_goals.dart';
@@ -21,6 +22,8 @@ class FinanceSnapshot {
     this.balances = const {},
     this.goals = const [],
     this.debts = const [],
+    this.budgets = const [],
+    this.budgetWarningPercent = kDefaultBudgetWarningPercent,
   }) : transactions = [...transactions]
          ..sort((a, b) => b.tx.date.compareTo(a.tx.date));
 
@@ -39,6 +42,12 @@ class FinanceSnapshot {
   final Map<int, int> balances;
   final List<GoalSummary> goals;
   final List<DebtSummary> debts;
+
+  /// Budget mensili per categoria.
+  final List<BudgetEntity> budgets;
+
+  /// Percentuale del budget oltre cui si avvisa.
+  final int budgetWarningPercent;
 
   /// Mesi di storico riassunti nel prompt di sistema.
   static const summaryMonths = 12;
@@ -108,6 +117,17 @@ class FinanceSnapshot {
         'come "ieri" o "sabato" sono relative a oggi. Dopo la registrazione '
         'conferma in una riga cosa hai aggiunto. Se lo strumento restituisce '
         'un errore, correggi o chiedi all\'utente: non dire che è registrato.',
+      )
+      ..writeln(
+        '- Budget: sono limiti di spesa mensili per categoria. Per domande '
+        'come "come sto messo coi budget?" usa get_budgets: per ogni budget '
+        'dì quanto è speso e quanto resta, segnala prima quelli superati o '
+        'oltre la soglia di avviso e cita la proiezione di fine mese se '
+        'indica uno sforamento. Crea, modifica o elimina un budget con '
+        'set_budget solo quando l\'utente lo chiede; se manca l\'importo '
+        'chiedilo (puoi proporre la media di spesa degli ultimi mesi). Dopo '
+        'add_transaction, se il risultato contiene "budget" con livello '
+        'warning o over, avvisa l\'utente in una riga.',
       )
       ..writeln(
         '- Se l\'utente chiede di vedere, mostrare o aprire i movimenti (es. '
@@ -217,6 +237,27 @@ class FinanceSnapshot {
         b.writeln(
           '- ${d.debt.name}: restano ${formatMoney(d.remainingCents)} '
           'di ${formatMoney(d.amountCents)}$rate',
+        );
+      }
+    }
+
+    final budgetStatuses = budgetStatusesFor(today);
+    if (budgetStatuses.isNotEmpty) {
+      b
+        ..writeln()
+        ..writeln(
+          'Budget del mese in corso (speso / budget, avviso al '
+          '$budgetWarningPercent%):',
+        );
+      for (final s in budgetStatuses) {
+        final level = switch (s.level) {
+          BudgetLevel.over => ' [superato]',
+          BudgetLevel.warning => ' [oltre la soglia]',
+          BudgetLevel.ok => '',
+        };
+        b.writeln(
+          '- ${s.category.name}: ${formatMoney(s.spentCents)} / '
+          '${formatMoney(s.limitCents)}$level',
         );
       }
     }
@@ -418,6 +459,53 @@ class FinanceSnapshot {
     {
       'type': 'function',
       'function': {
+        'name': 'get_budgets',
+        'description':
+            'Stato dei budget mensili per categoria: speso, budget, '
+            'residuo, percentuale, livello (ok, warning = oltre la soglia di '
+            'avviso, over = superato) e, per il mese in corso, la spesa '
+            'prevista a fine mese a questo ritmo.',
+        'parameters': {
+          'type': 'object',
+          'properties': {
+            'month': {
+              'type': 'string',
+              'description': 'Mese, YYYY-MM. Predefinito: il mese in corso.',
+            },
+          },
+        },
+      },
+    },
+    {
+      'type': 'function',
+      'function': {
+        'name': 'set_budget',
+        'description':
+            'Crea o modifica il budget mensile di una categoria di spesa, '
+            'oppure lo elimina. Usalo solo quando l\'utente lo chiede.',
+        'parameters': {
+          'type': 'object',
+          'properties': {
+            'category': {
+              'type': 'string',
+              'description': 'Nome di una categoria di spesa.',
+            },
+            'amount': {
+              'type': 'number',
+              'description': 'Limite mensile in euro (es. 300).',
+            },
+            'remove': {
+              'type': 'boolean',
+              'description': 'true per eliminare il budget della categoria.',
+            },
+          },
+          'required': ['category'],
+        },
+      },
+    },
+    {
+      'type': 'function',
+      'function': {
         'name': 'show_transactions',
         'description':
             'Mostra all\'utente il pulsante "Vedi movimenti", che apre la '
@@ -491,6 +579,8 @@ class FinanceSnapshot {
         'find_recurring_expenses' => _recurring(),
         'check_affordability' => checkAffordability(args),
         'show_transactions' => prepareMovementsFilter(args).result,
+        'get_budgets' => _getBudgets(args),
+        'set_budget' => prepareBudget(args).result,
         _ => {'error': 'Strumento sconosciuto: $name'},
       };
     } on FormatException catch (e) {
@@ -890,6 +980,161 @@ class FinanceSnapshot {
         'count': rows.length,
         if (transferCount > 0) 'transfers': transferCount,
         'total': total.toJson(type),
+      },
+    );
+  }
+
+  /// Stato dei budget nel mese di [month].
+  List<BudgetStatus> budgetStatusesFor(
+    DateTime month, {
+    TransactionWithCategory? extra,
+  }) => BudgetStatus.compute(
+    budgets: budgets,
+    categories: categories,
+    transactions: [...transactions, ?extra],
+    month: month,
+    today: today,
+    warningPercent: budgetWarningPercent,
+  );
+
+  static Map<String, Object?> budgetJson(BudgetStatus s) => {
+    'category': s.category.name,
+    'month': _month(s.month),
+    'budget': s.limitCents / 100,
+    'spent': s.spentCents / 100,
+    'remaining': s.remainingCents / 100,
+    'percent': (s.ratio * 100).round(),
+    'level': s.level.name,
+    if (s.projectedCents != null) 'projected_end_of_month': s.projectedCents! / 100,
+  };
+
+  Map<String, Object?> _getBudgets(Map<String, Object?> args) {
+    var month = DateTime(today.year, today.month);
+    final raw = _str(args['month']);
+    if (raw != null) {
+      final m = RegExp(r'^(\d{4})-(\d{1,2})').firstMatch(raw);
+      if (m == null) {
+        throw const FormatException('Parametro "month" non valido: usa YYYY-MM.');
+      }
+      month = DateTime(int.parse(m.group(1)!), int.parse(m.group(2)!));
+    }
+    final statuses = budgetStatusesFor(month);
+    return {
+      'month': _month(month),
+      'warning_percent': budgetWarningPercent,
+      'budgets': [for (final s in statuses) budgetJson(s)],
+      if (statuses.isEmpty)
+        'hint': 'Nessun budget impostato: l\'utente può crearne uno.',
+    };
+  }
+
+  /// Stato del budget della categoria di [tx] dopo averlo registrato, se
+  /// la categoria ha un budget (per la risposta di add_transaction).
+  Map<String, Object?>? budgetAfter(NewTransaction tx, int id) {
+    if (tx.isIncome || !budgets.any((b) => b.categoryId == tx.category.id)) {
+      return null;
+    }
+    final extra = TransactionWithCategory(
+      TransactionEntity(
+        id: id,
+        type: tx.type,
+        amountCents: tx.amountCents,
+        categoryId: tx.category.id,
+        accountId: tx.account.id,
+        voucherCents: 0,
+        date: tx.date,
+        note: tx.note,
+        createdAt: today,
+      ),
+      tx.category,
+      tx.account,
+    );
+    final status = budgetStatusesFor(
+      tx.date,
+      extra: extra,
+    ).where((s) => s.category.id == tx.category.id).firstOrNull;
+    return status == null ? null : budgetJson(status);
+  }
+
+  /// Controlla gli argomenti di set_budget. [cents] è `null` per eliminare
+  /// il budget.
+  ({CategoryEntity? category, int? cents, Map<String, Object?> result})
+  prepareBudget(Map<String, Object?> args) {
+    ({CategoryEntity? category, int? cents, Map<String, Object?> result}) fail(
+      String message, [
+      Map<String, Object?> extra = const {},
+    ]) => (category: null, cents: null, result: {'error': message, ...extra});
+
+    final expense = [
+      for (final c in categories)
+        if (c.type == TxType.expense) c,
+    ];
+    final name = _str(args['category'])?.toLowerCase();
+    final category = name == null
+        ? null
+        : expense.where((c) => c.name.toLowerCase() == name).firstOrNull ??
+              _single(expense.where((c) => c.name.toLowerCase().contains(name)));
+    if (category == null) {
+      return fail(
+        name == null
+            ? 'Manca la categoria.'
+            : 'Categoria di spesa "${args['category']}" inesistente o ambigua.',
+        {
+          'categories': [for (final c in expense) c.name],
+        },
+      );
+    }
+
+    final existing = budgets
+        .where((b) => b.categoryId == category.id)
+        .firstOrNull;
+    if (args['remove'] == true) {
+      if (existing == null) {
+        return fail('${category.name} non ha un budget da eliminare.');
+      }
+      return (
+        category: category,
+        cents: null,
+        result: {'ok': true, 'removed': true, 'category': category.name},
+      );
+    }
+
+    final raw = args['amount'];
+    final cents = raw is num && raw.isFinite
+        ? (raw * 100).round()
+        : raw is String
+        ? parseAmountToCents(raw)
+        : null;
+    if (cents == null || cents <= 0) {
+      return fail('Importo mancante o non valido: chiedi all\'utente il limite '
+          'mensile.');
+    }
+    if (cents > 100000000) {
+      return fail('Importo troppo alto: conferma la cifra con l\'utente.');
+    }
+    final month = DateTime(today.year, today.month);
+    final spent = budgetStatusesFor(month)
+        .where((s) => s.category.id == category.id)
+        .firstOrNull
+        ?.spentCents;
+    final spentNow = spent ?? transactions
+        .where(
+          (t) =>
+              t.category.id == category.id &&
+              !t.isIncome &&
+              !t.tx.date.isBefore(month) &&
+              t.tx.date.isBefore(DateTime(month.year, month.month + 1)),
+        )
+        .fold<int>(0, (s, t) => s + t.tx.amountCents);
+    return (
+      category: category,
+      cents: cents,
+      result: {
+        'ok': true,
+        'category': category.name,
+        'budget': cents / 100,
+        if (existing != null) 'previous_budget': existing.amountCents / 100,
+        'spent_this_month': spentNow / 100,
       },
     );
   }

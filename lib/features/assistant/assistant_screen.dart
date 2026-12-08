@@ -23,6 +23,7 @@ const kSuggestedQuestions = [
   'In cosa ho speso di più questo mese?',
   'Quale mese dell\'ultimo anno ho speso di più, e perché?',
   'Confronta le mie spese di questo mese con la media degli ultimi 6 mesi',
+  'Come sto messo coi budget questo mese?',
   'Quali abbonamenti e spese ricorrenti ho?',
   'Dove posso risparmiare 100 € al mese?',
   'Posso permettermi una spesa di 500 €?',

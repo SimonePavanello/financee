@@ -10,6 +10,7 @@ import '../../widgets/common.dart';
 import '../assistant/assistant_providers.dart';
 import '../assistant/voice_assistant_sheet.dart';
 import '../backup/backup_widgets.dart';
+import '../budgets/budget_widgets.dart';
 import '../debts/debt_widgets.dart';
 import '../goals/goal_widgets.dart';
 import '../meal_vouchers/meal_voucher_widgets.dart';
@@ -23,11 +24,13 @@ class DashboardScreen extends ConsumerWidget {
     required this.onSeeAll,
     required this.onManageAccounts,
     required this.onShowAccount,
+    this.onShowBudgets,
   });
 
   final VoidCallback onSeeAll;
   final VoidCallback onManageAccounts;
   final ValueChanged<int> onShowAccount;
+  final VoidCallback? onShowBudgets;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -44,6 +47,7 @@ class DashboardScreen extends ConsumerWidget {
             onSeeAll: onSeeAll,
             onManageAccounts: onManageAccounts,
             onShowAccount: onShowAccount,
+            onShowBudgets: onShowBudgets,
           ),
         ),
       ),
@@ -57,12 +61,14 @@ class _DashboardContent extends ConsumerWidget {
     required this.onSeeAll,
     required this.onManageAccounts,
     required this.onShowAccount,
+    this.onShowBudgets,
   });
 
   final DashboardData data;
   final VoidCallback onSeeAll;
   final VoidCallback onManageAccounts;
   final ValueChanged<int> onShowAccount;
+  final VoidCallback? onShowBudgets;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -96,6 +102,11 @@ class _DashboardContent extends ConsumerWidget {
       onTapAccount: onShowAccount,
     );
     final welcome = totalCount == 0 ? const _WelcomeCard() : null;
+    // Si nasconde da sola se nessun budget è oltre la soglia.
+    final budgets = BudgetAlertsCard(
+      month: data.period.start,
+      onOpen: onShowBudgets,
+    );
     final backup =
         BackupReminderCard.isVisible(ref) ? const BackupReminderCard() : null;
     final openDebts = (ref.watch(debtsProvider).asData?.value ?? const [])
@@ -144,6 +155,7 @@ class _DashboardContent extends ConsumerWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
+                              budgets,
                               ?welcome,
                               if (welcome != null) gap,
                               ?backup,
@@ -164,6 +176,7 @@ class _DashboardContent extends ConsumerWidget {
                   else ...[
                     hero,
                     gap,
+                    budgets,
                     if (welcome != null) ...[welcome, gap],
                     if (backup != null) ...[backup, gap],
                     accounts,

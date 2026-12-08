@@ -9,6 +9,7 @@ import 'data/backup/backup.dart' show AutoBackupFrequency;
 import 'data/connection.dart';
 import 'data/models.dart';
 import 'domain/analytics.dart';
+import 'domain/budgets.dart';
 import 'domain/debts.dart';
 import 'domain/meal_vouchers.dart';
 import 'domain/savings_goals.dart';
@@ -293,6 +294,64 @@ final categoriesProvider = StreamProvider<List<CategoryEntity>>(
 final categoryUsageProvider = StreamProvider<Map<int, int>>(
   (ref) => ref.watch(databaseProvider).watchCategoryUsage(),
 );
+
+// -----------------------------------------------------------------------------
+// Budget
+// -----------------------------------------------------------------------------
+
+/// Percentuale del budget oltre cui avvisare (impostazione, predefinito 80).
+class BudgetWarningPercentNotifier extends Notifier<int> {
+  static const key = 'budget_warning_percent';
+
+  @override
+  int build() {
+    final saved = ref.watch(sharedPreferencesProvider).getInt(key);
+    return saved != null && saved > 0 && saved < 100
+        ? saved
+        : kDefaultBudgetWarningPercent;
+  }
+
+  void set(int percent) {
+    if (percent <= 0 || percent >= 100) return;
+    state = percent;
+    ref.read(sharedPreferencesProvider).setInt(key, percent);
+  }
+}
+
+final budgetWarningPercentProvider =
+    NotifierProvider<BudgetWarningPercentNotifier, int>(
+  BudgetWarningPercentNotifier.new,
+);
+
+/// Stato dei budget nel mese indicato (primo giorno del mese), dal più
+/// vicino al limite.
+final budgetStatusesProvider = StreamProvider.autoDispose
+    .family<List<BudgetStatus>, DateTime>((ref, month) {
+  final db = ref.watch(databaseProvider);
+  final warning = ref.watch(budgetWarningPercentProvider);
+  final start = DateTime(month.year, month.month);
+  return combineLatestAll([
+    db.watchBudgets(),
+    db.watchCategories(),
+    db.watchTransactionsBetween(start, DateTime(start.year, start.month + 1)),
+  ]).map(
+    (v) => BudgetStatus.compute(
+      budgets: v[0] as List<BudgetEntity>,
+      categories: v[1] as List<CategoryEntity>,
+      transactions: v[2] as List<TransactionWithCategory>,
+      month: start,
+      today: DateTime.now(),
+      warningPercent: warning,
+    ),
+  );
+});
+
+/// Budget del mese in corso.
+final currentBudgetStatusesProvider =
+    Provider.autoDispose<AsyncValue<List<BudgetStatus>>>((ref) {
+  final now = DateTime.now();
+  return ref.watch(budgetStatusesProvider(DateTime(now.year, now.month)));
+});
 
 // -----------------------------------------------------------------------------
 // Mese selezionato (condiviso da Dashboard e Movimenti)
