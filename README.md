@@ -45,7 +45,8 @@ Se vuoi, un assistente AI risponde alle tue domande, anche a voce.
   spese previste su Financee?», senza aprire l'app.
 - 📱 **Una sola app, ovunque**: Android, iOS e web, con layout adattivo
   (barra in basso su telefono, barra laterale su tablet e desktop), tema
-  chiaro e scuro.
+  chiaro e scuro. Le schede della barra le metti nell'ordine che preferisci:
+  tienine premuta una e trascinala.
 
 ## Screenshot
 
@@ -78,8 +79,9 @@ movimenti, debiti aperti e obiettivi di risparmio a colpo d'occhio.
 Inserimento rapido di entrate, spese e trasferimenti. Lista raggruppata per
 giorno con totali, ricerca, filtri per tipo e per conto, swipe per
 modificare o eliminare (con "Annulla"). 19 categorie predefinite,
-personalizzabili con 18 colori e 51 icone; eliminandone una, i movimenti
-vengono spostati, mai persi.
+personalizzabili con 18 colori e 51 icone, da **Impostazioni → Organizza →
+Budget e categorie**; eliminandone una, i movimenti vengono spostati, mai
+persi.
 
 ### 🔁 Spese ricorrenti
 Affitto, bollette, abbonamenti e rate con frequenza settimanale, mensile,
@@ -87,15 +89,18 @@ ogni 2, 3 o 6 mesi o annuale, e data di fine facoltativa. Per ognuna scegli
 se alla scadenza **si registra da sola** o se **chiede conferma**
 (Registra, Altro importo, Salta). Un **promemoria** facoltativo arriva il
 giorno stesso, 1, 3 o 7 giorni prima. In Home vedi quelle da confermare e
-le prossime uscite; il **calendario** mostra mese per mese le scadenze di
-ogni giorno, registrate, saltate o future.
+le prossime uscite; nella scheda **Ricorrenti** della barra il
+**calendario** mostra mese per mese le scadenze di ogni giorno, registrate,
+saltate o future, e accanto c'è l'elenco.
 
 ### 🚦 Budget per categoria
 Un limite di spesa mensile per categoria, con una barra verde, arancio e
 rossa, quanto resta e, dal quinto giorno del mese, la proiezione di fine
 mese («a questo ritmo spenderai 420 € su 350 €»). Avviso a una soglia a
 scelta (50, 70, 80 o 90%) e al 100%: in Home, con un banner e, se vuoi,
-con una notifica.
+con una notifica. I budget si impostano da **Impostazioni → Organizza →
+Budget e categorie**; quanti sono oltre la soglia lo vedi sul pulsante
+delle impostazioni.
 
 ### 🏦 Conti e trasferimenti
 Più conti con icona, colore e saldo iniziale (anche negativo, come una carta
