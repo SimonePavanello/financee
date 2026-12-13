@@ -14,6 +14,7 @@ import '../budgets/budget_widgets.dart';
 import '../debts/debt_widgets.dart';
 import '../goals/goal_widgets.dart';
 import '../meal_vouchers/meal_voucher_widgets.dart';
+import '../recurring/recurring_widgets.dart';
 import '../settings/settings_screen.dart';
 import '../transactions/transaction_form_screen.dart';
 import 'dashboard_widgets.dart';
@@ -114,6 +115,8 @@ class _DashboardContent extends ConsumerWidget {
         .toList();
     final debts =
         openDebts.isEmpty ? null : DebtsOverviewCard(debts: openDebts);
+    // Scadenze da confermare e prossime uscite (o l'invito ad aggiungerne).
+    const recurring = RecurringOverviewCard();
     final goalList = ref.watch(savingsGoalsProvider).asData?.value ?? const [];
     final goals = goalList.isEmpty ? null : GoalsOverviewCard(goals: goalList);
     // Con i buoni pasto attivi (o usati nel mese): quanto delle spese coprono.
@@ -160,6 +163,8 @@ class _DashboardContent extends ConsumerWidget {
                               if (welcome != null) gap,
                               ?backup,
                               if (backup != null) gap,
+                              recurring,
+                              gap,
                               accounts,
                               if (goals != null) ...[gap, goals],
                               if (debts != null) ...[gap, debts],
@@ -179,6 +184,8 @@ class _DashboardContent extends ConsumerWidget {
                     budgets,
                     if (welcome != null) ...[welcome, gap],
                     if (backup != null) ...[backup, gap],
+                    recurring,
+                    gap,
                     accounts,
                     if (goals != null) ...[gap, goals],
                     if (debts != null) ...[gap, debts],

@@ -140,6 +140,50 @@ class Budgets extends Table {
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
+/// Frequenza di una spesa ricorrente. L'ordine è salvato nel DB: aggiungere
+/// solo in coda.
+enum RecurrenceFrequency { weekly, monthly, bimonthly, quarterly, semiannual, yearly }
+
+/// Spesa ricorrente (affitto, bollette, abbonamenti…): alle scadenze genera
+/// le spese, da sola ([autoRecord]) o dopo una conferma.
+@DataClassName('RecurringExpenseEntity')
+class RecurringExpenses extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// Descrizione, usata anche come nota delle spese generate.
+  TextColumn get name => text().withLength(min: 1, max: 40)();
+
+  /// Importo previsto, sempre positivo, in centesimi.
+  IntColumn get amountCents => integer()();
+
+  /// Categoria di uscita delle spese generate.
+  IntColumn get categoryId => integer().references(Categories, #id)();
+
+  /// Conto da cui escono le spese generate.
+  IntColumn get accountId => integer().references(Accounts, #id)();
+  IntColumn get frequency => intEnum<RecurrenceFrequency>()();
+
+  /// Prima scadenza: le successive cadono ogni [frequency] da qui (per i
+  /// mesi corti, l'ultimo giorno del mese).
+  DateTimeColumn get startDate => dateTime()();
+
+  /// Ultimo giorno in cui può cadere una scadenza (facoltativo).
+  DateTimeColumn get endDate => dateTime().nullable()();
+
+  /// `true`: alla scadenza la spesa si registra da sola; `false`: resta da
+  /// confermare.
+  BoolColumn get autoRecord => boolean().withDefault(const Constant(false))();
+
+  /// Quanti giorni prima della scadenza avvisare con una notifica (0 = il
+  /// giorno stesso); nullo per nessuna notifica.
+  IntColumn get reminderDaysBefore => integer().nullable()();
+
+  /// Ultima scadenza già gestita (registrata o saltata): quelle fino a qui
+  /// non sono più da confermare. Nullo se nessuna è stata gestita.
+  DateTimeColumn get lastHandledDate => dateTime().nullable()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
 /// Variazione del saldo di un conto: giorno e centesimi con segno.
 typedef BalanceDelta = (DateTime date, int cents);
 
@@ -170,6 +214,10 @@ class Transactions extends Table {
 
   /// Debito che questa spesa contribuisce a restituire (solo per le uscite).
   IntColumn get debtId => integer().nullable().references(Debts, #id)();
+
+  /// Spesa ricorrente che ha generato questo movimento (solo per le uscite).
+  IntColumn get recurringExpenseId =>
+      integer().nullable().references(RecurringExpenses, #id)();
 
   /// Giorno del movimento (mezzanotte, ora locale).
   DateTimeColumn get date => dateTime()();
@@ -224,6 +272,7 @@ class Transfers extends Table {
     Accounts,
     Categories,
     Debts,
+    RecurringExpenses,
     Transactions,
     Transfers,
     SavingsGoals,
@@ -242,8 +291,9 @@ class AppDatabase extends _$AppDatabase {
   /// v5: obiettivi di risparmio sui conti.
   /// v6: debiti a rate (rata, numero di rate, rate già pagate).
   /// v7: budget mensili per categoria.
+  /// v8: spese ricorrenti (i movimenti possono essere generati da una).
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -256,6 +306,7 @@ class AppDatabase extends _$AppDatabase {
           // Prima di tutto la tabella dei debiti, a cui transactions fa
           // riferimento.
           if (from < 4) await m.createTable(debts);
+          if (from < 8) await m.createTable(recurringExpenses);
           if (from < 2) {
             await m.createTable(accounts);
             await m.createTable(transfers);
@@ -273,6 +324,7 @@ class AppDatabase extends _$AppDatabase {
                   transactions.voucherAccountId,
                   transactions.voucherCents,
                   transactions.debtId,
+                  transactions.recurringExpenseId,
                 ],
               ),
             );
@@ -296,6 +348,9 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 5) await m.createTable(savingsGoals);
           if (from < 7) await m.createTable(budgets);
+          if (from >= 2 && from < 8) {
+            await m.addColumn(transactions, transactions.recurringExpenseId);
+          }
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
@@ -484,8 +539,8 @@ class AppDatabase extends _$AppDatabase {
     return row.read<int>('n');
   }
 
-  /// Elimina un conto. Se [mergeInto] è valorizzato, movimenti, trasferimenti
-  /// e saldo iniziale vengono uniti a quel conto (il saldo del conto di
+  /// Elimina un conto. Se [mergeInto] è valorizzato, movimenti, trasferimenti,
+  /// spese ricorrenti e saldo iniziale vengono uniti a quel conto (il saldo del conto di
   /// destinazione diventa la somma dei due). I trasferimenti tra i due conti
   /// diventano interni e vengono eliminati.
   Future<void> deleteAccount(int accountId, {int? mergeInto}) =>
@@ -549,6 +604,13 @@ class AppDatabase extends _$AppDatabase {
           await (update(transfers)
                 ..where((t) => t.toAccountId.equals(accountId)))
               .write(TransfersCompanion(toAccountId: Value(mergeInto)));
+          await (update(recurringExpenses)
+                ..where((r) => r.accountId.equals(accountId)))
+              .write(RecurringExpensesCompanion(accountId: Value(mergeInto)));
+        } else {
+          await _deleteRecurringExpensesWhere(
+            (r) => r.accountId.equals(accountId),
+          );
         }
         await (delete(accounts)..where((a) => a.id.equals(accountId))).go();
       });
@@ -613,13 +675,23 @@ class AppDatabase extends _$AppDatabase {
   }
 
   /// Elimina una categoria. Se [moveTransactionsTo] è valorizzato, i movimenti
-  /// vengono spostati in quella categoria prima dell'eliminazione.
+  /// e le spese ricorrenti vengono spostati in quella categoria prima
+  /// dell'eliminazione; altrimenti le spese ricorrenti vengono eliminate.
   Future<void> deleteCategory(int categoryId, {int? moveTransactionsTo}) =>
       transaction(() async {
         if (moveTransactionsTo != null) {
           await (update(transactions)
                 ..where((t) => t.categoryId.equals(categoryId)))
               .write(TransactionsCompanion(categoryId: Value(moveTransactionsTo)));
+          await (update(recurringExpenses)
+                ..where((r) => r.categoryId.equals(categoryId)))
+              .write(
+            RecurringExpensesCompanion(categoryId: Value(moveTransactionsTo)),
+          );
+        } else {
+          await _deleteRecurringExpensesWhere(
+            (r) => r.categoryId.equals(categoryId),
+          );
         }
         await (delete(budgets)..where((b) => b.categoryId.equals(categoryId)))
             .go();
@@ -752,6 +824,146 @@ class AppDatabase extends _$AppDatabase {
               ),
           },
         );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Spese ricorrenti
+  // ---------------------------------------------------------------------------
+
+  Stream<List<RecurringExpenseEntity>> watchRecurringExpenses() =>
+      (select(recurringExpenses)..orderBy([(r) => OrderingTerm.asc(r.id)]))
+          .watch();
+
+  Future<List<RecurringExpenseEntity>> getRecurringExpenses() =>
+      (select(recurringExpenses)..orderBy([(r) => OrderingTerm.asc(r.id)]))
+          .get();
+
+  Future<RecurringExpenseEntity?> getRecurringExpense(int id) =>
+      (select(recurringExpenses)..where((r) => r.id.equals(id)))
+          .getSingleOrNull();
+
+  /// Crea una spesa ricorrente. Le scadenze fino a [lastHandledDate]
+  /// compreso non vengono registrate (es. quelle già passate).
+  Future<int> createRecurringExpense({
+    required String name,
+    required int amountCents,
+    required int categoryId,
+    required int accountId,
+    required RecurrenceFrequency frequency,
+    required DateTime startDate,
+    DateTime? endDate,
+    bool autoRecord = false,
+    int? reminderDaysBefore,
+    DateTime? lastHandledDate,
+  }) =>
+      into(recurringExpenses).insert(
+        RecurringExpensesCompanion.insert(
+          name: name,
+          amountCents: amountCents,
+          categoryId: categoryId,
+          accountId: accountId,
+          frequency: frequency,
+          startDate: _day(startDate),
+          endDate: Value(endDate == null ? null : _day(endDate)),
+          autoRecord: Value(autoRecord),
+          reminderDaysBefore: Value(reminderDaysBefore),
+          lastHandledDate:
+              Value(lastHandledDate == null ? null : _day(lastHandledDate)),
+        ),
+      );
+
+  Future<bool> updateRecurringExpense(RecurringExpenseEntity expense) =>
+      update(recurringExpenses).replace(
+        expense.copyWith(
+          startDate: _day(expense.startDate),
+          endDate: Value(expense.endDate == null ? null : _day(expense.endDate!)),
+          lastHandledDate: Value(
+            expense.lastHandledDate == null
+                ? null
+                : _day(expense.lastHandledDate!),
+          ),
+        ),
+      );
+
+  /// Elimina una spesa ricorrente: le spese già generate restano, scollegate.
+  Future<void> deleteRecurringExpense(int id) =>
+      _deleteRecurringExpensesWhere((r) => r.id.equals(id));
+
+  Future<void> _deleteRecurringExpensesWhere(
+    Expression<bool> Function(RecurringExpenses r) filter,
+  ) =>
+      transaction(() async {
+        final ids = await (selectOnly(recurringExpenses)
+              ..addColumns([recurringExpenses.id])
+              ..where(filter(recurringExpenses)))
+            .map((r) => r.read(recurringExpenses.id)!)
+            .get();
+        if (ids.isEmpty) return;
+        await (update(transactions)
+              ..where((t) => t.recurringExpenseId.isIn(ids)))
+            .write(const TransactionsCompanion(recurringExpenseId: Value(null)));
+        await (delete(recurringExpenses)..where((r) => r.id.isIn(ids))).go();
+      });
+
+  /// Registra la scadenza [date] di una spesa ricorrente come spesa (con
+  /// [amountCents] al posto dell'importo previsto, se indicato) e la segna
+  /// come gestita. Restituisce l'id del movimento.
+  Future<int> recordRecurringOccurrence(
+    RecurringExpenseEntity expense,
+    DateTime date, {
+    int? amountCents,
+  }) =>
+      transaction(() async {
+        final id = await addTransaction(
+          type: TxType.expense,
+          amountCents: amountCents ?? expense.amountCents,
+          categoryId: expense.categoryId,
+          accountId: expense.accountId,
+          date: date,
+          note: expense.name,
+          recurringExpenseId: expense.id,
+        );
+        await _markRecurringHandled(expense.id, date);
+        return id;
+      });
+
+  /// Salta la scadenza [date]: non viene registrata e non è più da
+  /// confermare.
+  Future<void> skipRecurringOccurrence(int expenseId, DateTime date) =>
+      _markRecurringHandled(expenseId, date);
+
+  /// Sposta in avanti (mai indietro) l'ultima scadenza gestita.
+  Future<void> _markRecurringHandled(int expenseId, DateTime date) async {
+    final day = _day(date);
+    await (update(recurringExpenses)
+          ..where(
+            (r) =>
+                r.id.equals(expenseId) &
+                (r.lastHandledDate.isNull() |
+                    r.lastHandledDate.isSmallerThanValue(day)),
+          ))
+        .write(RecurringExpensesCompanion(lastHandledDate: Value(day)));
+  }
+
+  /// Spese generate da ogni spesa ricorrente: id -> (giorno -> importo
+  /// registrato in quel giorno, in centesimi).
+  Stream<Map<int, Map<DateTime, int>>> watchRecurringTransactionAmounts() {
+    final sum = transactions.amountCents.sum();
+    final query = selectOnly(transactions)
+      ..addColumns([transactions.recurringExpenseId, transactions.date, sum])
+      ..where(
+        transactions.recurringExpenseId.isNotNull() &
+            transactions.type.equalsValue(TxType.expense),
+      )
+      ..groupBy([transactions.recurringExpenseId, transactions.date]);
+    return query.watch().map((rows) {
+      final result = <int, Map<DateTime, int>>{};
+      for (final r in rows) {
+        final int id = r.read(transactions.recurringExpenseId)!;
+        (result[id] ??= {})[r.read(transactions.date)!] = r.read(sum) ?? 0;
+      }
+      return result;
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -900,6 +1112,7 @@ class AppDatabase extends _$AppDatabase {
     int? voucherAccountId,
     int voucherCents = 0,
     int? debtId,
+    int? recurringExpenseId,
   }) {
     final split = normalizeVoucherSplit(
       amountCents: amountCents,
@@ -916,6 +1129,8 @@ class AppDatabase extends _$AppDatabase {
         voucherAccountId: Value(split.voucherAccountId),
         voucherCents: Value(split.voucherCents),
         debtId: Value(type == TxType.expense ? debtId : null),
+        recurringExpenseId:
+            Value(type == TxType.expense ? recurringExpenseId : null),
         date: _day(date),
         note: Value(note),
       ),
@@ -937,6 +1152,9 @@ class AppDatabase extends _$AppDatabase {
         voucherAccountId: Value(split.voucherAccountId),
         voucherCents: split.voucherCents,
         debtId: Value(tx.type == TxType.expense ? tx.debtId : null),
+        recurringExpenseId: Value(
+          tx.type == TxType.expense ? tx.recurringExpenseId : null,
+        ),
       ),
     );
   }
