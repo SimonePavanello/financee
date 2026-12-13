@@ -6,8 +6,8 @@
 
 **Le tue finanze personali, chiare e solo tue.**
 
-Entrate, spese, conti, debiti, obiettivi di risparmio e report in un'app
-semplice e curata. Funziona offline e i dati restano sul tuo dispositivo.
+Entrate, spese, conti, spese ricorrenti, budget, debiti, obiettivi di
+risparmio e report in un'app semplice e curata. Funziona offline e i dati restano sul tuo dispositivo.
 Se vuoi, un assistente AI risponde alle tue domande, anche a voce.
 
 ![Flutter](https://img.shields.io/badge/Flutter-3.47-02569B?logo=flutter&logoColor=white)
@@ -32,13 +32,17 @@ Se vuoi, un assistente AI risponde alle tue domande, anche a voce.
   all'apertura gli importi sono nascosti finché non tocchi l'occhio.
   L'assistente AI è spento finché non lo colleghi tu.
 - 🇮🇹 **Pensata in italiano**: categorie, date, importi (`1.234,56 €`) ed
-  export CSV pronti per Excel, Numbers e Google Sheets.
-- 🧾 **Fatta per la vita reale**: buoni pasto usati in parte su una spesa,
-  acquisti in 3 rate, finanziamenti, trasferimenti tra conti.
+  export CSV pronti per Excel, Numbers e Google Sheets. La valuta la scegli
+  tu al primo avvio: euro, dollaro, sterlina, franco svizzero e altre.
+- 🧾 **Fatta per la vita reale**: affitto e abbonamenti che si registrano
+  da soli, buoni pasto usati in parte su una spesa, acquisti in 3 rate,
+  finanziamenti, trasferimenti tra conti.
 - ✨ **Un assistente che conosce i tuoi conti**: «in cosa ho speso di più?»,
   «posso permettermi un telefono da 900 €?», «aggiungi 12 euro di pizza».
   Puoi parlargli invece di scrivere, e da una foto dello scontrino la spesa
   si compila da sola.
+- 🎙️ **Anche con Siri**: «aggiungi una spesa su Financee» o «quali sono le
+  spese previste su Financee?», senza aprire l'app.
 - 📱 **Una sola app, ovunque**: Android, iOS e web, con layout adattivo
   (barra in basso su telefono, barra laterale su tablet e desktop), tema
   chiaro e scuro.
@@ -76,6 +80,22 @@ giorno con totali, ricerca, filtri per tipo e per conto, swipe per
 modificare o eliminare (con "Annulla"). 19 categorie predefinite,
 personalizzabili con 18 colori e 51 icone; eliminandone una, i movimenti
 vengono spostati, mai persi.
+
+### 🔁 Spese ricorrenti
+Affitto, bollette, abbonamenti e rate con frequenza settimanale, mensile,
+ogni 2, 3 o 6 mesi o annuale, e data di fine facoltativa. Per ognuna scegli
+se alla scadenza **si registra da sola** o se **chiede conferma**
+(Registra, Altro importo, Salta). Un **promemoria** facoltativo arriva il
+giorno stesso, 1, 3 o 7 giorni prima. In Home vedi quelle da confermare e
+le prossime uscite; il **calendario** mostra mese per mese le scadenze di
+ogni giorno, registrate, saltate o future.
+
+### 🚦 Budget per categoria
+Un limite di spesa mensile per categoria, con una barra verde, arancio e
+rossa, quanto resta e, dal quinto giorno del mese, la proiezione di fine
+mese («a questo ritmo spenderai 420 € su 350 €»). Avviso a una soglia a
+scelta (50, 70, 80 o 90%) e al 100%: in Home, con un banner e, se vuoi,
+con una notifica.
 
 ### 🏦 Conti e trasferimenti
 Più conti con icona, colore e saldo iniziale (anche negativo, come una carta
@@ -121,7 +141,7 @@ Poi puoi:
   come vanno gli obiettivi.
 - **Chiedere consigli per risparmiare**: l'assistente guarda le tue spese
   per categoria e gli abbonamenti e propone azioni concrete, ognuna con il
-  risparmio stimato in euro al mese.
+  risparmio stimato al mese.
 - **Chiedere «posso permettermelo?»**: per una spesa una tantum, a rate o
   mensile (abbonamento, affitto). L'app calcola il saldo prima e dopo, il
   margine medio degli ultimi 6 mesi, quanti mesi di spese restano di
@@ -137,6 +157,10 @@ Poi puoi:
   una domanda («da quale conto?»), il microfono si riapre da solo.
 - **Scansionare uno scontrino**: nel nuovo movimento, *Scansiona scontrino*
   legge la foto e compila importo, data, categoria e descrizione.
+- **Vedere i movimenti di cui parla**: dopo «quanto ho speso in ristoranti
+  a novembre?» il pulsante **Vedi movimenti** apre la lista già filtrata.
+- **Gestire i budget**: «come sto messo coi budget?», «metti 300 al mese
+  per la spesa».
 
 I calcoli li fa l'app, sul dispositivo: il modello riceve somme già fatte e
 non sbaglia le addizioni. A ogni domanda a OpenAI arrivano solo saldi dei
@@ -146,6 +170,30 @@ richieste sono inviate con `store: false`, la chat resta in memoria finché
 l'app è aperta e chiave o login stanno nel portachiavi sicuro del telefono,
 fuori dai backup. La voce è trascritta dal riconoscimento vocale del
 telefono: a OpenAI arriva solo il testo.
+
+### 🎙️ Siri e scorciatoie
+- **Siri** (iOS 16+), senza aprire l'app:
+  - «Aggiungi una spesa su Financee»: Siri chiede quanto e per cosa;
+  - «Detta una spesa su Financee»: una frase libera come «12 euro di
+    pizza ieri», interpretata quando apri l'app;
+  - «Quali sono le spese previste su Financee?»: le spese ricorrenti del
+    mese ancora da pagare, con il totale. Con il telefono bloccato Siri
+    chiede prima di sbloccarlo.
+
+  Le stesse azioni sono anche nell'app Comandi.
+- **Android**: scorciatoie dall'icona (*Aggiungi spesa*, *Assistente*) e il
+  riquadro **Spesa a voce** nelle Impostazioni rapide.
+- **Collegamenti** `financee://spesa/nuova?importo=12,50&descrizione=Pizza`
+  per aprire il modulo già compilato, utili nelle automazioni.
+
+Le spese dettate arrivano in Financee all'apertura, con un riepilogo da
+rivedere.
+
+### 🔒 Privacy e valuta
+All'apertura saldi e patrimonio sono coperti da •••• finché non tocchi
+l'occhio (si può spegnere nelle Impostazioni). La valuta si sceglie al
+primo avvio e si cambia quando vuoi; gli importi già salvati non vengono
+convertiti.
 
 ### 🛟 Backup e ripristino
 Backup in un file JSON con tutti i dati; il ripristino mostra prima
@@ -209,8 +257,8 @@ Comandi, schema del database, icona e note per piattaforma sono nella
 
 ## In programma
 
-- [ ] Movimenti ricorrenti
-- [ ] Budget mensili per categoria con avvisi
+- [ ] Spese ricorrenti: collegamento automatico dei movimenti inseriti a
+  mano, quanto resta da spendere, avvisi sugli importi fuori dal solito
 - [ ] Crediti (soldi prestati)
 - [ ] Import di estratti conto CSV
 - [ ] Sottocategorie
