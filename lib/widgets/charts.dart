@@ -56,7 +56,7 @@ class TrendBarChart extends StatelessWidget {
                 reservedSize: 40,
                 interval: interval,
                 getTitlesWidget: (value, meta) => Text(
-                  formatCompactEuro(value),
+                  formatCompactAmount(value),
                   style: labelStyle,
                 ),
               ),

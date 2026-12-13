@@ -45,17 +45,17 @@ class CsvReportBuilder {
       ..add(['RIEPILOGO'])
       ..add(['Voce', 'Valore', 'Spiegazione'])
       ..add([
-        'Entrate totali (€)',
+        'Entrate totali ($currencySymbol)',
         _money(s.incomeCents),
         plural(s.incomeCount, 'entrata', 'entrate'),
       ])
       ..add([
-        'Uscite totali (€)',
+        'Uscite totali ($currencySymbol)',
         _money(s.expenseCents),
         plural(s.expenseCount, 'uscita', 'uscite'),
       ])
       ..add([
-        'Saldo del periodo (€)',
+        'Saldo del periodo ($currencySymbol)',
         _money(s.balanceCents),
         s.balanceCents >= 0
             ? 'Hai messo da parte ${formatMoney(s.balanceCents)}'
@@ -69,14 +69,14 @@ class CsvReportBuilder {
             : 'Quota delle entrate non spesa',
       ])
       ..add([
-        'Spesa media giornaliera (€)',
+        'Spesa media giornaliera ($currencySymbol)',
         _money(data.dailyAverageExpense),
         'Uscite divise per ${plural(data.averageDays, 'giorno', 'giorni')}',
       ]);
     final biggest = s.biggestExpense;
     if (biggest != null) {
       rows.add([
-        'Spesa più alta (€)',
+        'Spesa più alta ($currencySymbol)',
         _money(biggest.tx.amountCents),
         '${biggest.title} (${biggest.category.name}, ${biggest.accountLabel}) del ${formatDate(biggest.tx.date)}',
       ]);
@@ -91,7 +91,7 @@ class CsvReportBuilder {
     }
     if (data.transfers.isNotEmpty) {
       rows.add([
-        'Trasferimenti tra conti (€)',
+        'Trasferimenti tra conti ($currencySymbol)',
         _money(transfersTotal),
         '${plural(data.transfers.length, 'trasferimento', 'trasferimenti')}: '
             'spostano denaro tra i tuoi conti, non sono né entrate né uscite',
@@ -105,12 +105,12 @@ class CsvReportBuilder {
         ..add(['CONTI'])
         ..add([
           'Conto',
-          'Saldo a inizio periodo (€)',
-          'Entrate (€)',
-          'Uscite (€)',
-          'Trasferimenti netti (€)',
-          'Saldo a fine periodo (€)',
-          'Variazione (€)',
+          'Saldo a inizio periodo ($currencySymbol)',
+          'Entrate ($currencySymbol)',
+          'Uscite ($currencySymbol)',
+          'Trasferimenti netti ($currencySymbol)',
+          'Saldo a fine periodo ($currencySymbol)',
+          'Variazione ($currencySymbol)',
         ]);
       for (final a in data.accounts) {
         rows.add([
@@ -150,10 +150,10 @@ class CsvReportBuilder {
         ..add(['ANDAMENTO MENSILE'])
         ..add([
           'Mese',
-          'Entrate (€)',
-          'Uscite (€)',
-          'Saldo del mese (€)',
-          'Saldo cumulato (€)',
+          'Entrate ($currencySymbol)',
+          'Uscite ($currencySymbol)',
+          'Saldo del mese ($currencySymbol)',
+          'Saldo cumulato ($currencySymbol)',
         ]);
       var cumulative = 0;
       for (final m in data.months) {
@@ -173,7 +173,7 @@ class CsvReportBuilder {
     if (transfersAsc.isNotEmpty) {
       rows
         ..add(['TRASFERIMENTI TRA CONTI'])
-        ..add(['Data', 'Giorno', 'Da', 'A', 'Descrizione', 'Importo (€)']);
+        ..add(['Data', 'Giorno', 'Da', 'A', 'Descrizione', 'Importo ($currencySymbol)']);
       for (final t in transfersAsc) {
         rows.add([
           formatDate(t.date),
@@ -199,9 +199,9 @@ class CsvReportBuilder {
         'Categoria',
         'Conto',
         'Descrizione',
-        'Entrata (€)',
-        'Uscita (€)',
-        'Saldo progressivo (€)',
+        'Entrata ($currencySymbol)',
+        'Uscita ($currencySymbol)',
+        'Saldo progressivo ($currencySymbol)',
       ]);
     if (ascending.isEmpty) {
       rows.add(['Nessun movimento nel periodo']);
@@ -246,7 +246,7 @@ class CsvReportBuilder {
   /// tornano.
   String buildTransactionsTable(ReportData data) {
     final rows = <List<Object?>>[
-      ['Data', 'Tipo', 'Categoria', 'Conto', 'Descrizione', 'Importo (€)'],
+      ['Data', 'Tipo', 'Categoria', 'Conto', 'Descrizione', 'Importo ($currencySymbol)'],
     ];
     final movements = mergeMovements(data.transactions, data.transfers).reversed;
     for (final m in movements) {
@@ -301,10 +301,10 @@ class CsvReportBuilder {
       ..add([title])
       ..add([
         'Categoria',
-        'Totale (€)',
+        'Totale ($currencySymbol)',
         '% sulle $noun',
         'N. movimenti',
-        'Importo medio (€)',
+        'Importo medio ($currencySymbol)',
       ]);
     if (totals.isEmpty) {
       rows.add(['Nessun movimento']);
@@ -335,8 +335,8 @@ class CsvReportBuilder {
   /// "Conto principale" oppure, per una spesa pagata in parte con i buoni,
   /// "Conto principale 40,00 € + Buoni pasto 140,00 €".
   String _accountWithShares(TransactionWithCategory t) => t.usesVouchers
-      ? '${t.account.name} ${_money(t.accountCents)} € + '
-          '${t.voucherAccount!.name} ${_money(t.voucherCents)} €'
+      ? '${t.account.name} ${_money(t.accountCents)} $currencySymbol + '
+          '${t.voucherAccount!.name} ${_money(t.voucherCents)} $currencySymbol'
       : t.account.name;
 
   /// Evita che testi liberi vengano interpretati come formule dal foglio

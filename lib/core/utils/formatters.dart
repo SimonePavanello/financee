@@ -1,10 +1,32 @@
 import 'package:intl/intl.dart';
 
+import 'currency.dart';
+
 const _locale = 'it_IT';
 
-final _currency =
-    NumberFormat.currency(locale: _locale, symbol: '€', decimalDigits: 2);
+var _displayCurrency = kDefaultCurrency;
+var _currency = _currencyFormat(kDefaultCurrency);
 final _percent = NumberFormat('#,##0.0', _locale);
+
+NumberFormat _currencyFormat(AppCurrency c) => NumberFormat.currency(
+      locale: _locale,
+      name: c.code,
+      symbol: c.symbol,
+      decimalDigits: 2,
+    );
+
+/// Valuta usata da [formatMoney] e dagli altri testi con importi.
+/// La imposta l'app (vedi `currencyProvider`); nei test resta l'euro.
+AppCurrency get displayCurrency => _displayCurrency;
+
+/// "€", "$", "CHF"…
+String get currencySymbol => _displayCurrency.symbol;
+
+void setDisplayCurrency(AppCurrency currency) {
+  if (currency == _displayCurrency) return;
+  _displayCurrency = currency;
+  _currency = _currencyFormat(currency);
+}
 
 /// "1.240,50 €"
 String formatMoney(int cents) => _currency.format(cents / 100);
@@ -14,11 +36,11 @@ String formatSignedMoney(int cents, {required bool isIncome}) =>
     '${isIncome ? '+' : '−'} ${formatMoney(cents.abs())}';
 
 /// Formato compatto per gli assi dei grafici: "850", "1,2k", "15k".
-String formatCompactEuro(double euros) {
-  final v = euros.abs();
-  if (v >= 1000000) return '${_trim(euros / 1000000)}M';
-  if (v >= 1000) return '${_trim(euros / 1000)}k';
-  return euros.round().toString();
+String formatCompactAmount(double amount) {
+  final v = amount.abs();
+  if (v >= 1000000) return '${_trim(amount / 1000000)}M';
+  if (v >= 1000) return '${_trim(amount / 1000)}k';
+  return amount.round().toString();
 }
 
 String _trim(double v) {
@@ -71,7 +93,10 @@ DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 /// Converte l'input dell'utente ("12,50", "12.5", "1.200,00") in centesimi.
 /// Restituisce `null` se l'input non è un importo valido.
 int? parseAmountToCents(String input) {
-  var s = input.trim().replaceAll(RegExp(r'[\s€]'), '');
+  var s = input
+      .trim()
+      .replaceAll(RegExp(r'[\s€]'), '')
+      .replaceAll(_displayCurrency.symbol, '');
   if (s.isEmpty) return null;
 
   final hasComma = s.contains(',');

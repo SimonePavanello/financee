@@ -5,7 +5,7 @@ import '../core/utils/formatters.dart';
 import '../providers.dart';
 
 /// Testo mostrato al posto di un importo nascosto.
-const kHiddenAmount = '•••• €';
+String get kHiddenAmount => '•••• $currencySymbol';
 
 /// Importo sensibile (saldi, patrimonio): con la modalità privacy attiva
 /// mostra "•••• €"; toccandolo si scoprono tutti gli importi.

@@ -78,7 +78,9 @@ class FinanceSnapshot {
         'calcolate. Non sommare a mano lunghe liste.',
       )
       ..writeln(
-        '- Gli importi sono in euro. Scrivili all\'italiana: 1.234,56 €.',
+        '- Gli importi sono in ${displayCurrency.name} '
+        '(${displayCurrency.code}). Scrivili all\'italiana: '
+        '${formatMoney(123456)}.',
       )
       ..writeln('- I trasferimenti tra conti non sono né entrate né spese.')
       ..writeln(
@@ -95,7 +97,7 @@ class FinanceSnapshot {
         'categoria sugli ultimi 3-6 mesi e sul mese in corso, '
         'find_recurring_expenses per abbonamenti e spese fisse). Proponi 3-5 '
         'azioni concrete legate alle sue spese reali, ognuna con il '
-        'risparmio stimato in euro al mese; evita consigli generici.',
+        'risparmio stimato in ${displayCurrency.code} al mese; evita consigli generici.',
       )
       ..writeln(
         '- Domande come "posso permettermi…", "mi conviene comprare…", '
@@ -270,7 +272,8 @@ class FinanceSnapshot {
   // ---------------------------------------------------------------------------
 
   /// Definizioni degli strumenti nel formato di OpenAI (Chat Completions).
-  static final List<Map<String, Object?>> toolDefinitions = [
+  /// Getter e non campo: le descrizioni citano la valuta scelta.
+  static List<Map<String, Object?>> get toolDefinitions => [
     {
       'type': 'function',
       'function': {
@@ -338,11 +341,11 @@ class FinanceSnapshot {
             },
             'min_amount': {
               'type': 'number',
-              'description': 'Importo minimo in euro.',
+              'description': 'Importo minimo in ${displayCurrency.code}.',
             },
             'max_amount': {
               'type': 'number',
-              'description': 'Importo massimo in euro.',
+              'description': 'Importo massimo in ${displayCurrency.code}.',
             },
             'sort': {
               'type': 'string',
@@ -388,7 +391,7 @@ class FinanceSnapshot {
             'amount': {
               'type': 'number',
               'description':
-                  'Importo in euro: il totale per una spesa una tantum o a '
+                  'Importo in ${displayCurrency.code}: il totale per una spesa una tantum o a '
                   'rate, la cifra mensile se monthly è true.',
             },
             'installments': {
@@ -429,7 +432,7 @@ class FinanceSnapshot {
             },
             'amount': {
               'type': 'number',
-              'description': 'Importo in euro, positivo (es. 12.5).',
+              'description': 'Importo in ${displayCurrency.code}, positivo (es. 12.5).',
             },
             'category': {
               'type': 'string',
@@ -492,7 +495,7 @@ class FinanceSnapshot {
             },
             'amount': {
               'type': 'number',
-              'description': 'Limite mensile in euro (es. 300).',
+              'description': 'Limite mensile in ${displayCurrency.code} (es. 300).',
             },
             'remove': {
               'type': 'boolean',

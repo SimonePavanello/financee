@@ -1,3 +1,4 @@
+import '../core/utils/currency.dart';
 import '../core/utils/formatters.dart';
 import '../data/app_database.dart';
 
@@ -166,9 +167,18 @@ typedef ParsedExpense = ({
 class QuickExpenseParser {
   const QuickExpenseParser._();
 
+  /// Una qualunque delle valute supportate, detta o col simbolo.
+  static final _currency = kCurrencyTokens.map(RegExp.escape).join('|');
+
+  /// Importo, con la valuta prima ("\$ 12") o dopo ("12 dollari") e gli
+  /// eventuali centesimi ("12 euro e 50").
   static final _amount = RegExp(
-    r'(\d+(?:[.,]\d{1,2})?)\s*(€|euro|eur)?(?:\s*e\s*(\d{1,2})\s*(?:centesimi|cent)?)?',
+    '(?:(?<![\\p{L}])(?<pre>$_currency)\\s*)?'
+    '(?<![\\d.,])(?<num>\\d+(?:[.,]\\d{1,2})?)'
+    '(?:\\s*(?<post>$_currency)(?![\\p{L}]))?'
+    '(?:\\s+e\\s+(?<cents>\\d{1,2})(?:\\s*(?:centesimi|centesimo|cent|pence|penny))?(?![\\p{L}\\d]))?',
     caseSensitive: false,
+    unicode: true,
   );
 
   static const _weekdays = {
@@ -262,19 +272,26 @@ class QuickExpenseParser {
     var rest = ' ${text.trim()} ';
     final lower = rest.toLowerCase();
 
-    // Importo: preferisce un numero seguito da "euro" o "€".
+    // Importo: preferisce un numero accompagnato da una valuta ("12 euro",
+    // "€ 12", "12 dollari").
     final matches = _amount.allMatches(rest).toList();
     final m =
-        matches.where((m) => m.group(2) != null).firstOrNull ??
+        matches
+            .where(
+              (m) => m.namedGroup('pre') != null || m.namedGroup('post') != null,
+            )
+            .firstOrNull ??
         matches.firstOrNull;
     int? cents;
     if (m != null) {
-      cents = parseAmountToCents(m.group(1)!);
-      final extra = int.tryParse(m.group(3) ?? '');
+      final number = m.namedGroup('num')!;
+      final extraText = m.namedGroup('cents');
+      cents = parseAmountToCents(number);
+      final extra = int.tryParse(extraText ?? '');
       if (cents != null &&
           extra != null &&
-          !m.group(1)!.contains(RegExp('[.,]'))) {
-        cents += extra < 10 && m.group(3)!.length == 1 ? extra * 10 : extra;
+          !number.contains(RegExp('[.,]'))) {
+        cents += extra < 10 && extraText!.length == 1 ? extra * 10 : extra;
       }
       rest = rest.replaceRange(m.start, m.end, ' ');
     }
@@ -323,7 +340,7 @@ class QuickExpenseParser {
     }).firstOrNull;
 
     rest = rest
-        .replaceAll(RegExp(r'[€,.;:!?]'), ' ')
+        .replaceAll(RegExp(r'[€$£¥₹,.;:!?]'), ' ')
         .replaceAll(_filler, ' ')
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();

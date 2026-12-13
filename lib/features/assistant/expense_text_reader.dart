@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/utils/formatters.dart';
 import 'assistant_providers.dart';
 import 'openai_client.dart';
 import 'receipt_scanner.dart';
@@ -15,7 +16,7 @@ class ExpenseTextReader {
   static String instructions(List<String> categories, DateTime today) =>
       'L\'utente ha detto a voce una spesa da registrare. Rispondi SOLO con '
       'un oggetto JSON, senza altro testo, con queste chiavi:\n'
-      '- "amount": importo in euro come numero (es. 12.5), null se non '
+      '- "amount": importo in ${displayCurrency.code} come numero (es. 12.5), null se non '
       'detto\n'
       '- "date": giorno della spesa nel formato YYYY-MM-DD (oggi è '
       '${today.year}-${today.month.toString().padLeft(2, '0')}-'

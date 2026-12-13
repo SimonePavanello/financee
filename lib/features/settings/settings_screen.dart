@@ -10,6 +10,7 @@ import '../../widgets/app_logo.dart';
 import '../assistant/assistant_settings_card.dart';
 import '../backup/backup_widgets.dart';
 import '../meal_vouchers/meal_voucher_widgets.dart';
+import 'currency_widgets.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -122,6 +123,8 @@ class SettingsScreen extends ConsumerWidget {
                     ],
                   ),
                 ),
+                const SizedBox(height: 20),
+                const CurrencySettingsCard(),
                 const SizedBox(height: 20),
                 AppCard(
                   padding: const EdgeInsets.fromLTRB(12, 20, 12, 8),

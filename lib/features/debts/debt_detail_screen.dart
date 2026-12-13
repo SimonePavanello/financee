@@ -420,7 +420,7 @@ class _DebtChart extends ConsumerWidget {
                     : SideTitleWidget(
                         meta: meta,
                         child: Text(
-                          formatCompactEuro(value),
+                          formatCompactAmount(value),
                           style: labelStyle,
                         ),
                       ),

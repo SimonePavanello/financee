@@ -19,14 +19,15 @@ Future<void> openAssistant(BuildContext context, WidgetRef ref) async {
 }
 
 /// Domande proposte quando la conversazione è vuota.
-const kSuggestedQuestions = [
+/// Getter: le domande citano la valuta scelta.
+List<String> get kSuggestedQuestions => [
   'In cosa ho speso di più questo mese?',
   'Quale mese dell\'ultimo anno ho speso di più, e perché?',
   'Confronta le mie spese di questo mese con la media degli ultimi 6 mesi',
   'Come sto messo coi budget questo mese?',
   'Quali abbonamenti e spese ricorrenti ho?',
-  'Dove posso risparmiare 100 € al mese?',
-  'Posso permettermi una spesa di 500 €?',
+  'Dove posso risparmiare ${formatMoney(10000)} al mese?',
+  'Posso permettermi una spesa di ${formatMoney(50000)}?',
   'Sto andando bene con i miei obiettivi di risparmio?',
 ];
 

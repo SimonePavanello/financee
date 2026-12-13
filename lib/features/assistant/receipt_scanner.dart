@@ -118,7 +118,7 @@ class ReceiptScanner {
   static String instructions(List<String> categories, DateTime today) =>
       'Leggi la foto di uno scontrino o di una ricevuta e rispondi SOLO con '
       'un oggetto JSON, senza altro testo, con queste chiavi:\n'
-      '- "total": totale pagato in euro come numero (es. 23.45), null se '
+      '- "total": totale pagato in ${displayCurrency.code} come numero (es. 23.45), null se '
       'non leggibile\n'
       '- "date": data dello scontrino nel formato YYYY-MM-DD, null se non '
       'leggibile (oggi è ${today.year}-${today.month.toString().padLeft(2, '0')}'
