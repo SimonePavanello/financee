@@ -11,17 +11,11 @@ import '../../widgets/category_widgets.dart';
 import '../../widgets/common.dart';
 import '../../widgets/privacy.dart';
 import 'recurring_editor_sheet.dart';
-import 'recurring_screen.dart';
+import '../shell/nav_tabs.dart';
 
-/// Apre la pagina delle spese ricorrenti (elenco o calendario).
-Future<void> openRecurringExpenses(
-  BuildContext context, {
-  bool calendar = false,
-}) => Navigator.of(context).push(
-  MaterialPageRoute(
-    builder: (_) => RecurringExpensesScreen(initialTab: calendar ? 1 : 0),
-  ),
-);
+/// Apre la scheda delle spese ricorrenti nella barra.
+void openRecurringExpenses(WidgetRef ref) =>
+    ref.read(currentTabProvider.notifier).select(AppTab.recurring);
 
 DateTime _todayDate() {
   final now = DateTime.now();
@@ -371,7 +365,7 @@ class RecurringOverviewCard extends ConsumerWidget {
 
     if (items.isEmpty) {
       return AppCard(
-        onTap: () => openRecurringExpenses(context),
+        onTap: () => openRecurringExpenses(ref),
         child: Row(
           children: [
             const CategoryAvatar.icon(
@@ -423,7 +417,7 @@ class RecurringOverviewCard extends ConsumerWidget {
             subtitle: 'Circa ${formatMoney(monthly)} al mese',
             hiddenSubtitle: 'Circa $kHiddenAmount al mese',
             trailing: TextButton(
-              onPressed: () => openRecurringExpenses(context),
+              onPressed: () => openRecurringExpenses(ref),
               child: const Text('Vedi tutte'),
             ),
           ),

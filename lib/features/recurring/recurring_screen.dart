@@ -41,6 +41,7 @@ class RecurringExpensesScreen extends ConsumerWidget {
           ),
         ),
         floatingActionButton: FloatingActionButton.extended(
+          heroTag: 'add-recurring',
           onPressed: () => showRecurringExpenseEditor(context),
           icon: const Icon(Icons.add_rounded),
           label: const Text('Nuova'),

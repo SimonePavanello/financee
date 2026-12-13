@@ -10,6 +10,8 @@ import '../../widgets/app_logo.dart';
 import '../assistant/assistant_settings_card.dart';
 import '../backup/backup_widgets.dart';
 import '../meal_vouchers/meal_voucher_widgets.dart';
+import '../categories/categories_screen.dart';
+import '../shell/nav_tabs.dart';
 import 'currency_widgets.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -124,6 +126,8 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 20),
+                const _OrganizeCard(),
+                const SizedBox(height: 20),
                 const CurrencySettingsCard(),
                 const SizedBox(height: 20),
                 AppCard(
@@ -219,6 +223,65 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Budget e categorie (non sono più una scheda della barra) e ordine delle
+/// schede.
+class _OrganizeCard extends ConsumerWidget {
+  const _OrganizeCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final alerts = ref.watch(budgetAlertCountProvider);
+    ref.watch(tabOrderProvider);
+    final order = ref.read(tabOrderProvider.notifier);
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(12, 20, 12, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 8),
+            child: SectionHeader(
+              title: 'Organizza',
+              subtitle: 'Categorie, budget e schede della barra',
+            ),
+          ),
+          const SizedBox(height: 8),
+          ListTile(
+            leading: Badge(
+              isLabelVisible: alerts > 0,
+              label: Text('$alerts'),
+              child: const Icon(Icons.category_rounded),
+            ),
+            title: const Text('Budget e categorie'),
+            subtitle: Text(
+              alerts > 0
+                  ? alerts == 1
+                        ? '1 budget oltre la soglia'
+                        : '$alerts budget oltre la soglia'
+                  : 'Categorie di entrate e uscite, limiti di spesa mensili',
+            ),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => openBudgetsAndCategories(context),
+          ),
+          ListTile(
+            leading: const Icon(Icons.swap_horiz_rounded),
+            title: const Text('Ordine delle schede'),
+            subtitle: const Text(
+              'Tieni premuta una scheda della barra e trascinala dove vuoi',
+            ),
+            trailing: order.isDefault
+                ? null
+                : TextButton(
+                    onPressed: order.reset,
+                    child: const Text('Ripristina'),
+                  ),
           ),
         ],
       ),
