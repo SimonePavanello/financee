@@ -371,7 +371,7 @@ class _GoalChart extends ConsumerWidget {
                     ? const SizedBox.shrink()
                     : SideTitleWidget(
                         meta: meta,
-                        child: Text(formatCompactEuro(value), style: labelStyle),
+                        child: Text(formatCompactAmount(value), style: labelStyle),
                       ),
               ),
             ),

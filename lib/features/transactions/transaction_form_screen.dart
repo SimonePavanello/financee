@@ -1001,7 +1001,7 @@ class _AmountCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
-                '€',
+                currencySymbol,
                 style: theme.textTheme.headlineMedium?.copyWith(
                   color: color,
                   fontWeight: FontWeight.w700,

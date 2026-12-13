@@ -210,7 +210,7 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
               ],
               decoration: InputDecoration(
                 hintText: '0,00',
-                prefixText: '€ ',
+                prefixText: '$currencySymbol ',
                 errorText: _initialError,
                 helperText: _isNew
                     ? 'Quanto c\'è oggi sul conto. Usa il segno meno per una carta di credito o un debito.'

@@ -418,7 +418,7 @@ class _BudgetEditorSheetState extends ConsumerState<BudgetEditorSheet> {
               decoration: InputDecoration(
                 labelText: 'Budget mensile',
                 hintText: '0,00',
-                prefixText: '€ ',
+                prefixText: '$currencySymbol ',
                 errorText: _error,
               ),
               onChanged: (_) {

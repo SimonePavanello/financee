@@ -245,7 +245,7 @@ class _CategoryEditorSheetState extends ConsumerState<CategoryEditorSheet> {
                 inputFormatters: [budgetAmountFormatter],
                 decoration: InputDecoration(
                   hintText: 'Nessun limite',
-                  prefixText: '€ ',
+                  prefixText: '$currencySymbol ',
                   errorText: _budgetError,
                   helperText: 'Ti avviso quando ti avvicini al limite.',
                 ),

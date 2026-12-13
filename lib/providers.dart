@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'core/utils/currency.dart';
 import 'core/utils/period.dart';
 import 'core/utils/streams.dart';
 import 'data/app_database.dart';
@@ -54,6 +55,41 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
 
 final themeModeProvider =
     NotifierProvider<ThemeModeNotifier, ThemeMode>(ThemeModeNotifier.new);
+
+// -----------------------------------------------------------------------------
+// Valuta
+// -----------------------------------------------------------------------------
+
+const _currencyKey = 'currency_code';
+
+/// Valuta scelta dall'utente (al primo avvio o nelle impostazioni).
+/// Finché non l'ha scelta vale l'euro e [currencyChosenProvider] è `false`.
+class CurrencyNotifier extends Notifier<AppCurrency> {
+  @override
+  AppCurrency build() =>
+      currencyByCode(
+        ref.watch(sharedPreferencesProvider).getString(_currencyKey),
+      ) ??
+      kDefaultCurrency;
+
+  void set(AppCurrency currency) {
+    ref.read(sharedPreferencesProvider).setString(_currencyKey, currency.code);
+    state = currency;
+    ref.invalidate(currencyChosenProvider);
+  }
+}
+
+final currencyProvider =
+    NotifierProvider<CurrencyNotifier, AppCurrency>(CurrencyNotifier.new);
+
+/// `false` finché l'utente non ha scelto la valuta: l'app mostra il primo
+/// setup al posto della home.
+final currencyChosenProvider = Provider<bool>(
+  (ref) => currencyByCode(
+        ref.watch(sharedPreferencesProvider).getString(_currencyKey),
+      ) !=
+      null,
+);
 
 // -----------------------------------------------------------------------------
 // Privacy: saldi nascosti

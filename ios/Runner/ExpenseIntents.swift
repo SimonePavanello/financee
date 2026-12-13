@@ -50,13 +50,20 @@ enum ExpenseQueue {
     }
   }
 
-  /// "12,50 €"
-  static func euro(_ amount: Double) -> String {
+  /// Valuta scelta nell'app (salvata da shared_preferences con il prefisso
+  /// "flutter."), l'euro se non è ancora stata scelta.
+  static var currencyCode: String {
+    UserDefaults.standard.string(forKey: "flutter.currency_code") ?? "EUR"
+  }
+
+  /// "12,50 €", "12,50 $"… nella valuta scelta.
+  static func money(_ amount: Double) -> String {
     let f = NumberFormatter()
     f.numberStyle = .currency
-    f.currencyCode = "EUR"
+    f.currencyCode = currencyCode
     f.locale = Locale(identifier: "it_IT")
-    return f.string(from: NSNumber(value: amount)) ?? String(format: "%.2f €", amount)
+    return f.string(from: NSNumber(value: amount))
+      ?? String(format: "%.2f \(currencyCode)", amount)
   }
 }
 
@@ -71,7 +78,7 @@ struct AddExpenseIntent: AppIntent {
 
   @Parameter(
     title: "Importo",
-    description: "Quanto hai speso, in euro.",
+    description: "Quanto hai speso, nella valuta scelta in Financee.",
     requestValueDialog: IntentDialog("Quanto hai speso?")
   )
   var amount: Double
@@ -100,7 +107,7 @@ struct AddExpenseIntent: AppIntent {
     ])
     return .result(
       dialog: IntentDialog(
-        "Fatto: \(ExpenseQueue.euro(amount)) per \(description). La trovi in Financee."
+        "Fatto: \(ExpenseQueue.money(amount)) per \(description). La trovi in Financee."
       )
     )
   }

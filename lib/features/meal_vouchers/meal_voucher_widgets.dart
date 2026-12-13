@@ -217,7 +217,7 @@ class _VoucherValueDialogState extends State<_VoucherValueDialog> {
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       inputFormatters: [_amountFormatter],
       decoration: InputDecoration(
-        prefixText: '€ ',
+        prefixText: '$currencySymbol ',
         hintText: '8,00',
         errorText: _error,
         helperText: 'Quanto vale un singolo buono pasto',

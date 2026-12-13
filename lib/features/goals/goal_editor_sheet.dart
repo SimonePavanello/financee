@@ -250,7 +250,7 @@ class _GoalEditorSheetState extends ConsumerState<GoalEditorSheet> {
               ],
               decoration: InputDecoration(
                 hintText: '0,00',
-                prefixText: '€ ',
+                prefixText: '$currencySymbol ',
                 errorText: _targetError,
               ),
               onChanged: (_) => setState(() => _targetError = null),

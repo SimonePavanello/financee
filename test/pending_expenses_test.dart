@@ -50,6 +50,31 @@ void main() {
     test('lo stesso giorno della settimana è quello scorso', () {
       expect(parse('5 euro martedì').date, DateTime(2026, 12, 1));
     });
+
+    test('altre valute dette a voce o col simbolo', () {
+      final dollari = parse('12 dollari di pizza');
+      expect(dollari.amountCents, 1200);
+      expect(dollari.description, 'Pizza');
+
+      expect(parse('benzina 45,30 sterline').amountCents, 4530);
+      expect(parse('20 franchi al ristorante').description, 'Ristorante');
+      expect(parse(r'$12.50 taxi').amountCents, 1250);
+      expect(parse('£ 8 caffè').amountCents, 800);
+      expect(parse('150 corone svedesi di spesa').description, 'Spesa');
+      expect(parse('30 CHF treno').description, 'Treno');
+      expect(parse('5 dollari e 20 di pane').amountCents, 520);
+    });
+
+    test('preferisce il numero con la valuta', () {
+      final p = parse('2 pizze per 18 dollari');
+      expect(p.amountCents, 1800);
+    });
+
+    test('la valuta non si cerca dentro le parole', () {
+      final p = parse('12 eurospin');
+      expect(p.amountCents, 1200);
+      expect(p.description, 'Eurospin');
+    });
   });
 
   group('PendingExpense', () {

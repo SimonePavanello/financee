@@ -270,7 +270,7 @@ class _DebtEditorSheetState extends ConsumerState<DebtEditorSheet> {
                 inputFormatters: [_moneyFormatter],
                 decoration: InputDecoration(
                   hintText: '0,00',
-                  prefixText: '€ ',
+                  prefixText: '$currencySymbol ',
                   errorText: _installmentError,
                 ),
                 onChanged: (_) => setState(() => _installmentError = null),
@@ -351,7 +351,7 @@ class _DebtEditorSheetState extends ConsumerState<DebtEditorSheet> {
                 inputFormatters: [_moneyFormatter],
                 decoration: InputDecoration(
                   hintText: '0,00',
-                  prefixText: '€ ',
+                  prefixText: '$currencySymbol ',
                   errorText: _amountError,
                   helperText:
                       'Quanto devi restituire in tutto. Ogni spesa che '
