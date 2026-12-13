@@ -530,4 +530,61 @@ void main() {
     await settle();
     expect(scheduler.scheduled, isEmpty);
   });
+
+  group('riepilogo per Siri', () {
+    final today = DateTime(2026, 12, 13, 10, 30);
+
+    test('scadenze di tre mesi dal primo del mese, con lo stato di oggi', () {
+      final affitto = _item(
+        _expense(
+          start: DateTime(2026, 11, 5),
+          lastHandledDate: DateTime(2026, 12, 5),
+        ),
+        recorded: {DateTime(2026, 12, 5): 78050},
+      );
+      final palestra = _item(
+        _expense(
+          id: 2,
+          name: 'Palestra',
+          amountCents: 4500,
+          start: DateTime(2026, 12, 10),
+        ),
+      );
+      final json = siriSummaryJson([affitto, palestra], today);
+      expect(json['version'], 1);
+      expect(json['generated_at'], startsWith('2026-12-13T10:30'));
+      final items = (json['items']! as List).cast<Map<String, Object?>>();
+      expect(
+        [for (final i in items) '${i['date']} ${i['name']} ${i['status']}'],
+        [
+          '2026-12-05 Affitto recorded',
+          '2026-12-10 Palestra pending',
+          '2027-01-05 Affitto upcoming',
+          '2027-01-10 Palestra upcoming',
+          '2027-02-05 Affitto upcoming',
+          '2027-02-10 Palestra upcoming',
+        ],
+      );
+      // Registrata: l'importo pagato davvero; le altre quello previsto.
+      expect(items[0]['amount_cents'], 78050);
+      expect(items[2]['amount_cents'], 80000);
+    });
+
+    test('senza spese ricorrenti la lista è vuota', () {
+      expect(siriSummaryJson(const [], today)['items'], isEmpty);
+    });
+
+    test('rispetta la data di fine', () {
+      final corso = _item(
+        _expense(
+          name: 'Corso',
+          start: DateTime(2026, 10, 20),
+          end: DateTime(2027, 1, 31),
+        ),
+      );
+      final items = (siriSummaryJson([corso], today)['items']! as List)
+          .cast<Map<String, Object?>>();
+      expect([for (final i in items) i['date']], ['2026-12-20', '2027-01-20']);
+    });
+  });
 }

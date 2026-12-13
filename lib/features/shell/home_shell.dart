@@ -15,6 +15,7 @@ import '../budgets/budget_alerts.dart';
 import '../categories/categories_screen.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../recurring/recurring_service.dart';
+import '../recurring/siri_summary.dart';
 import '../reports/reports_screen.dart';
 import '../transactions/transaction_form_screen.dart';
 import '../voice/expense_links.dart';
@@ -71,6 +72,8 @@ class _HomeShellState extends ConsumerState<HomeShell>
     });
     // Promemoria delle spese ricorrenti: si riprogrammano a ogni modifica.
     ref.listenManual(recurringRemindersSyncProvider, (_, _) {});
+    // Riepilogo delle scadenze per il comando Siri "spese previste".
+    ref.listenManual(siriSummarySyncProvider, (_, _) {});
     _links = ref.read(appLinksProvider).listen(
           _openLink,
           onError: (Object _) {},

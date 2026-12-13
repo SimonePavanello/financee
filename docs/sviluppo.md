@@ -24,17 +24,21 @@ dalle release di [sqlite3.dart](https://github.com/simolus3/sqlite3.dart/release
 
 Gli importi sono salvati in **centesimi interi** (niente errori di arrotondamento).
 
-Schema del database (versione 6): `accounts` (con il tipo: normale o buoni
+Schema del database (versione 8): `accounts` (con il tipo: normale o buoni
 pasto), `categories`, `debts` (debiti a importo totale o a rate: rata,
 numero di rate e rate già pagate; `amount_cents` è sempre il totale),
 `transactions` (entrate/uscite, ciascuna con conto e categoria; una spesa può
 avere una parte `voucher_cents` pagata dal conto dei buoni
-`voucher_account_id` ed essere il pagamento di un debito `debt_id`),
+`voucher_account_id`, essere il pagamento di un debito `debt_id` ed essere
+generata da una spesa ricorrente `recurring_expense_id`),
 `transfers` (da conto → a conto), `savings_goals` (obiettivo di un conto:
-saldo da raggiungere e scadenza facoltativa). L'aggiornamento dalle versioni
+saldo da raggiungere e scadenza facoltativa), `budgets` (limite mensile di
+una categoria di spesa), `recurring_expenses` (importo, categoria, conto,
+frequenza, inizio e fine, registrazione automatica o da confermare,
+promemoria e ultima scadenza gestita). L'aggiornamento dalle versioni
 precedenti è automatico (coperto da test di migrazione): dalla 1 i movimenti
-già registrati finiscono in "Conto principale"; dalla 2, 3, 4 e 5 conti e
-movimenti restano com'erano, senza buoni, debiti o obiettivi.
+già registrati finiscono in "Conto principale"; dalle successive conti e
+movimenti restano com'erano, senza le tabelle nuove.
 
 Il database si chiama `financee` (file `financee.sqlite` su Android/iOS,
 database `financee` nel browser). Fino all'8/11/2026 l'app si chiamava
