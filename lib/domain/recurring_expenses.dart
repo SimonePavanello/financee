@@ -448,3 +448,46 @@ Future<int> recordDueRecurringExpenses(AppDatabase db, DateTime today) =>
       }
       return count;
     });
+
+// -----------------------------------------------------------------------------
+// Riepilogo per Siri
+// -----------------------------------------------------------------------------
+
+/// Mesi coperti dal riepilogo per Siri, a partire da quello in corso: se
+/// l'app non viene aperta per un po', Siri ha comunque i dati del mese dopo.
+const kSiriSummaryMonths = 3;
+
+/// Riepilogo delle scadenze letto dal comando Siri "spese previste"
+/// (`ios/Runner/ExpenseIntents.swift`), che non può leggere il database.
+/// Contiene tutte le scadenze dal primo giorno del mese di [today] per
+/// [kSiriSummaryMonths] mesi. Lo stato è quello di [today]: Siri considera
+/// "da pagare" le scadenze `pending` e `upcoming`, anche quando nel
+/// frattempo la data è passata.
+Map<String, Object?> siriSummaryJson(
+  List<RecurringExpenseItem> items,
+  DateTime today,
+) {
+  String date(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-'
+      '${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
+  final occurrences = occurrencesBetween(
+    items,
+    DateTime(today.year, today.month),
+    DateTime(today.year, today.month + kSiriSummaryMonths, 0),
+    today: today,
+  );
+  return {
+    'version': 1,
+    'generated_at': today.toIso8601String(),
+    'items': [
+      for (final o in occurrences)
+        {
+          'date': date(o.date),
+          'name': o.item.expense.name,
+          'amount_cents': o.amountCents,
+          'status': o.status.name,
+        },
+    ],
+  };
+}

@@ -1,7 +1,8 @@
 import AppIntents
 import Foundation
 
-// Spese registrate con Siri o con l'app Comandi, senza aprire Financee.
+// Spese registrate con Siri o con l'app Comandi, senza aprire Financee, e
+// spese previste del mese lette da Siri.
 // Gli intent scrivono nella coda `voice_queue.json` (cartella Application
 // Support dell'app, la stessa di `getApplicationSupportDirectory()` in Dart);
 // all'apertura Financee importa la coda nel database. Il formato è descritto
@@ -142,6 +143,134 @@ struct QuickExpenseIntent: AppIntent {
   }
 }
 
+/// Riepilogo delle scadenze delle spese ricorrenti, scritto da Financee
+/// (`lib/features/recurring/siri_summary.dart`) a ogni modifica e a ogni
+/// apertura: copre il mese in corso e i due successivi.
+enum RecurringSummary {
+  static let fileName = "recurring_summary.json"
+  /// Mesi coperti dal file (kSiriSummaryMonths in Dart).
+  static let months = 3
+
+  struct Occurrence {
+    let date: Date
+    let name: String
+    let amountCents: Int
+    /// recorded, notRecorded, pending, upcoming.
+    let status: String
+
+    /// Ancora da pagare: da confermare o futura.
+    var isDue: Bool { status == "pending" || status == "upcoming" }
+  }
+
+  struct Summary {
+    let generatedAt: Date
+    let items: [Occurrence]
+  }
+
+  static func load() -> Summary? {
+    guard
+      let dir = try? FileManager.default.url(
+        for: .applicationSupportDirectory, in: .userDomainMask,
+        appropriateFor: nil, create: false),
+      let data = try? Data(contentsOf: dir.appendingPathComponent(fileName)),
+      let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+      let raw = json["items"] as? [[String: Any]]
+    else { return nil }
+    let day = DateFormatter()
+    day.calendar = Calendar(identifier: .gregorian)
+    day.locale = Locale(identifier: "en_US_POSIX")
+    day.dateFormat = "yyyy-MM-dd"
+    // generated_at è l'ora locale senza fuso ("2026-12-13T10:20:30.123"):
+    // basta il giorno.
+    let generated = (json["generated_at"] as? String)
+      .flatMap { day.date(from: String($0.prefix(10))) }
+    let items = raw.compactMap { item -> Occurrence? in
+      guard let date = (item["date"] as? String).flatMap(day.date(from:)),
+        let name = item["name"] as? String,
+        let cents = item["amount_cents"] as? Int,
+        let status = item["status"] as? String
+      else { return nil }
+      return Occurrence(date: date, name: name, amountCents: cents, status: status)
+    }
+    return Summary(generatedAt: generated ?? .distantPast, items: items)
+  }
+
+  /// La risposta di Siri per il mese di [today].
+  static func answer(_ summary: Summary?, today: Date = Date()) -> String {
+    let calendar = Calendar.current
+    let openApp = "Apri Financee una volta, così aggiorno le spese previste, e chiedimelo di nuovo."
+    guard let summary else {
+      return "Non ho ancora le tue spese ricorrenti. \(openApp)"
+    }
+    // Il file copre solo [months] mesi da quando è stato scritto.
+    let start = calendar.dateInterval(of: .month, for: today)!.start
+    let generatedMonth = calendar.dateInterval(of: .month, for: summary.generatedAt)?.start
+    let monthsOld = generatedMonth.map {
+      calendar.dateComponents([.month], from: $0, to: start).month ?? 0
+    } ?? Int.max
+    if monthsOld >= months || monthsOld < 0 {
+      return "Le spese previste che ho sono troppo vecchie. \(openApp)"
+    }
+    let month = summary.items.filter {
+      calendar.isDate($0.date, equalTo: today, toGranularity: .month)
+    }
+    let due = month.filter(\.isDue).sorted { $0.date < $1.date }
+    if due.isEmpty {
+      return month.isEmpty
+        ? "Questo mese non hai spese ricorrenti previste."
+        : "Questo mese non ti restano spese previste: sono già tutte registrate."
+    }
+    let total = due.reduce(0) { $0 + $1.amountCents }
+    let format = DateFormatter()
+    format.locale = Locale(identifier: "it_IT")
+    format.dateFormat = "d MMMM"
+    let todayStart = calendar.startOfDay(for: today)
+    let shown = 5
+    let parts = due.prefix(shown).map { o -> String in
+      let amount = ExpenseQueue.money(Double(o.amountCents) / 100)
+      let days = calendar.dateComponents(
+        [.day], from: todayStart, to: calendar.startOfDay(for: o.date)
+      ).day ?? 0
+      let when = switch days {
+      case ..<0: "scaduta il \(format.string(from: o.date)), da registrare"
+      case 0: "oggi"
+      case 1: "domani"
+      default: "il \(format.string(from: o.date))"
+      }
+      return "\(o.name), \(amount), \(when)"
+    }
+    var list = parts.joined(separator: "; ")
+    if due.count > shown {
+      let others = due.count - shown
+      list += others == 1 ? "; e un'altra." : "; e altre \(others)."
+    } else {
+      list += "."
+    }
+    let totalText = ExpenseQueue.money(Double(total) / 100)
+    let head = due.count == 1
+      ? "Questo mese ti resta una spesa prevista"
+      : "Questo mese ti restano \(due.count) spese previste, in tutto \(totalText)"
+    return "\(head): \(list)"
+  }
+}
+
+/// "Quali sono le spese previste su Financee?": Siri legge le scadenze del
+/// mese ancora da pagare, senza aprire l'app.
+@available(iOS 16.0, *)
+struct UpcomingExpensesIntent: AppIntent {
+  static var title: LocalizedStringResource = "Spese previste del mese"
+  static var description = IntentDescription(
+    "Ti dice le spese ricorrenti di questo mese ancora da pagare."
+  )
+  static var openAppWhenRun = false
+  // Gli importi non si leggono a telefono bloccato.
+  static var authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+
+  func perform() async throws -> some IntentResult & ProvidesDialog {
+    .result(dialog: IntentDialog(stringLiteral: RecurringSummary.answer(RecurringSummary.load())))
+  }
+}
+
 /// Frasi di Siri e azioni nell'app Comandi. Apple richiede il nome
 /// dell'app in ogni frase.
 @available(iOS 16.0, *)
@@ -166,6 +295,18 @@ struct FinanceeShortcuts: AppShortcutsProvider {
       ],
       shortTitle: "Detta una spesa",
       systemImageName: "mic.circle"
+    )
+    AppShortcut(
+      intent: UpcomingExpensesIntent(),
+      phrases: [
+        "Quali sono le spese previste su \(.applicationName)",
+        "Spese previste su \(.applicationName)",
+        "Cosa devo pagare questo mese su \(.applicationName)",
+        "Quali spese ho questo mese su \(.applicationName)",
+        "Spese previste del mese su \(.applicationName)",
+      ],
+      shortTitle: "Spese previste",
+      systemImageName: "calendar"
     )
   }
 }
