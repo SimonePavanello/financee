@@ -14,6 +14,7 @@ import '../backup/auto_backup.dart';
 import '../budgets/budget_alerts.dart';
 import '../categories/categories_screen.dart';
 import '../dashboard/dashboard_screen.dart';
+import '../recurring/recurring_screen.dart';
 import '../recurring/recurring_service.dart';
 import '../recurring/siri_summary.dart';
 import '../reports/reports_screen.dart';
@@ -23,6 +24,8 @@ import '../voice/imported_expenses_sheet.dart';
 import '../voice/pending_expense_import.dart';
 import '../transactions/transactions_screen.dart';
 import 'add_fab.dart';
+import 'draggable_tab.dart';
+import 'nav_tabs.dart';
 
 class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
@@ -31,30 +34,8 @@ class HomeShell extends ConsumerStatefulWidget {
   ConsumerState<HomeShell> createState() => _HomeShellState();
 }
 
-class _Destination {
-  const _Destination(this.label, this.icon, this.selectedIcon);
-
-  final String label;
-  final IconData icon;
-  final IconData selectedIcon;
-}
-
-const _destinations = [
-  _Destination('Home', Icons.space_dashboard_outlined, Icons.space_dashboard_rounded),
-  _Destination('Movimenti', Icons.receipt_long_outlined, Icons.receipt_long_rounded),
-  _Destination('Conti', Icons.account_balance_wallet_outlined,
-      Icons.account_balance_wallet_rounded),
-  _Destination('Report', Icons.insights_outlined, Icons.insights_rounded),
-  _Destination('Categorie', Icons.category_outlined, Icons.category_rounded),
-];
-
-const _movementsTab = 1;
-const _accountsTab = 2;
-const _categoriesTab = 4;
-
 class _HomeShellState extends ConsumerState<HomeShell>
     with WidgetsBindingObserver {
-  int _index = 0;
   Timer? _bannerTimer;
   StreamSubscription<Uri>? _links;
 
@@ -152,25 +133,32 @@ class _HomeShellState extends ConsumerState<HomeShell>
     }
   }
 
-  late final List<Widget> _pages = [
-    DashboardScreen(
-      onSeeAll: () => _select(_movementsTab),
-      onManageAccounts: () => _select(_accountsTab),
+  /// Pagine nell'ordine di [AppTab]: l'ordine nella barra cambia, le
+  /// pagine (e il loro stato) restano le stesse.
+  late final Map<AppTab, Widget> _pages = {
+    AppTab.home: DashboardScreen(
+      onSeeAll: () => _select(AppTab.movements),
+      onManageAccounts: () => _select(AppTab.accounts),
       onShowAccount: _showAccount,
-      onShowBudgets: () => _select(_categoriesTab),
+      onShowBudgets: () => openBudgetsAndCategories(context),
     ),
-    const TransactionsScreen(),
-    AccountsScreen(onShowMovements: _showAccount),
-    const ReportsScreen(),
-    const CategoriesScreen(),
-  ];
+    AppTab.movements: const TransactionsScreen(),
+    AppTab.accounts: AccountsScreen(onShowMovements: _showAccount),
+    AppTab.reports: const ReportsScreen(),
+    AppTab.recurring: const RecurringExpensesScreen(initialTab: 1),
+  };
 
-  void _select(int i) => setState(() => _index = i);
+  AppTab get _current => ref.read(currentTabProvider);
+
+  void _select(AppTab tab) => ref.read(currentTabProvider.notifier).select(tab);
+
+  void _move(AppTab dragged, AppTab target) =>
+      ref.read(tabOrderProvider.notifier).move(dragged, target);
 
   /// Apre i movimenti filtrati sul conto indicato.
   void _showAccount(int accountId) {
     ref.read(accountFilterProvider.notifier).set(accountId);
-    _select(_movementsTab);
+    _select(AppTab.movements);
   }
 
   /// Banner in cima quando un budget arriva alla soglia o la supera (anche
@@ -201,8 +189,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
             TextButton(
               onPressed: () {
                 messenger.hideCurrentMaterialBanner();
-                Navigator.of(context).popUntil((r) => r.isFirst);
-                _select(_categoriesTab);
+                openBudgetsAndCategories(context);
               },
               child: const Text('Vedi budget'),
             ),
@@ -215,18 +202,14 @@ class _HomeShellState extends ConsumerState<HomeShell>
     );
   }
 
-  /// Icona della scheda con il numero di budget oltre la soglia.
-  Widget _icon(int index, IconData icon, int alerts) =>
-      index == _categoriesTab && alerts > 0
-      ? Badge(label: Text('$alerts'), child: Icon(icon))
-      : Icon(icon);
-
   Future<void> _addTransaction() async {
     final messenger = ScaffoldMessenger.of(context);
     // Dalla lista filtrata su un conto, il nuovo movimento parte da quel conto.
     final saved = await openTransactionForm(
       context,
-      accountId: _index == _movementsTab ? ref.read(accountFilterProvider) : null,
+      accountId: _current == AppTab.movements
+          ? ref.read(accountFilterProvider)
+          : null,
     );
     if (saved == true) {
       messenger
@@ -238,11 +221,17 @@ class _HomeShellState extends ConsumerState<HomeShell>
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    final alerts = (ref.watch(currentBudgetStatusesProvider).asData?.value ??
-            const <BudgetStatus>[])
-        .where((s) => s.level != BudgetLevel.ok)
-        .length;
-    final body = IndexedStack(index: _index, children: _pages);
+    final order = ref.watch(tabOrderProvider);
+    final current = ref.watch(currentTabProvider);
+    final index = order.indexOf(current);
+    // IndexedStack nell'ordine fisso di AppTab: riordinare la barra non
+    // ricrea le pagine.
+    final body = IndexedStack(
+      index: AppTab.values.indexOf(current),
+      children: [for (final t in AppTab.values) _pages[t]!],
+    );
+    Widget draggable(AppTab tab, Widget child) =>
+        DraggableTab(tab: tab, onMove: _move, child: child);
 
     if (width >= 840) {
       final extended = width >= 1200;
@@ -252,8 +241,8 @@ class _HomeShellState extends ConsumerState<HomeShell>
             NavigationRail(
               extended: extended,
               minExtendedWidth: 220,
-              selectedIndex: _index,
-              onDestinationSelected: _select,
+              selectedIndex: index,
+              onDestinationSelected: (i) => _select(order[i]),
               groupAlignment: -0.85,
               leading: Padding(
                 padding: const EdgeInsets.only(top: 12, bottom: 20),
@@ -280,11 +269,11 @@ class _HomeShellState extends ConsumerState<HomeShell>
                 ),
               ),
               destinations: [
-                for (final (i, d) in _destinations.indexed)
+                for (final t in order)
                   NavigationRailDestination(
-                    icon: _icon(i, d.icon, alerts),
-                    selectedIcon: _icon(i, d.selectedIcon, alerts),
-                    label: Text(d.label),
+                    icon: draggable(t, Icon(t.icon)),
+                    selectedIcon: draggable(t, Icon(t.selectedIcon)),
+                    label: draggable(t, Text(t.label)),
                   ),
               ],
             ),
@@ -297,21 +286,29 @@ class _HomeShellState extends ConsumerState<HomeShell>
 
     return Scaffold(
       body: body,
-      floatingActionButton: _index == _accountsTab || _index == _categoriesTab
+      // Conti e ricorrenti hanno già il loro pulsante per aggiungere.
+      floatingActionButton:
+          current == AppTab.accounts || current == AppTab.recurring
           ? null
           : AddFab(
               onAdd: _addTransaction,
               onAssistant: () => openVoiceAssistant(context, ref),
             ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: _select,
+        selectedIndex: index,
+        onDestinationSelected: (i) => _select(order[i]),
         destinations: [
-          for (final (i, d) in _destinations.indexed)
-            NavigationDestination(
-              icon: _icon(i, d.icon, alerts),
-              selectedIcon: _icon(i, d.selectedIcon, alerts),
-              label: d.label,
+          for (final t in order)
+            draggable(
+              t,
+              NavigationDestination(
+                icon: Icon(t.icon),
+                selectedIcon: Icon(t.selectedIcon),
+                label: t.label,
+                // Niente tooltip: la sua pressione lunga impedirebbe di
+                // trascinare la scheda (l'etichetta è già visibile).
+                tooltip: '',
+              ),
             ),
         ],
       ),

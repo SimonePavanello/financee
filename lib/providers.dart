@@ -408,6 +408,15 @@ final budgetStatusesProvider = StreamProvider.autoDispose
   );
 });
 
+/// Quanti budget del mese in corso sono oltre la soglia (o superati).
+final budgetAlertCountProvider = Provider.autoDispose<int>(
+  (ref) =>
+      (ref.watch(currentBudgetStatusesProvider).asData?.value ??
+              const <BudgetStatus>[])
+          .where((s) => s.level != BudgetLevel.ok)
+          .length,
+);
+
 /// Budget del mese in corso.
 final currentBudgetStatusesProvider =
     Provider.autoDispose<AsyncValue<List<BudgetStatus>>>((ref) {

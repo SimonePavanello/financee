@@ -240,12 +240,19 @@ class _Header extends ConsumerWidget {
         ),
       ],
     );
+    // Budget e categorie stanno nelle impostazioni: il numero di budget
+    // oltre la soglia si vede sul pulsante.
+    final budgetAlerts = ref.watch(budgetAlertCountProvider);
     final settings = IconButton.filledTonal(
       tooltip: 'Impostazioni',
       onPressed: () => Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => const SettingsScreen()),
       ),
-      icon: const Icon(Icons.tune_rounded),
+      icon: Badge(
+        isLabelVisible: budgetAlerts > 0,
+        label: Text('$budgetAlerts'),
+        child: const Icon(Icons.tune_rounded),
+      ),
     );
     // L'assistente è facoltativo: il pulsante compare solo se OpenAI è
     // collegato (si collega dalle impostazioni). Sul telefono si apre tenendo

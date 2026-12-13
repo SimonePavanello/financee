@@ -8,6 +8,12 @@ import '../../widgets/common.dart';
 import '../budgets/budget_widgets.dart';
 import 'category_editor_sheet.dart';
 
+/// Apre "Budget e categorie" (dalle impostazioni e dagli avvisi dei budget).
+Future<void> openBudgetsAndCategories(BuildContext context) =>
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const CategoriesScreen()),
+    );
+
 class CategoriesScreen extends ConsumerStatefulWidget {
   const CategoriesScreen({super.key});
 
