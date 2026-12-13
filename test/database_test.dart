@@ -184,12 +184,14 @@ void main() {
   test('migrazione v6 -> v7: tabella dei budget', () async {
     final dir = await Directory.systemTemp.createTemp('financee_migr_');
     final file = File('${dir.path}/v6.sqlite');
-    // Un database attuale riportato a v6 togliendo i budget.
-    final current = AppDatabase(NativeDatabase(file));
-    await current.getCategories();
-    await current.close();
+    // Lo schema v7 senza i budget.
     final raw = sqlite3.open(file.path);
+    raw.execute(_schemaV7);
     raw.execute('DROP TABLE budgets');
+    raw.execute(
+      "INSERT INTO categories (id, name, type, icon_key, color) "
+      "VALUES (1, 'Casa', 0, 'home', 4280401502)",
+    );
     raw.execute('PRAGMA user_version = 6');
     raw.close();
 
@@ -867,6 +869,57 @@ void main() {
     await migrated.close();
     await dir.delete(recursive: true);
   });
+  test('migrazione v7 -> v8: spese ricorrenti, movimenti non collegati', () async {
+    final dir = await Directory.systemTemp.createTemp('financee_migr_');
+    final file = File('${dir.path}/v7.sqlite');
+    final raw = sqlite3.open(file.path);
+    raw.execute(_schemaV7);
+    raw.execute(
+      "INSERT INTO categories (id, name, type, icon_key, color) "
+      "VALUES (1, 'Casa', 0, 'home', 4280401502)",
+    );
+    raw.execute(
+      "INSERT INTO accounts (id, name, icon_key, color, initial_balance_cents, kind) "
+      "VALUES (1, 'Conto principale', 'bank', 4284703473, 10000, 0)",
+    );
+    raw.execute(
+      "INSERT INTO transactions (type, amount_cents, category_id, account_id, date, note) "
+      "VALUES (0, 80000, 1, 1, 1793833200, 'Affitto')",
+    );
+    raw.execute(
+      "INSERT INTO budgets (category_id, amount_cents) VALUES (1, 100000)",
+    );
+    raw.execute('PRAGMA user_version = 7');
+    raw.close();
+
+    final migrated = AppDatabase(NativeDatabase(file));
+    final before = await migrated
+        .watchTransactionsBetween(DateTime(2000), DateTime(2100))
+        .first;
+    expect(before.single.tx.amountCents, 80000);
+    expect(before.single.tx.recurringExpenseId, isNull);
+    expect((await migrated.getBudgets()).single.amountCents, 100000);
+    expect(await migrated.getRecurringExpenses(), isEmpty);
+
+    final id = await migrated.createRecurringExpense(
+      name: 'Affitto',
+      amountCents: 80000,
+      categoryId: 1,
+      accountId: 1,
+      frequency: RecurrenceFrequency.monthly,
+      startDate: DateTime(2026, 11, 5),
+    );
+    final expense = (await migrated.getRecurringExpense(id))!;
+    expect(expense.autoRecord, isFalse);
+    expect(expense.reminderDaysBefore, isNull);
+    await migrated.recordRecurringOccurrence(expense, DateTime(2026, 12, 5));
+    expect(
+      (await migrated.watchRecurringTransactionAmounts().first)[id],
+      {DateTime(2026, 12, 5): 80000},
+    );
+    await migrated.close();
+    await dir.delete(recursive: true);
+  });
 }
 
 const _schemaV1 = '''
@@ -910,4 +963,18 @@ CREATE INDEX transfers_date_idx ON transfers (date);
 const _schemaV5 = '''
 $_schemaV4
 CREATE TABLE "savings_goals" ("id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "account_id" INTEGER NOT NULL UNIQUE REFERENCES accounts (id), "name" TEXT NOT NULL, "target_cents" INTEGER NOT NULL, "deadline" INTEGER NULL, "created_at" INTEGER NOT NULL DEFAULT (CAST(strftime('%s', CURRENT_TIMESTAMP) AS INTEGER)));
+''';
+
+/// Schema v7: come il v5 più i debiti a rate (v6) e i budget.
+const _schemaV7 = '''
+CREATE TABLE "accounts" ("id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "name" TEXT NOT NULL, "icon_key" TEXT NOT NULL, "color" INTEGER NOT NULL, "initial_balance_cents" INTEGER NOT NULL DEFAULT 0, "sort_order" INTEGER NOT NULL DEFAULT 0, "created_at" INTEGER NOT NULL DEFAULT (CAST(strftime('%s', CURRENT_TIMESTAMP) AS INTEGER)), "kind" INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE "categories" ("id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "name" TEXT NOT NULL, "type" INTEGER NOT NULL, "icon_key" TEXT NOT NULL, "color" INTEGER NOT NULL, "sort_order" INTEGER NOT NULL DEFAULT 0, "created_at" INTEGER NOT NULL DEFAULT (CAST(strftime('%s', CURRENT_TIMESTAMP) AS INTEGER)));
+CREATE TABLE "debts" ("id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "name" TEXT NOT NULL, "amount_cents" INTEGER NOT NULL, "icon_key" TEXT NOT NULL, "color" INTEGER NOT NULL, "sort_order" INTEGER NOT NULL DEFAULT 0, "created_at" INTEGER NOT NULL DEFAULT (CAST(strftime('%s', CURRENT_TIMESTAMP) AS INTEGER)), "kind" INTEGER NOT NULL DEFAULT 0, "installment_cents" INTEGER NULL, "installment_count" INTEGER NULL, "paid_installments" INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE "transactions" ("id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "type" INTEGER NOT NULL, "amount_cents" INTEGER NOT NULL, "category_id" INTEGER NOT NULL REFERENCES categories (id), "account_id" INTEGER NOT NULL REFERENCES accounts (id), "voucher_account_id" INTEGER NULL REFERENCES accounts (id), "voucher_cents" INTEGER NOT NULL DEFAULT 0, "debt_id" INTEGER NULL REFERENCES debts (id), "date" INTEGER NOT NULL, "note" TEXT NOT NULL DEFAULT '', "created_at" INTEGER NOT NULL DEFAULT (CAST(strftime('%s', CURRENT_TIMESTAMP) AS INTEGER)));
+CREATE TABLE "transfers" ("id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "from_account_id" INTEGER NOT NULL REFERENCES accounts (id), "to_account_id" INTEGER NOT NULL REFERENCES accounts (id), "amount_cents" INTEGER NOT NULL, "date" INTEGER NOT NULL, "note" TEXT NOT NULL DEFAULT '', "created_at" INTEGER NOT NULL DEFAULT (CAST(strftime('%s', CURRENT_TIMESTAMP) AS INTEGER)));
+CREATE TABLE "savings_goals" ("id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "account_id" INTEGER NOT NULL UNIQUE REFERENCES accounts (id), "name" TEXT NOT NULL, "target_cents" INTEGER NOT NULL, "deadline" INTEGER NULL, "created_at" INTEGER NOT NULL DEFAULT (CAST(strftime('%s', CURRENT_TIMESTAMP) AS INTEGER)));
+CREATE TABLE "budgets" ("id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "category_id" INTEGER NOT NULL UNIQUE REFERENCES categories (id), "amount_cents" INTEGER NOT NULL, "created_at" INTEGER NOT NULL DEFAULT (CAST(strftime('%s', CURRENT_TIMESTAMP) AS INTEGER)));
+CREATE INDEX transactions_date_idx ON transactions (date);
+CREATE INDEX transactions_account_idx ON transactions (account_id);
+CREATE INDEX transfers_date_idx ON transfers (date);
 ''';

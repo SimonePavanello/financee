@@ -299,6 +299,14 @@ class _PreviewCard extends ConsumerWidget {
                 _Pill(plural(backup.debts, 'debito', 'debiti')),
               if (backup.savingsGoals > 0)
                 _Pill(plural(backup.savingsGoals, 'obiettivo', 'obiettivi')),
+              if (backup.recurringExpenses > 0)
+                _Pill(
+                  plural(
+                    backup.recurringExpenses,
+                    'spesa ricorrente',
+                    'spese ricorrenti',
+                  ),
+                ),
             ],
           ),
           const SizedBox(height: 12),

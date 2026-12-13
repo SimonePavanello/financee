@@ -13,6 +13,7 @@ import 'domain/analytics.dart';
 import 'domain/budgets.dart';
 import 'domain/debts.dart';
 import 'domain/meal_vouchers.dart';
+import 'domain/recurring_expenses.dart';
 import 'domain/savings_goals.dart';
 
 // -----------------------------------------------------------------------------
@@ -307,6 +308,31 @@ final debtMovementsProvider = StreamProvider.autoDispose
     .family<List<TransactionWithCategory>, int>(
   (ref, debtId) => ref.watch(databaseProvider).watchDebtTransactions(debtId),
 );
+
+// -----------------------------------------------------------------------------
+// Spese ricorrenti
+// -----------------------------------------------------------------------------
+
+/// Spese ricorrenti con categoria, conto e spese già generate, dalla
+/// prossima scadenza.
+final recurringExpensesProvider =
+    StreamProvider<List<RecurringExpenseItem>>((ref) {
+  final db = ref.watch(databaseProvider);
+  return combineLatestAll([
+    db.watchRecurringExpenses(),
+    db.watchCategories(),
+    db.watchAccounts(),
+    db.watchRecurringTransactionAmounts(),
+  ]).map(
+    (v) => RecurringExpenseItem.combine(
+      expenses: v[0] as List<RecurringExpenseEntity>,
+      categories: v[1] as List<CategoryEntity>,
+      accounts: v[2] as List<AccountEntity>,
+      recordedAmounts: v[3] as Map<int, Map<DateTime, int>>,
+      today: DateTime.now(),
+    ),
+  );
+});
 
 /// Conto su cui è filtrata la lista movimenti (`null` = tutti).
 class AccountFilterNotifier extends Notifier<int?> {

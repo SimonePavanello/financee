@@ -85,6 +85,7 @@ class BackupFile {
   int get debts => count('debts');
   int get savingsGoals => count('savings_goals');
   int get budgets => count('budgets');
+  int get recurringExpenses => count('recurring_expenses');
 
   /// Giorni del primo e dell'ultimo movimento o trasferimento.
   (DateTime, DateTime)? get dateRange {
@@ -241,6 +242,7 @@ extension BackupDatabase on AppDatabase {
     accounts,
     categories,
     debts,
+    recurringExpenses,
     transactions,
     transfers,
     savingsGoals,

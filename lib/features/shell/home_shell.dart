@@ -14,6 +14,7 @@ import '../backup/auto_backup.dart';
 import '../budgets/budget_alerts.dart';
 import '../categories/categories_screen.dart';
 import '../dashboard/dashboard_screen.dart';
+import '../recurring/recurring_service.dart';
 import '../reports/reports_screen.dart';
 import '../transactions/transaction_form_screen.dart';
 import '../voice/expense_links.dart';
@@ -68,6 +69,8 @@ class _HomeShellState extends ConsumerState<HomeShell>
     ref.listenManual(pendingExpenseImportProvider, (_, result) {
       if (result != null && !result.isEmpty) _showImported(result);
     });
+    // Promemoria delle spese ricorrenti: si riprogrammano a ogni modifica.
+    ref.listenManual(recurringRemindersSyncProvider, (_, _) {});
     _links = ref.read(appLinksProvider).listen(
           _openLink,
           onError: (Object _) {},
@@ -75,7 +78,14 @@ class _HomeShellState extends ConsumerState<HomeShell>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       maybeRunAutomaticBackup(ref);
       _importPending();
+      _recordRecurring();
     });
+  }
+
+  /// Registra le spese ricorrenti automatiche arrivate a scadenza.
+  void _recordRecurring() {
+    if (!mounted) return;
+    runRecurringAutoRecord(ref, ScaffoldMessenger.maybeOf(context)).ignore();
   }
 
   void _importPending() =>
@@ -135,6 +145,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
     if (state == AppLifecycleState.resumed) {
       maybeRunAutomaticBackup(ref);
       _importPending();
+      _recordRecurring();
     }
   }
 
