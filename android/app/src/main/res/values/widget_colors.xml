@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_background">#FFFFFFFF</color>
+    <color name="widget_text">#FF1B1C2E</color>
+    <color name="widget_muted">#FF6B6F85</color>
+    <color name="widget_track">#FFE6E7F2</color>
+    <color name="widget_income">#FF12B886</color>
+    <color name="widget_expense">#FFFF6B6B</color>
+    <color name="widget_warning">#FFF59E0B</color>
+    <color name="widget_accent">#FF4F46E5</color>
+</resources>
