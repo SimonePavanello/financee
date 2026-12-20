@@ -13,6 +13,7 @@ import '../../widgets/charts.dart';
 import '../../widgets/common.dart';
 import '../../widgets/privacy.dart';
 import '../../widgets/transaction_tile.dart';
+import '../recurring/recurring_screen.dart' show RecurringExpenseTile;
 import '../transactions/transaction_form_screen.dart';
 import 'debt_editor_sheet.dart';
 import 'debt_widgets.dart';
@@ -80,6 +81,13 @@ class DebtDetailScreen extends ConsumerWidget {
       );
     }
     final payments = ref.watch(debtMovementsProvider(debtId));
+    final recurring = [
+      for (final r
+          in ref.watch(recurringExpensesProvider).asData?.value ?? const [])
+        if (r.expense.debtId == debtId) r,
+    ];
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
 
     return Scaffold(
       appBar: AppBar(
@@ -116,6 +124,34 @@ class DebtDetailScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _DebtHeroCard(summary: summary),
+                if (recurring.isNotEmpty) ...[
+                  const SizedBox(height: 24),
+                  SectionHeader(
+                    title: 'Spesa ricorrente',
+                    subtitle: switch (recurring.first.debtPayoffDate) {
+                      _ when summary.isPaidOff =>
+                        'Debito saldato: le scadenze si sono fermate',
+                      final date? =>
+                        'Saldato il ${formatDate(date)} pagando ogni scadenza',
+                      null => 'Ogni scadenza registrata è un pagamento',
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  AppCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    child: Column(
+                      children: [
+                        for (final (i, r) in recurring.indexed) ...[
+                          if (i > 0) const Divider(indent: 64),
+                          RecurringExpenseTile(item: r, today: today),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
                 ...payments.when(
                   skipLoadingOnReload: true,
                   loading: () => const [

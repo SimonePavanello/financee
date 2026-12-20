@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:financee/data/app_database.dart';
 import 'package:financee/data/backup/backup.dart';
+import 'package:financee/domain/debts.dart';
 import 'package:financee/domain/recurring_expenses.dart';
 import 'package:financee/features/recurring/recurring_service.dart';
 import 'package:financee/providers.dart';
@@ -21,6 +22,7 @@ RecurringExpenseEntity _expense({
   bool autoRecord = false,
   int? reminderDaysBefore,
   DateTime? lastHandledDate,
+  int? debtId,
 }) => RecurringExpenseEntity(
   id: id,
   name: name,
@@ -34,6 +36,29 @@ RecurringExpenseEntity _expense({
   reminderDaysBefore: reminderDaysBefore,
   lastHandledDate: lastHandledDate,
   createdAt: DateTime(2026),
+  debtId: debtId,
+);
+
+/// Debito finto da [totalCents] con [paidCents] già restituiti.
+DebtSummary _debt({
+  required int totalCents,
+  int paidCents = 0,
+  DateTime? lastPayment,
+}) => DebtSummary(
+  debt: DebtEntity(
+    id: 7,
+    name: 'Prestito auto',
+    amountCents: totalCents,
+    iconKey: 'car',
+    color: 0xFF4F46E5,
+    sortOrder: 0,
+    createdAt: DateTime(2026),
+    kind: DebtKind.amount,
+    paidInstallments: 0,
+  ),
+  paidCents: paidCents,
+  paymentCount: paidCents > 0 ? 1 : 0,
+  lastPaymentDate: lastPayment,
 );
 
 final _category = CategoryEntity(
@@ -60,11 +85,13 @@ final _account = AccountEntity(
 RecurringExpenseItem _item(
   RecurringExpenseEntity e, {
   Map<DateTime, int> recorded = const {},
+  DebtSummary? debt,
 }) => RecurringExpenseItem(
   expense: e,
   category: _category,
   account: _account,
   recordedAmounts: recorded,
+  debt: debt,
 );
 
 /// Pianificazione finta: tiene in memoria le notifiche programmate.
@@ -475,6 +502,85 @@ void main() {
       );
       await copy.close();
     });
+
+    group('collegata a un debito', () {
+      late int debtId;
+      setUp(() async {
+        debtId = await db.createDebt(
+          name: 'Prestito auto',
+          amountCents: 200000,
+          iconKey: 'car',
+          color: 0,
+        );
+      });
+
+      Future<int> createLinked() => db.createRecurringExpense(
+        name: 'Rata auto',
+        amountCents: 80000,
+        categoryId: categoryId,
+        accountId: accountId,
+        frequency: RecurrenceFrequency.monthly,
+        startDate: DateTime(2026, 9, 5),
+        autoRecord: true,
+        debtId: debtId,
+      );
+
+      Future<DebtSummary> debt() async => DebtSummary.combine(
+        await db.getDebts(),
+        await db.getDebtPayments(),
+      ).single;
+
+      test(
+        'le scadenze pagano il debito e si fermano quando è saldato',
+        () async {
+          await createLinked();
+          // Da settembre a dicembre sarebbero 4 scadenze: ne bastano 3, e
+          // l'ultima è solo il residuo.
+          expect(await recordDueRecurringExpenses(db, DateTime(2026, 12, 20)), 3);
+          final txs = await movements();
+          expect(txs.every((t) => t.debtId == debtId), isTrue);
+          expect(txs.map((t) => t.amountCents).toList()..sort(), [
+            40000,
+            80000,
+            80000,
+          ]);
+          expect((await debt()).isPaidOff, isTrue);
+          expect(await recordDueRecurringExpenses(db, DateTime(2027, 3, 1)), 0);
+
+          final item = RecurringExpenseItem.combine(
+            expenses: await db.getRecurringExpenses(),
+            categories: await db.getCategories(),
+            accounts: await db.getAccounts(),
+            debts: [await debt()],
+            today: DateTime(2027, 3, 1),
+          ).single;
+          expect(item.endedByDebt, isTrue);
+          expect(item.isEnded(DateTime(2027, 3, 1)), isTrue);
+        },
+      );
+
+      test('scollegata o eliminata, i pagamenti restano sul debito', () async {
+        final id = await createLinked();
+        await recordDueRecurringExpenses(db, DateTime(2026, 10, 10));
+        final e = (await db.getRecurringExpense(id))!;
+        await db.updateRecurringExpense(e.copyWith(debtId: const Value(null)));
+        await recordDueRecurringExpenses(db, DateTime(2026, 11, 10));
+        var txs = await movements();
+        expect(txs, hasLength(3));
+        expect(txs.where((t) => t.debtId == debtId), hasLength(2));
+        expect((await debt()).paidCents, 160000);
+
+        await db.deleteRecurringExpense(id);
+        txs = await movements();
+        expect(txs.where((t) => t.debtId == debtId), hasLength(2));
+      });
+
+      test('eliminando il debito la spesa ricorrente resta, scollegata', () async {
+        final id = await createLinked();
+        await db.deleteDebt(debtId);
+        expect((await db.getRecurringExpense(id))!.debtId, isNull);
+      });
+    });
   });
 
   test('i promemoria seguono le modifiche alle spese ricorrenti', () async {
@@ -585,6 +691,68 @@ void main() {
       final items = (siriSummaryJson([corso], today)['items']! as List)
           .cast<Map<String, Object?>>();
       expect([for (final i in items) i['date']], ['2026-12-20', '2027-01-20']);
+    });
+  });
+
+  group('spesa collegata a un debito, senza database', () {
+    final today = DateTime(2026, 12, 20);
+
+    test("si ferma alla scadenza che salda il debito, con il residuo", () {
+      final item = _item(
+        _expense(
+          amountCents: 30000,
+          start: DateTime(2026, 12, 5),
+          lastHandledDate: DateTime(2026, 12, 5),
+          debtId: 7,
+        ),
+        debt: _debt(totalCents: 100000, paidCents: 30000),
+      );
+      // Restano 700 €: due rate da 300 e una da 100.
+      expect(item.debtPayoffDate, DateTime(2027, 3, 5));
+      expect(item.rule.between(today, DateTime(2028)).toList(), [
+        DateTime(2027, 1, 5),
+        DateTime(2027, 2, 5),
+        DateTime(2027, 3, 5),
+      ]);
+      expect(item.amountOn(DateTime(2027, 2, 5)), 30000);
+      expect(item.amountOn(DateTime(2027, 3, 5)), 10000);
+    });
+
+    test('la fine scelta prima del saldo resta quella', () {
+      final item = _item(
+        _expense(
+          amountCents: 30000,
+          start: DateTime(2027, 1, 5),
+          end: DateTime(2027, 2, 28),
+          debtId: 7,
+        ),
+        debt: _debt(totalCents: 100000),
+      );
+      expect(item.debtPayoffDate, isNull);
+      expect(item.rule.end, DateTime(2027, 2, 28));
+      expect(item.amountOn(DateTime(2027, 2, 5)), 30000);
+    });
+
+    test('a debito saldato non ci sono più scadenze né da confermare', () {
+      final item = _item(
+        _expense(start: DateTime(2026, 10, 5), debtId: 7),
+        recorded: {DateTime(2026, 10, 5): 80000},
+        debt: _debt(
+          totalCents: 80000,
+          paidCents: 80000,
+          lastPayment: DateTime(2026, 10, 5),
+        ),
+      );
+      expect(item.endedByDebt, isTrue);
+      expect(item.pendingDates(today), isEmpty);
+      expect(item.nextDue(today), isNull);
+      expect(item.isEnded(today), isTrue);
+      expect(
+        item.statusOf(DateTime(2026, 10, 5), today),
+        OccurrenceStatus.recorded,
+      );
+      expect(upcomingOccurrences([item], today), isEmpty);
+      expect(monthlyRecurringCents([item], today), 0);
     });
   });
 }

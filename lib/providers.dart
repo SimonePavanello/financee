@@ -323,12 +323,18 @@ final recurringExpensesProvider =
     db.watchCategories(),
     db.watchAccounts(),
     db.watchRecurringTransactionAmounts(),
+    db.watchDebts(),
+    db.watchDebtPayments(),
   ]).map(
     (v) => RecurringExpenseItem.combine(
       expenses: v[0] as List<RecurringExpenseEntity>,
       categories: v[1] as List<CategoryEntity>,
       accounts: v[2] as List<AccountEntity>,
       recordedAmounts: v[3] as Map<int, Map<DateTime, int>>,
+      debts: DebtSummary.combine(
+        v[4] as List<DebtEntity>,
+        v[5] as Map<int, DebtPayments>,
+      ),
       today: DateTime.now(),
     ),
   );

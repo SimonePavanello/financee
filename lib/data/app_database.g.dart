@@ -1792,6 +1792,18 @@ class $RecurringExpensesTable extends RecurringExpenses
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
+  static const VerificationMeta _debtIdMeta = const VerificationMeta('debtId');
+  @override
+  late final GeneratedColumn<int> debtId = GeneratedColumn<int>(
+    'debt_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES debts (id)',
+    ),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1806,6 +1818,7 @@ class $RecurringExpensesTable extends RecurringExpenses
     reminderDaysBefore,
     lastHandledDate,
     createdAt,
+    debtId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1901,6 +1914,12 @@ class $RecurringExpensesTable extends RecurringExpenses
         createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
     }
+    if (data.containsKey('debt_id')) {
+      context.handle(
+        _debtIdMeta,
+        debtId.isAcceptableOrUnknown(data['debt_id']!, _debtIdMeta),
+      );
+    }
     return context;
   }
 
@@ -1960,6 +1979,10 @@ class $RecurringExpensesTable extends RecurringExpenses
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      debtId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}debt_id'],
+      ),
     );
   }
 
@@ -2008,6 +2031,11 @@ class RecurringExpenseEntity extends DataClass
   /// non sono più da confermare. Nullo se nessuna è stata gestita.
   final DateTime? lastHandledDate;
   final DateTime createdAt;
+
+  /// Debito che le spese generate restituiscono (es. la rata di un
+  /// prestito): ogni scadenza registrata è un pagamento, e quando il debito
+  /// è saldato le scadenze si fermano. Nullo se non è collegata.
+  final int? debtId;
   const RecurringExpenseEntity({
     required this.id,
     required this.name,
@@ -2021,6 +2049,7 @@ class RecurringExpenseEntity extends DataClass
     this.reminderDaysBefore,
     this.lastHandledDate,
     required this.createdAt,
+    this.debtId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2047,6 +2076,9 @@ class RecurringExpenseEntity extends DataClass
       map['last_handled_date'] = Variable<DateTime>(lastHandledDate);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || debtId != null) {
+      map['debt_id'] = Variable<int>(debtId);
+    }
     return map;
   }
 
@@ -2070,6 +2102,9 @@ class RecurringExpenseEntity extends DataClass
           ? const Value.absent()
           : Value(lastHandledDate),
       createdAt: Value(createdAt),
+      debtId: debtId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(debtId),
     );
   }
 
@@ -2093,6 +2128,7 @@ class RecurringExpenseEntity extends DataClass
       reminderDaysBefore: serializer.fromJson<int?>(json['reminderDaysBefore']),
       lastHandledDate: serializer.fromJson<DateTime?>(json['lastHandledDate']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      debtId: serializer.fromJson<int?>(json['debtId']),
     );
   }
   @override
@@ -2113,6 +2149,7 @@ class RecurringExpenseEntity extends DataClass
       'reminderDaysBefore': serializer.toJson<int?>(reminderDaysBefore),
       'lastHandledDate': serializer.toJson<DateTime?>(lastHandledDate),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'debtId': serializer.toJson<int?>(debtId),
     };
   }
 
@@ -2129,6 +2166,7 @@ class RecurringExpenseEntity extends DataClass
     Value<int?> reminderDaysBefore = const Value.absent(),
     Value<DateTime?> lastHandledDate = const Value.absent(),
     DateTime? createdAt,
+    Value<int?> debtId = const Value.absent(),
   }) => RecurringExpenseEntity(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -2146,6 +2184,7 @@ class RecurringExpenseEntity extends DataClass
         ? lastHandledDate.value
         : this.lastHandledDate,
     createdAt: createdAt ?? this.createdAt,
+    debtId: debtId.present ? debtId.value : this.debtId,
   );
   RecurringExpenseEntity copyWithCompanion(RecurringExpensesCompanion data) {
     return RecurringExpenseEntity(
@@ -2171,6 +2210,7 @@ class RecurringExpenseEntity extends DataClass
           ? data.lastHandledDate.value
           : this.lastHandledDate,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      debtId: data.debtId.present ? data.debtId.value : this.debtId,
     );
   }
 
@@ -2188,7 +2228,8 @@ class RecurringExpenseEntity extends DataClass
           ..write('autoRecord: $autoRecord, ')
           ..write('reminderDaysBefore: $reminderDaysBefore, ')
           ..write('lastHandledDate: $lastHandledDate, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('debtId: $debtId')
           ..write(')'))
         .toString();
   }
@@ -2207,6 +2248,7 @@ class RecurringExpenseEntity extends DataClass
     reminderDaysBefore,
     lastHandledDate,
     createdAt,
+    debtId,
   );
   @override
   bool operator ==(Object other) =>
@@ -2223,7 +2265,8 @@ class RecurringExpenseEntity extends DataClass
           other.autoRecord == this.autoRecord &&
           other.reminderDaysBefore == this.reminderDaysBefore &&
           other.lastHandledDate == this.lastHandledDate &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.debtId == this.debtId);
 }
 
 class RecurringExpensesCompanion
@@ -2240,6 +2283,7 @@ class RecurringExpensesCompanion
   final Value<int?> reminderDaysBefore;
   final Value<DateTime?> lastHandledDate;
   final Value<DateTime> createdAt;
+  final Value<int?> debtId;
   const RecurringExpensesCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -2253,6 +2297,7 @@ class RecurringExpensesCompanion
     this.reminderDaysBefore = const Value.absent(),
     this.lastHandledDate = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.debtId = const Value.absent(),
   });
   RecurringExpensesCompanion.insert({
     this.id = const Value.absent(),
@@ -2267,6 +2312,7 @@ class RecurringExpensesCompanion
     this.reminderDaysBefore = const Value.absent(),
     this.lastHandledDate = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.debtId = const Value.absent(),
   }) : name = Value(name),
        amountCents = Value(amountCents),
        categoryId = Value(categoryId),
@@ -2286,6 +2332,7 @@ class RecurringExpensesCompanion
     Expression<int>? reminderDaysBefore,
     Expression<DateTime>? lastHandledDate,
     Expression<DateTime>? createdAt,
+    Expression<int>? debtId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2301,6 +2348,7 @@ class RecurringExpensesCompanion
         'reminder_days_before': reminderDaysBefore,
       if (lastHandledDate != null) 'last_handled_date': lastHandledDate,
       if (createdAt != null) 'created_at': createdAt,
+      if (debtId != null) 'debt_id': debtId,
     });
   }
 
@@ -2317,6 +2365,7 @@ class RecurringExpensesCompanion
     Value<int?>? reminderDaysBefore,
     Value<DateTime?>? lastHandledDate,
     Value<DateTime>? createdAt,
+    Value<int?>? debtId,
   }) {
     return RecurringExpensesCompanion(
       id: id ?? this.id,
@@ -2331,6 +2380,7 @@ class RecurringExpensesCompanion
       reminderDaysBefore: reminderDaysBefore ?? this.reminderDaysBefore,
       lastHandledDate: lastHandledDate ?? this.lastHandledDate,
       createdAt: createdAt ?? this.createdAt,
+      debtId: debtId ?? this.debtId,
     );
   }
 
@@ -2375,6 +2425,9 @@ class RecurringExpensesCompanion
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (debtId.present) {
+      map['debt_id'] = Variable<int>(debtId.value);
+    }
     return map;
   }
 
@@ -2392,7 +2445,8 @@ class RecurringExpensesCompanion
           ..write('autoRecord: $autoRecord, ')
           ..write('reminderDaysBefore: $reminderDaysBefore, ')
           ..write('lastHandledDate: $lastHandledDate, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('debtId: $debtId')
           ..write(')'))
         .toString();
   }
@@ -6003,6 +6057,30 @@ final class $$DebtsTableReferences
     extends BaseReferences<_$AppDatabase, $DebtsTable, DebtEntity> {
   $$DebtsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
+  static MultiTypedResultKey<
+    $RecurringExpensesTable,
+    List<RecurringExpenseEntity>
+  >
+  _recurringExpensesRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.recurringExpenses,
+        aliasName: 'debts__id__recurring_expenses__debt_id',
+      );
+
+  $$RecurringExpensesTableProcessedTableManager get recurringExpensesRefs {
+    final manager = $$RecurringExpensesTableTableManager(
+      $_db,
+      $_db.recurringExpenses,
+    ).filter((f) => f.debtId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _recurringExpensesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<$TransactionsTable, List<TransactionEntity>>
   _transactionsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.transactions,
@@ -6085,6 +6163,31 @@ class $$DebtsTableFilterComposer extends Composer<_$AppDatabase, $DebtsTable> {
     column: $table.paidInstallments,
     builder: (column) => ColumnFilters(column),
   );
+
+  Expression<bool> recurringExpensesRefs(
+    Expression<bool> Function($$RecurringExpensesTableFilterComposer f) f,
+  ) {
+    final $$RecurringExpensesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recurringExpenses,
+      getReferencedColumn: (t) => t.debtId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecurringExpensesTableFilterComposer(
+            $db: $db,
+            $table: $db.recurringExpenses,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 
   Expression<bool> transactionsRefs(
     Expression<bool> Function($$TransactionsTableFilterComposer f) f,
@@ -6227,6 +6330,32 @@ class $$DebtsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  Expression<T> recurringExpensesRefs<T extends Object>(
+    Expression<T> Function($$RecurringExpensesTableAnnotationComposer a) f,
+  ) {
+    final $$RecurringExpensesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.recurringExpenses,
+          getReferencedColumn: (t) => t.debtId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$RecurringExpensesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.recurringExpenses,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
   Expression<T> transactionsRefs<T extends Object>(
     Expression<T> Function($$TransactionsTableAnnotationComposer a) f,
   ) {
@@ -6266,7 +6395,10 @@ class $$DebtsTableTableManager
           $$DebtsTableUpdateCompanionBuilder,
           (DebtEntity, $$DebtsTableReferences),
           DebtEntity,
-          PrefetchHooks Function({bool transactionsRefs})
+          PrefetchHooks Function({
+            bool recurringExpensesRefs,
+            bool transactionsRefs,
+          })
         > {
   $$DebtsTableTableManager(_$AppDatabase db, $DebtsTable table)
     : super(
@@ -6339,36 +6471,61 @@ class $$DebtsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({transactionsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (transactionsRefs) db.transactions],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (transactionsRefs)
-                    await $_getPrefetchedDataByColumns<
-                      DebtEntity,
-                      $DebtsTable,
-                      TransactionEntity,
-                      $TransactionsTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$DebtsTableReferences
-                          ._transactionsRefsTable(db),
-                      managerFromTypedResult: (p0) => $$DebtsTableReferences(
-                        db,
-                        table,
-                        p0,
-                      ).transactionsRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'debt_id',
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({recurringExpensesRefs = false, transactionsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (recurringExpensesRefs) db.recurringExpenses,
+                    if (transactionsRefs) db.transactions,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (recurringExpensesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          DebtEntity,
+                          $DebtsTable,
+                          RecurringExpenseEntity,
+                          $RecurringExpensesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$DebtsTableReferences
+                              ._recurringExpensesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$DebtsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).recurringExpensesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'debt_id',
+                          typedResults: items,
+                        ),
+                      if (transactionsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          DebtEntity,
+                          $DebtsTable,
+                          TransactionEntity,
+                          $TransactionsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$DebtsTableReferences
+                              ._transactionsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$DebtsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).transactionsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'debt_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -6385,7 +6542,10 @@ typedef $$DebtsTableProcessedTableManager =
       $$DebtsTableUpdateCompanionBuilder,
       (DebtEntity, $$DebtsTableReferences),
       DebtEntity,
-      PrefetchHooks Function({bool transactionsRefs})
+      PrefetchHooks Function({
+        bool recurringExpensesRefs,
+        bool transactionsRefs,
+      })
     >;
 typedef $$RecurringExpensesTableCreateCompanionBuilder =
     RecurringExpensesCompanion Function({
@@ -6401,6 +6561,7 @@ typedef $$RecurringExpensesTableCreateCompanionBuilder =
       Value<int?> reminderDaysBefore,
       Value<DateTime?> lastHandledDate,
       Value<DateTime> createdAt,
+      Value<int?> debtId,
     });
 typedef $$RecurringExpensesTableUpdateCompanionBuilder =
     RecurringExpensesCompanion Function({
@@ -6416,6 +6577,7 @@ typedef $$RecurringExpensesTableUpdateCompanionBuilder =
       Value<int?> reminderDaysBefore,
       Value<DateTime?> lastHandledDate,
       Value<DateTime> createdAt,
+      Value<int?> debtId,
     });
 
 final class $$RecurringExpensesTableReferences
@@ -6459,6 +6621,23 @@ final class $$RecurringExpensesTableReferences
       $_db.accounts,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_accountIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $DebtsTable _debtIdTable(_$AppDatabase db) =>
+      db.debts.createAlias('recurring_expenses__debt_id__debts__id');
+
+  $$DebtsTableProcessedTableManager? get debtId {
+    final $_column = $_itemColumn<int>('debt_id');
+    if ($_column == null) return null;
+    final manager = $$DebtsTableTableManager(
+      $_db,
+      $_db.debts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_debtIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -6581,6 +6760,29 @@ class $$RecurringExpensesTableFilterComposer
           }) => $$AccountsTableFilterComposer(
             $db: $db,
             $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$DebtsTableFilterComposer get debtId {
+    final $$DebtsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.debtId,
+      referencedTable: $db.debts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DebtsTableFilterComposer(
+            $db: $db,
+            $table: $db.debts,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -6720,6 +6922,29 @@ class $$RecurringExpensesTableOrderingComposer
     );
     return composer;
   }
+
+  $$DebtsTableOrderingComposer get debtId {
+    final $$DebtsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.debtId,
+      referencedTable: $db.debts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DebtsTableOrderingComposer(
+            $db: $db,
+            $table: $db.debts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$RecurringExpensesTableAnnotationComposer
@@ -6815,6 +7040,29 @@ class $$RecurringExpensesTableAnnotationComposer
     return composer;
   }
 
+  $$DebtsTableAnnotationComposer get debtId {
+    final $$DebtsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.debtId,
+      referencedTable: $db.debts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DebtsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.debts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   Expression<T> transactionsRefs<T extends Object>(
     Expression<T> Function($$TransactionsTableAnnotationComposer a) f,
   ) {
@@ -6857,6 +7105,7 @@ class $$RecurringExpensesTableTableManager
           PrefetchHooks Function({
             bool categoryId,
             bool accountId,
+            bool debtId,
             bool transactionsRefs,
           })
         > {
@@ -6890,6 +7139,7 @@ class $$RecurringExpensesTableTableManager
                 Value<int?> reminderDaysBefore = const Value.absent(),
                 Value<DateTime?> lastHandledDate = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<int?> debtId = const Value.absent(),
               }) => RecurringExpensesCompanion(
                 id: id,
                 name: name,
@@ -6903,6 +7153,7 @@ class $$RecurringExpensesTableTableManager
                 reminderDaysBefore: reminderDaysBefore,
                 lastHandledDate: lastHandledDate,
                 createdAt: createdAt,
+                debtId: debtId,
               ),
           createCompanionCallback:
               ({
@@ -6918,6 +7169,7 @@ class $$RecurringExpensesTableTableManager
                 Value<int?> reminderDaysBefore = const Value.absent(),
                 Value<DateTime?> lastHandledDate = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<int?> debtId = const Value.absent(),
               }) => RecurringExpensesCompanion.insert(
                 id: id,
                 name: name,
@@ -6931,6 +7183,7 @@ class $$RecurringExpensesTableTableManager
                 reminderDaysBefore: reminderDaysBefore,
                 lastHandledDate: lastHandledDate,
                 createdAt: createdAt,
+                debtId: debtId,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -6946,6 +7199,7 @@ class $$RecurringExpensesTableTableManager
               ({
                 categoryId = false,
                 accountId = false,
+                debtId = false,
                 transactionsRefs = false,
               }) {
                 return PrefetchHooks(
@@ -6988,6 +7242,17 @@ class $$RecurringExpensesTableTableManager
                                 ._accountIdTable(db),
                             referencedColumn: $$RecurringExpensesTableReferences
                                 ._accountIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (debtId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.debtId,
+                            referencedTable: $$RecurringExpensesTableReferences
+                                ._debtIdTable(db),
+                            referencedColumn: $$RecurringExpensesTableReferences
+                                ._debtIdTable(db)
                                 .id,
                           ) as T;
                         }
@@ -7039,6 +7304,7 @@ typedef $$RecurringExpensesTableProcessedTableManager =
       PrefetchHooks Function({
         bool categoryId,
         bool accountId,
+        bool debtId,
         bool transactionsRefs,
       })
     >;

@@ -182,6 +182,11 @@ class RecurringExpenses extends Table {
   /// non sono più da confermare. Nullo se nessuna è stata gestita.
   DateTimeColumn get lastHandledDate => dateTime().nullable()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+
+  /// Debito che le spese generate restituiscono (es. la rata di un
+  /// prestito): ogni scadenza registrata è un pagamento, e quando il debito
+  /// è saldato le scadenze si fermano. Nullo se non è collegata.
+  IntColumn get debtId => integer().nullable().references(Debts, #id)();
 }
 
 /// Variazione del saldo di un conto: giorno e centesimi con segno.
@@ -327,8 +332,9 @@ class AppDatabase extends _$AppDatabase {
   /// v7: budget mensili per categoria.
   /// v8: spese ricorrenti (i movimenti possono essere generati da una).
   /// v9: etichette sui movimenti.
+  /// v10: spese ricorrenti collegate a un debito.
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -385,6 +391,10 @@ class AppDatabase extends _$AppDatabase {
           if (from < 7) await m.createTable(budgets);
           if (from >= 2 && from < 8) {
             await m.addColumn(transactions, transactions.recurringExpenseId);
+          }
+          // Da v8 la tabella c'è già: manca solo la colonna del debito.
+          if (from >= 8 && from < 10) {
+            await m.addColumn(recurringExpenses, recurringExpenses.debtId);
           }
           if (from < 9) {
             await m.createTable(tags);
@@ -835,15 +845,31 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
-  /// Elimina un debito: le spese collegate restano, senza debito.
+  /// Elimina un debito: le spese collegate restano, senza debito, e le
+  /// spese ricorrenti collegate continuano scollegate.
   Future<void> deleteDebt(int debtId) => transaction(() async {
         await (update(transactions)..where((t) => t.debtId.equals(debtId)))
             .write(const TransactionsCompanion(debtId: Value(null)));
+        await (update(recurringExpenses)
+              ..where((r) => r.debtId.equals(debtId)))
+            .write(const RecurringExpensesCompanion(debtId: Value(null)));
         await (delete(debts)..where((d) => d.id.equals(debtId))).go();
       });
 
   /// Pagamenti di ogni debito (id debito -> totale, numero, ultima data).
   Stream<Map<int, DebtPayments>> watchDebtPayments() {
+    final (query, read) = _debtPaymentsQuery();
+    return query.watch().map(read);
+  }
+
+  /// Come [watchDebtPayments], letti una volta sola.
+  Future<Map<int, DebtPayments>> getDebtPayments() {
+    final (query, read) = _debtPaymentsQuery();
+    return query.get().then(read);
+  }
+
+  (JoinedSelectStatement, Map<int, DebtPayments> Function(List<TypedResult>))
+      _debtPaymentsQuery() {
     final sum = transactions.amountCents.sum();
     final count = transactions.id.count();
     final last = transactions.date.max();
@@ -854,8 +880,9 @@ class AppDatabase extends _$AppDatabase {
             transactions.type.equalsValue(TxType.expense),
       )
       ..groupBy([transactions.debtId]);
-    return query.watch().map(
-          (rows) => {
+    return (
+      query,
+      (rows) => {
             for (final r in rows)
               r.read(transactions.debtId)!: (
                 paidCents: r.read(sum) ?? 0,
@@ -863,7 +890,7 @@ class AppDatabase extends _$AppDatabase {
                 lastDate: r.read(last),
               ),
           },
-        );
+    );
   }
 
   // ---------------------------------------------------------------------------
@@ -895,6 +922,7 @@ class AppDatabase extends _$AppDatabase {
     bool autoRecord = false,
     int? reminderDaysBefore,
     DateTime? lastHandledDate,
+    int? debtId,
   }) =>
       into(recurringExpenses).insert(
         RecurringExpensesCompanion.insert(
@@ -909,6 +937,7 @@ class AppDatabase extends _$AppDatabase {
           reminderDaysBefore: Value(reminderDaysBefore),
           lastHandledDate:
               Value(lastHandledDate == null ? null : _day(lastHandledDate)),
+          debtId: Value(debtId),
         ),
       );
 
@@ -948,6 +977,9 @@ class AppDatabase extends _$AppDatabase {
   /// Registra la scadenza [date] di una spesa ricorrente come spesa (con
   /// [amountCents] al posto dell'importo previsto, se indicato) e la segna
   /// come gestita. Restituisce l'id del movimento.
+  ///
+  /// Se la spesa è collegata a un debito, il movimento è un pagamento del
+  /// debito.
   Future<int> recordRecurringOccurrence(
     RecurringExpenseEntity expense,
     DateTime date, {
@@ -961,6 +993,7 @@ class AppDatabase extends _$AppDatabase {
           accountId: expense.accountId,
           date: date,
           note: expense.name,
+          debtId: expense.debtId,
           recurringExpenseId: expense.id,
         );
         await _markRecurringHandled(expense.id, date);

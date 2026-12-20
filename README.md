@@ -100,6 +100,12 @@ le prossime uscite; nella scheda **Ricorrenti** della barra il
 **calendario** mostra mese per mese le scadenze di ogni giorno, registrate,
 saltate o future, e accanto c'è l'elenco.
 
+Una spesa ricorrente può essere la **rata di un debito**: collegala nel
+modulo e ogni scadenza registrata riduce il debito. L'ultima rata è solo
+quanto resta, e quando il debito è saldato le scadenze **si fermano da
+sole**. Scollegandola o eliminandola, i pagamenti già registrati restano sul
+debito.
+
 ### 🚦 Budget per categoria
 Un limite di spesa mensile per categoria, con una barra verde, arancio e
 rossa, quanto resta e, dal quinto giorno del mese, la proiezione di fine
@@ -126,7 +132,9 @@ spese è coperto dai buoni.
   pagate (es. 60 rate da 250 € di cui 12 pagate: restano 12.000 € in 48 rate).
 
 Ogni pagamento si collega a una spesa; l'app mostra il residuo, la barra di
-avanzamento fino a "Estinto" e il grafico del debito nel tempo.
+avanzamento fino a "Estinto" e il grafico del debito nel tempo. Con una
+spesa ricorrente collegata, il dettaglio del debito mostra anche quando sarà
+saldato.
 
 ### 🎯 Obiettivi di risparmio
 Un traguardo per il saldo di un conto, con scadenza facoltativa. Financee

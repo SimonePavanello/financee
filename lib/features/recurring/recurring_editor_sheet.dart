@@ -7,9 +7,11 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/category_style.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/app_database.dart';
+import '../../domain/debts.dart';
 import '../../domain/recurring_expenses.dart';
 import '../../providers.dart';
 import '../../widgets/common.dart';
+import '../../widgets/privacy.dart';
 import '../transactions/transaction_form_screen.dart' show AccountPicker;
 import 'recurring_service.dart';
 
@@ -47,6 +49,7 @@ class _RecurringExpenseEditorSheetState
   DateTime? _end;
   late bool _autoRecord;
   int? _reminder;
+  int? _debtId;
   bool _includePast = false;
   String? _nameError;
   String? _amountError;
@@ -83,7 +86,18 @@ class _RecurringExpenseEditorSheetState
     _end = e?.endDate;
     _autoRecord = e?.autoRecord ?? false;
     _reminder = e?.reminderDaysBefore;
+    _debtId = e?.debtId;
   }
+
+  /// Collega il debito [debt] (`null` per scollegare). Per un debito a rate
+  /// senza importo scritto propone la rata.
+  void _selectDebt(DebtSummary? debt) => setState(() {
+    _debtId = debt?.id;
+    if (debt != null && debt.isInstallments && _amount.text.trim().isEmpty) {
+      _amount.text = centsToInput(debt.installmentCents);
+      _amountError = null;
+    }
+  });
 
   @override
   void dispose() {
@@ -180,6 +194,7 @@ class _RecurringExpenseEditorSheetState
         lastHandledDate: _start.isBefore(_today) && !_includePast
             ? yesterday
             : null,
+        debtId: _debtId,
       );
     } else {
       id = widget.existing!.id;
@@ -194,6 +209,7 @@ class _RecurringExpenseEditorSheetState
           endDate: Value(_end),
           autoRecord: _autoRecord,
           reminderDaysBefore: Value(_reminder),
+          debtId: Value(_debtId),
         ),
       );
     }
@@ -262,6 +278,13 @@ class _RecurringExpenseEditorSheetState
         _accountId ??
         accounts.where((a) => a.kind == AccountKind.standard).firstOrNull?.id ??
         accounts.firstOrNull?.id;
+    final allDebts = ref.watch(debtsProvider).asData?.value ?? const [];
+    // I debiti da saldare, più quello già collegato anche se saldato.
+    final debts = [
+      for (final d in allDebts)
+        if (!d.isPaidOff || d.id == _debtId) d,
+    ];
+    final linkedDebt = debts.where((d) => d.id == _debtId).firstOrNull;
     final pastCount = _isNew ? _pastCount : 0;
     final next = RecurrenceRule(
       start: _start,
@@ -360,6 +383,46 @@ class _RecurringExpenseEditorSheetState
                 balances: balances,
                 selectedId: accountId,
                 onSelected: (id) => setState(() => _accountId = id),
+              ),
+            ],
+            if (debts.isNotEmpty) ...[
+              const SizedBox(height: 20),
+              const _Label('Debito collegato'),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ChoiceChip(
+                    label: const Text('Nessuno'),
+                    selected: linkedDebt == null,
+                    onSelected: (_) => _selectDebt(null),
+                  ),
+                  for (final d in debts)
+                    ChoiceChip(
+                      avatar: Icon(
+                        categoryIcon(d.debt.iconKey),
+                        size: 18,
+                        color: Color(d.debt.color),
+                      ),
+                      label: Text(d.debt.name),
+                      selected: d.id == _debtId,
+                      onSelected: (_) => _selectDebt(d),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                linkedDebt == null
+                    ? 'Se è la rata di un prestito o un rimborso, collegala: '
+                          'ogni scadenza registrata riduce il debito.'
+                    : linkedDebt.isPaidOff
+                    ? '${linkedDebt.debt.name} è saldato: non ci sono più '
+                          'scadenze.'
+                    : 'Ogni scadenza registrata è un pagamento di '
+                          '${linkedDebt.debt.name} (restano '
+                          '${ref.watch(balancesHiddenProvider) ? kHiddenAmount : formatMoney(linkedDebt.remainingCents)}). '
+                          'Quando è saldato, le scadenze si fermano da sole.',
+                style: muted,
               ),
             ],
             const SizedBox(height: 20),

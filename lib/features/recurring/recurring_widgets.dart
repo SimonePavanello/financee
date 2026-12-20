@@ -35,7 +35,8 @@ Future<void> recordOccurrence(
       .recordRecurringOccurrence(
         o.item.expense,
         o.date,
-        amountCents: amountCents,
+        // L'importo previsto: per l'ultima rata di un debito, il residuo.
+        amountCents: amountCents ?? o.amountCents,
       );
   messenger
     ..hideCurrentSnackBar()
@@ -102,7 +103,7 @@ class _ConfirmOccurrenceSheet extends ConsumerStatefulWidget {
 class _ConfirmOccurrenceSheetState
     extends ConsumerState<_ConfirmOccurrenceSheet> {
   late final TextEditingController _amount = TextEditingController(
-    text: centsToInput(widget.occurrence.item.expense.amountCents),
+    text: centsToInput(widget.occurrence.amountCents),
   );
   String? _error;
   bool _saving = false;
@@ -167,7 +168,10 @@ class _ConfirmOccurrenceSheetState
                       ),
                       Text(
                         'Scadenza di ${formatWeekday(o.date).toLowerCase()} '
-                        '${formatDate(o.date)} · ${item.account.name}',
+                        '${formatDate(o.date)} · ${item.account.name}'
+                        '${item.debt == null ? '' : '\nPagamento di '
+                                  '${item.debt!.debt.name}: restano '
+                                  '${ref.watch(balancesHiddenProvider) ? kHiddenAmount : formatMoney(item.debt!.remainingCents)}'}',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
