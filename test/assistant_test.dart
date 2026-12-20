@@ -78,6 +78,49 @@ void main() {
   }
 
   group('FinanceSnapshot', () {
+    test('etichette: totali per etichetta, ricerca e filtro della pagina', () async {
+      await seed();
+      final trip = await db.createTag(name: 'Vacanza Sardegna', color: 1);
+      final work = await db.createTag(name: 'Lavoro', color: 2);
+      final txs = await db
+          .watchTransactionsBetween(DateTime(2000), DateTime(2100))
+          .first;
+      final pizzas = txs.where((t) => t.tx.note == 'Pizza').toList();
+      await db.setTransactionTags(pizzas[0].tx.id, [trip, work]);
+      await db.setTransactionTags(pizzas[1].tx.id, [trip]);
+      final snap = await snapshot();
+
+      expect(snap.systemPrompt(), contains('Vacanza Sardegna'));
+      final totals = snap.runTool('get_totals', {
+        'from': '2026-10-01',
+        'to': '2026-12-31',
+        'group_by': 'tag',
+      });
+      expect(totals['groups'], [
+        {'key': 'Vacanza Sardegna', 'amount': 105.0, 'count': 2},
+        {'key': 'Lavoro', 'amount': 25.0, 'count': 1},
+      ]);
+
+      final found = snap.runTool('search_transactions', {'tag': 'sardegna'});
+      expect(found['count'], 2);
+      expect(
+        (found['transactions']! as List).first,
+        containsPair('tags', ['Lavoro', 'Vacanza Sardegna']),
+      );
+      expect(
+        snap.runTool('search_transactions', {'query': 'lavoro'})['count'],
+        1,
+      );
+      expect(
+        snap.runTool('search_transactions', {'tag': 'Montagna'}),
+        contains('error'),
+      );
+
+      final prepared = snap.prepareMovementsFilter({'tag': 'Lavoro'});
+      expect(prepared.filter!.tag!.name, 'Lavoro');
+      expect(prepared.result['count'], 1);
+    });
+
     test('get_totals per categoria ordina dalla spesa più alta', () async {
       await seed();
       final r = (await snapshot()).runTool('get_totals', {

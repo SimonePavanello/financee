@@ -15,6 +15,7 @@ final class TransactionWithCategory implements Movement {
     this.account, [
     this.voucherAccount,
     this.debt,
+    this.tags = const [],
   ]);
 
   final TransactionEntity tx;
@@ -27,6 +28,12 @@ final class TransactionWithCategory implements Movement {
 
   /// Debito di cui questa spesa è un pagamento.
   final DebtEntity? debt;
+
+  /// Etichette del movimento, in ordine alfabetico.
+  final List<TagEntity> tags;
+
+  /// `true` se il movimento ha l'etichetta [tagId].
+  bool hasTag(int tagId) => tags.any((t) => t.id == tagId);
 
   bool get isIncome => tx.type == TxType.income;
 

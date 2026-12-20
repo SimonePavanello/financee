@@ -86,6 +86,7 @@ class BackupFile {
   int get savingsGoals => count('savings_goals');
   int get budgets => count('budgets');
   int get recurringExpenses => count('recurring_expenses');
+  int get tags => count('tags');
 
   /// Giorni del primo e dell'ultimo movimento o trasferimento.
   (DateTime, DateTime)? get dateRange {
@@ -247,6 +248,8 @@ extension BackupDatabase on AppDatabase {
     transfers,
     savingsGoals,
     budgets,
+    tags,
+    transactionTags,
   ];
 
   /// Copia di tutti i dati, letta in un'unica transazione (un'istantanea

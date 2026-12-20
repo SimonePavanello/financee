@@ -267,6 +267,38 @@ class Transfers extends Table {
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
+/// Etichetta libera con cui raggruppare movimenti di categorie diverse (es.
+/// "Vacanza Sardegna", "Lavori casa").
+@DataClassName('TagEntity')
+class Tags extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text().withLength(min: 1, max: kTagNameMaxLength)();
+
+  /// Colore ARGB a 32 bit.
+  IntColumn get color => integer()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+/// Lunghezza massima del nome di un'etichetta.
+const kTagNameMaxLength = 30;
+
+/// Etichetta assegnata a un movimento (un movimento può averne più d'una).
+/// Eliminando il movimento o l'etichetta, il collegamento sparisce.
+@DataClassName('TransactionTagEntity')
+@TableIndex(name: 'transaction_tags_tag_idx', columns: {#tagId})
+class TransactionTags extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get transactionId => integer()
+      .references(Transactions, #id, onDelete: KeyAction.cascade)();
+  IntColumn get tagId =>
+      integer().references(Tags, #id, onDelete: KeyAction.cascade)();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+        {transactionId, tagId},
+      ];
+}
+
 @DriftDatabase(
   tables: [
     Accounts,
@@ -277,6 +309,8 @@ class Transfers extends Table {
     Transfers,
     SavingsGoals,
     Budgets,
+    Tags,
+    TransactionTags,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -292,8 +326,9 @@ class AppDatabase extends _$AppDatabase {
   /// v6: debiti a rate (rata, numero di rate, rate già pagate).
   /// v7: budget mensili per categoria.
   /// v8: spese ricorrenti (i movimenti possono essere generati da una).
+  /// v9: etichette sui movimenti.
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -350,6 +385,11 @@ class AppDatabase extends _$AppDatabase {
           if (from < 7) await m.createTable(budgets);
           if (from >= 2 && from < 8) {
             await m.addColumn(transactions, transactions.recurringExpenseId);
+          }
+          if (from < 9) {
+            await m.createTable(tags);
+            await m.createTable(transactionTags);
+            await m.createIndex(transactionTagsTagIdx);
           }
         },
         beforeOpen: (details) async {
@@ -1040,6 +1080,100 @@ class AppDatabase extends _$AppDatabase {
       });
 
   // ---------------------------------------------------------------------------
+  // Etichette
+  // ---------------------------------------------------------------------------
+
+  /// Etichette in ordine alfabetico.
+  Stream<List<TagEntity>> watchTags() => (select(tags)
+        ..orderBy([
+          (t) => OrderingTerm.asc(t.name.collate(Collate.noCase)),
+          (t) => OrderingTerm.asc(t.id),
+        ]))
+      .watch();
+
+  Future<List<TagEntity>> getTags() => watchTags().first;
+
+  /// Etichetta con questo nome (senza distinzione di maiuscole), se c'è.
+  Future<TagEntity?> findTagByName(String name) async {
+    final n = name.trim().toLowerCase();
+    return (await getTags())
+        .where((t) => t.name.trim().toLowerCase() == n)
+        .firstOrNull;
+  }
+
+  /// Crea un'etichetta; se ne esiste già una con lo stesso nome (senza
+  /// distinzione di maiuscole) restituisce quella. Restituisce l'id.
+  Future<int> createTag({required String name, required int color}) =>
+      transaction(() async {
+        final trimmed = name.trim();
+        final existing = await findTagByName(trimmed);
+        if (existing != null) return existing.id;
+        return into(tags).insert(
+          TagsCompanion.insert(name: trimmed, color: color),
+        );
+      });
+
+  Future<bool> updateTag(TagEntity tag) =>
+      update(tags).replace(tag.copyWith(name: tag.name.trim()));
+
+  /// Elimina un'etichetta: i movimenti restano, senza quell'etichetta.
+  Future<int> deleteTag(int id) =>
+      (delete(tags)..where((t) => t.id.equals(id))).go();
+
+  /// Numero di movimenti per etichetta (id etichetta -> conteggio).
+  Stream<Map<int, int>> watchTagUsage() {
+    final count = transactionTags.id.count();
+    final query = selectOnly(transactionTags)
+      ..addColumns([transactionTags.tagId, count])
+      ..groupBy([transactionTags.tagId]);
+    return query.watch().map(
+          (rows) => {
+            for (final r in rows)
+              r.read(transactionTags.tagId)!: r.read(count) ?? 0,
+          },
+        );
+  }
+
+  /// Etichette di ogni movimento che ne ha (id movimento -> etichette in
+  /// ordine alfabetico).
+  Stream<Map<int, List<TagEntity>>> watchTransactionTags() {
+    final query = select(transactionTags).join([
+      innerJoin(tags, tags.id.equalsExp(transactionTags.tagId)),
+    ])
+      ..orderBy([
+        OrderingTerm.asc(tags.name.collate(Collate.noCase)),
+        OrderingTerm.asc(tags.id),
+      ]);
+    return query.watch().map((rows) {
+      final result = <int, List<TagEntity>>{};
+      for (final r in rows) {
+        (result[r.readTable(transactionTags).transactionId] ??= [])
+            .add(r.readTable(tags));
+      }
+      return result;
+    });
+  }
+
+  /// Sostituisce le etichette del movimento [transactionId] con [tagIds].
+  Future<void> setTransactionTags(int transactionId, Iterable<int> tagIds) =>
+      transaction(() async {
+        await (delete(transactionTags)
+              ..where((t) => t.transactionId.equals(transactionId)))
+            .go();
+        final ids = tagIds.toSet();
+        if (ids.isEmpty) return;
+        await batch(
+          (b) => b.insertAll(transactionTags, [
+            for (final id in ids)
+              TransactionTagsCompanion.insert(
+                transactionId: transactionId,
+                tagId: id,
+              ),
+          ]),
+        );
+      });
+
+  // ---------------------------------------------------------------------------
   // Movimenti (entrate e uscite)
   // ---------------------------------------------------------------------------
 
@@ -1077,18 +1211,21 @@ class AppDatabase extends _$AppDatabase {
         OrderingTerm.desc(transactions.id),
       ]);
 
-    return query.watch().map(
-          (rows) => [
-            for (final row in rows)
-              TransactionWithCategory(
-                row.readTable(transactions),
-                row.readTable(categories),
-                row.readTable(accounts),
-                row.readTableOrNull(voucher),
-                row.readTableOrNull(debts),
-              ),
-          ],
-        );
+    return combineLatest2(
+      query.watch(),
+      watchTransactionTags(),
+      (rows, tagsByTx) => [
+        for (final row in rows)
+          TransactionWithCategory(
+            row.readTable(transactions),
+            row.readTable(categories),
+            row.readTable(accounts),
+            row.readTableOrNull(voucher),
+            row.readTableOrNull(debts),
+            tagsByTx[row.readTable(transactions).id] ?? const [],
+          ),
+      ],
+    );
   }
 
   Stream<int> watchTransactionCount() {
@@ -1113,6 +1250,7 @@ class AppDatabase extends _$AppDatabase {
     int voucherCents = 0,
     int? debtId,
     int? recurringExpenseId,
+    Iterable<int> tagIds = const [],
   }) {
     final split = normalizeVoucherSplit(
       amountCents: amountCents,
@@ -1120,7 +1258,7 @@ class AppDatabase extends _$AppDatabase {
       voucherAccountId: type == TxType.expense ? voucherAccountId : null,
       voucherCents: voucherCents,
     );
-    return into(transactions).insert(
+    final insert = into(transactions).insert(
       TransactionsCompanion.insert(
         type: type,
         amountCents: amountCents,
@@ -1135,6 +1273,12 @@ class AppDatabase extends _$AppDatabase {
         note: Value(note),
       ),
     );
+    if (tagIds.isEmpty) return insert;
+    return transaction(() async {
+      final id = await insert;
+      await setTransactionTags(id, tagIds);
+      return id;
+    });
   }
 
   Future<bool> updateTransaction(TransactionEntity tx) {
@@ -1162,9 +1306,18 @@ class AppDatabase extends _$AppDatabase {
   Future<int> deleteTransaction(int id) =>
       (delete(transactions)..where((t) => t.id.equals(id))).go();
 
-  /// Reinserisce un movimento appena eliminato (per "Annulla").
-  Future<int> restoreTransaction(TransactionEntity tx) =>
-      into(transactions).insert(tx, mode: InsertMode.insertOrReplace);
+  /// Reinserisce un movimento appena eliminato (per "Annulla"), con le sue
+  /// etichette.
+  Future<int> restoreTransaction(
+    TransactionEntity tx, {
+    Iterable<int> tagIds = const [],
+  }) =>
+      transaction(() async {
+        final id =
+            await into(transactions).insert(tx, mode: InsertMode.insertOrReplace);
+        await setTransactionTags(tx.id, tagIds);
+        return id;
+      });
 
   Future<void> insertTransactions(List<TransactionsCompanion> rows) =>
       batch((b) => b.insertAll(transactions, rows));

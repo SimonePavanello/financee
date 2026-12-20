@@ -28,6 +28,61 @@ class CategoryTotal {
   double get voucherShare => totalCents == 0 ? 0 : voucherCents / totalCents;
 }
 
+/// Totali dei movimenti con una certa etichetta.
+class TagTotal {
+  const TagTotal({
+    required this.tag,
+    required this.expenseCents,
+    required this.incomeCents,
+    required this.count,
+    required this.expenseByCategory,
+  });
+
+  final TagEntity tag;
+  final int expenseCents;
+  final int incomeCents;
+  final int count;
+
+  /// Uscite dell'etichetta per categoria, dalla più alta.
+  final List<CategoryTotal> expenseByCategory;
+
+  int get netCents => incomeCents - expenseCents;
+
+  /// Una voce per etichetta usata in [items], dalla più spesa. Un movimento
+  /// con più etichette conta in ognuna.
+  static List<TagTotal> compute(Iterable<TransactionWithCategory> items) {
+    final byTag = <int, List<TransactionWithCategory>>{};
+    final tags = <int, TagEntity>{};
+    for (final item in items) {
+      for (final t in item.tags) {
+        tags[t.id] = t;
+        (byTag[t.id] ??= []).add(item);
+      }
+    }
+    final result = [
+      for (final MapEntry(:key, :value) in byTag.entries)
+        () {
+          final summary = PeriodSummary.from(value);
+          return TagTotal(
+            tag: tags[key]!,
+            expenseCents: summary.expenseCents,
+            incomeCents: summary.incomeCents,
+            count: value.length,
+            expenseByCategory: summary.expenseByCategory,
+          );
+        }(),
+    ];
+    result.sort((a, b) {
+      final byExpense = b.expenseCents.compareTo(a.expenseCents);
+      if (byExpense != 0) return byExpense;
+      final byIncome = b.incomeCents.compareTo(a.incomeCents);
+      if (byIncome != 0) return byIncome;
+      return a.tag.name.toLowerCase().compareTo(b.tag.name.toLowerCase());
+    });
+    return result;
+  }
+}
+
 /// Riepilogo di un insieme di movimenti.
 class PeriodSummary {
   const PeriodSummary({
@@ -262,6 +317,7 @@ class ReportData {
     required this.transfers,
     required this.accounts,
     required this.averageDays,
+    this.tags = const [],
   });
 
   /// [startBalances]: saldo di ogni conto all'inizio del periodo.
@@ -302,6 +358,7 @@ class ReportData {
       transfers: transfers,
       accounts: accountSummaries,
       averageDays: period.daysForAverage(now ?? DateTime.now()),
+      tags: TagTotal.compute(items),
     );
   }
 
@@ -316,6 +373,9 @@ class ReportData {
   final List<TransferWithAccounts> transfers;
   final List<AccountPeriodSummary> accounts;
   final int averageDays;
+
+  /// Totali per etichetta (solo le etichette usate nel periodo).
+  final List<TagTotal> tags;
 
   bool get isEmpty => transactions.isEmpty && transfers.isEmpty;
 

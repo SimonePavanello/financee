@@ -25,6 +25,7 @@ import '../categories/category_editor_sheet.dart';
 import '../debts/debt_editor_sheet.dart';
 import '../debts/debt_widgets.dart';
 import '../meal_vouchers/meal_voucher_widgets.dart';
+import '../tags/tag_widgets.dart';
 
 enum MovementKind { expense, income, transfer }
 
@@ -137,6 +138,9 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
   /// Debito di cui la spesa è un pagamento.
   int? _debtId;
 
+  /// Etichette del movimento.
+  Set<int> _tagIds = {};
+
   TransactionWithCategory? get _tx => widget.existingTransaction;
   TransferWithAccounts? get _transfer => widget.existingTransfer;
   bool get _isNew => _tx == null && _transfer == null;
@@ -169,6 +173,7 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
       _useVouchers = tx.usesVouchers;
       _voucherCents = tx.voucherCents;
       _debtId = tx.tx.debtId;
+      _tagIds = {for (final t in tx.tags) t.id};
     } else if (_transfer case final tr?) {
       _kind = MovementKind.transfer;
       amount = tr.amountCents;
@@ -444,6 +449,7 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
         );
       }
     } else if (_tx case final tx?) {
+      await db.setTransactionTags(tx.tx.id, _tagIds);
       await db.updateTransaction(
         tx.tx.copyWith(
           type: _txType,
@@ -468,6 +474,7 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
         debtId: debtId,
         date: _date,
         note: note,
+        tagIds: _tagIds,
       );
     }
     navigator.pop(true);
@@ -742,6 +749,12 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
                     ),
                     ?_debtHint(debts),
                   ],
+                  const SizedBox(height: 24),
+                  const SectionLabel('Etichette'),
+                  TagField(
+                    selected: _tagIds,
+                    onChanged: (ids) => setState(() => _tagIds = ids),
+                  ),
                 ],
                 const SizedBox(height: 24),
 

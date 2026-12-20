@@ -191,6 +191,20 @@ class FinanceSnapshot {
         );
     }
 
+    final tagNames = {
+      for (final t in transactions)
+        for (final tag in t.tags) tag.name,
+    };
+    if (tagNames.isNotEmpty) {
+      b
+        ..writeln()
+        ..writeln(
+          'Etichette usate sui movimenti (raggruppano spese di categorie '
+          'diverse, es. una vacanza; filtra con il parametro "tag" o '
+          'raggruppa con group_by "tag"): ${tagNames.join(', ')}.',
+        );
+    }
+
     final from = DateTime(today.year, today.month - (summaryMonths - 1));
     final months = monthlyTotals(from, DateTime(today.year, today.month + 1));
     if (months.any((m) => m.count > 0)) {
@@ -297,7 +311,10 @@ class FinanceSnapshot {
             },
             'group_by': {
               'type': 'string',
-              'enum': ['month', 'category', 'account', 'category_month'],
+              'enum': ['month', 'category', 'account', 'category_month', 'tag'],
+              'description':
+                  'tag = per etichetta (un movimento con più etichette '
+                  'conta in ognuna; quelli senza etichetta sono esclusi).',
             },
             'type': {
               'type': 'string',
@@ -307,6 +324,12 @@ class FinanceSnapshot {
             'category': {
               'type': 'string',
               'description': 'Facoltativo: limita a una categoria (nome).',
+            },
+            'tag': {
+              'type': 'string',
+              'description':
+                  'Facoltativo: limita ai movimenti con questa etichetta '
+                  '(nome).',
             },
           },
           'required': ['from', 'to', 'group_by'],
@@ -330,11 +353,13 @@ class FinanceSnapshot {
             'query': {
               'type': 'string',
               'description':
-                  'Testo da cercare nella descrizione, nella categoria o '
-                  'nel conto (senza distinzione di maiuscole).',
+                  'Testo da cercare nella descrizione, nella categoria, '
+                  'nel conto o nelle etichette (senza distinzione di '
+                  'maiuscole).',
             },
             'category': {'type': 'string', 'description': 'Nome categoria.'},
             'account': {'type': 'string', 'description': 'Nome conto.'},
+            'tag': {'type': 'string', 'description': 'Nome etichetta.'},
             'type': {
               'type': 'string',
               'enum': ['expense', 'income', 'all'],
@@ -536,6 +561,10 @@ class FinanceSnapshot {
             'account': {
               'type': 'string',
               'description': 'Facoltativo: nome del conto.',
+            },
+            'tag': {
+              'type': 'string',
+              'description': 'Facoltativo: nome dell\'etichetta.',
             },
             'type': {
               'type': 'string',
@@ -944,6 +973,16 @@ class FinanceSnapshot {
       }
     }
 
+    TagEntity? tag;
+    if (_str(args['tag']) != null) {
+      tag = _findTag(_str(args['tag'])!);
+      if (tag == null) {
+        return fail('Etichetta "${args['tag']}" inesistente o ambigua.', {
+          'tags': _tagNames,
+        });
+      }
+    }
+
     final DateTime? from;
     final DateTime? to;
     try {
@@ -963,6 +1002,7 @@ class FinanceSnapshot {
       account: account,
       type: type,
       query: _str(args['query']),
+      tag: tag,
     );
 
     final rows = transactions.where(filter.matches).toList();
@@ -979,6 +1019,7 @@ class FinanceSnapshot {
         if (to != null) 'to': _iso(to),
         'categories': [for (final c in picked) c.name],
         'account': ?account?.name,
+        'tag': ?tag?.name,
         'type': type?.name ?? 'all',
         'count': rows.length,
         if (transferCount > 0) 'transfers': transferCount,
@@ -1152,18 +1193,27 @@ class FinanceSnapshot {
     final category = _str(args['category']);
     final groupBy = _str(args['group_by']) ?? 'category';
 
-    final rows = _filter(from: from, to: to, type: type, category: category);
+    final rows = _filter(
+      from: from,
+      to: to,
+      type: type,
+      category: category,
+      tag: _str(args['tag']),
+    );
 
-    String keyOf(TransactionWithCategory t) => switch (groupBy) {
-      'month' => _month(t.tx.date),
-      'account' => t.account.name,
-      'category_month' => '${t.category.name} · ${_month(t.tx.date)}',
-      _ => t.category.name,
+    Iterable<String> keysOf(TransactionWithCategory t) => switch (groupBy) {
+      'month' => [_month(t.tx.date)],
+      'account' => [t.account.name],
+      'category_month' => ['${t.category.name} · ${_month(t.tx.date)}'],
+      'tag' => [for (final tag in t.tags) tag.name],
+      _ => [t.category.name],
     };
 
     final groups = <String, _Acc>{};
     for (final t in rows) {
-      groups.putIfAbsent(keyOf(t), _Acc.new).add(t);
+      for (final key in keysOf(t)) {
+        groups.putIfAbsent(key, _Acc.new).add(t);
+      }
     }
     final entries = groups.entries.toList();
     if (groupBy == 'month') {
@@ -1203,14 +1253,12 @@ class FinanceSnapshot {
           type: _parseType(args['type']),
           category: _str(args['category']),
           account: _str(args['account']),
+          tag: _str(args['tag']),
         ).where((t) {
           if (minCents != null && t.tx.amountCents < minCents) return false;
           if (maxCents != null && t.tx.amountCents > maxCents) return false;
           if (query == null) return true;
-          return t.tx.note.toLowerCase().contains(query) ||
-              t.category.name.toLowerCase().contains(query) ||
-              t.account.name.toLowerCase().contains(query) ||
-              (t.debt?.name.toLowerCase().contains(query) ?? false);
+          return MovementsFilter.matchesText(t, query);
         }).toList();
 
     if (_str(args['sort']) == 'amount') {
@@ -1294,9 +1342,16 @@ class FinanceSnapshot {
     TxType? type,
     String? category,
     String? account,
+    String? tag,
   }) {
     final cat = category?.toLowerCase();
     final acc = account?.toLowerCase();
+    final tagId = tag == null ? null : _findTag(tag)?.id;
+    if (tag != null && tagId == null) {
+      throw FormatException(
+        'Etichetta "$tag" inesistente. Etichette: ${_tagNames.join(', ')}.',
+      );
+    }
     // [to] è l'ultimo giorno incluso.
     final end = to == null ? null : DateTime(to.year, to.month, to.day + 1);
     return transactions.where((t) {
@@ -1310,8 +1365,27 @@ class FinanceSnapshot {
           t.voucherAccount?.name.toLowerCase() != acc) {
         return false;
       }
+      if (tagId != null && !t.hasTag(tagId)) return false;
       return true;
     }).toList();
+  }
+
+  /// Etichette usate sui movimenti, per nome.
+  List<String> get _tagNames => {
+    for (final t in transactions)
+      for (final tag in t.tags) tag.name,
+  }.toList();
+
+  /// Etichetta con questo nome: prima il nome esatto, poi l'unica che lo
+  /// contiene (senza distinzione di maiuscole).
+  TagEntity? _findTag(String name) {
+    final n = name.trim().toLowerCase();
+    final all = {
+      for (final t in transactions)
+        for (final tag in t.tags) tag.id: tag,
+    }.values;
+    return all.where((t) => t.name.toLowerCase() == n).firstOrNull ??
+        _single(all.where((t) => t.name.toLowerCase().contains(n)));
   }
 
   Map<String, Object?> _txJson(TransactionWithCategory t) => {
@@ -1323,6 +1397,7 @@ class FinanceSnapshot {
     if (t.tx.note.trim().isNotEmpty) 'description': t.tx.note.trim(),
     if (t.usesVouchers) 'paid_with_meal_vouchers': t.voucherCents / 100,
     if (t.debt != null) 'debt': t.debt!.name,
+    if (t.tags.isNotEmpty) 'tags': [for (final tag in t.tags) tag.name],
   };
 
   // ---------------------------------------------------------------------------

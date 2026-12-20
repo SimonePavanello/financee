@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
 import '../core/utils/formatters.dart';
+import '../data/app_database.dart';
 import '../data/models.dart';
+import '../features/tags/tag_widgets.dart';
 import 'category_widgets.dart';
 
 /// Riga della lista per qualsiasi movimento (entrata, uscita, trasferimento).
@@ -110,6 +112,7 @@ class TransactionTile extends StatelessWidget {
         if (debt != null)
           (Icons.request_quote_rounded, 'Pagamento di un debito'),
       ],
+      tags: item.tags,
       onTap: onTap,
     );
   }
@@ -157,6 +160,7 @@ class _TileLayout extends StatelessWidget {
     required this.amount,
     required this.amountColor,
     this.badges = const [],
+    this.tags = const [],
     this.onTap,
   });
 
@@ -169,6 +173,9 @@ class _TileLayout extends StatelessWidget {
   /// Piccole icone accanto all'importo, con la loro descrizione (es. spesa
   /// pagata con i buoni, pagamento di un debito).
   final List<(IconData, String)> badges;
+
+  /// Etichette, in una riga sotto il sottotitolo.
+  final List<TagEntity> tags;
   final VoidCallback? onTap;
 
   @override
@@ -207,6 +214,16 @@ class _TileLayout extends StatelessWidget {
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
+                    if (tags.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Wrap(
+                        spacing: 4,
+                        runSpacing: 4,
+                        children: [
+                          for (final t in tags) TagPill(t, compact: true),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),

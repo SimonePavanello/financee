@@ -24,7 +24,7 @@ dalle release di [sqlite3.dart](https://github.com/simolus3/sqlite3.dart/release
 
 Gli importi sono salvati in **centesimi interi** (niente errori di arrotondamento).
 
-Schema del database (versione 8): `accounts` (con il tipo: normale o buoni
+Schema del database (versione 9): `accounts` (con il tipo: normale o buoni
 pasto), `categories`, `debts` (debiti a importo totale o a rate: rata,
 numero di rate e rate già pagate; `amount_cents` è sempre il totale),
 `transactions` (entrate/uscite, ciascuna con conto e categoria; una spesa può
@@ -35,7 +35,9 @@ generata da una spesa ricorrente `recurring_expense_id`),
 saldo da raggiungere e scadenza facoltativa), `budgets` (limite mensile di
 una categoria di spesa), `recurring_expenses` (importo, categoria, conto,
 frequenza, inizio e fine, registrazione automatica o da confermare,
-promemoria e ultima scadenza gestita). L'aggiornamento dalle versioni
+promemoria e ultima scadenza gestita), `tags` (etichette: nome e colore),
+`transaction_tags` (etichette di ogni movimento, eliminate insieme al
+movimento o all'etichetta). L'aggiornamento dalle versioni
 precedenti è automatico (coperto da test di migrazione): dalla 1 i movimenti
 già registrati finiscono in "Conto principale"; dalle successive conti e
 movimenti restano com'erano, senza le tabelle nuove.
