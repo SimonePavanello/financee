@@ -9,7 +9,10 @@ import '../../providers.dart';
 import '../../widgets/category_widgets.dart';
 import '../../widgets/common.dart';
 import '../../widgets/privacy.dart';
+import '../../domain/movements_filter.dart';
 import '../dashboard/dashboard_widgets.dart';
+import '../tags/tag_widgets.dart';
+import '../transactions/transactions_screen.dart';
 import 'csv_report_builder.dart';
 import 'export/file_export.dart';
 
@@ -148,6 +151,7 @@ class _ReportBody extends StatelessWidget {
         : null;
     final export = _ExportCard(data: data);
     final accounts = data.accounts.length > 1 ? _AccountsCard(data: data) : null;
+    final tags = data.tags.isEmpty ? null : _TagsCard(data: data);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -171,6 +175,7 @@ class _ReportBody extends StatelessWidget {
               gap,
               incomes,
             ],
+            if (tags != null) ...[gap, tags],
             if (accounts != null) ...[gap, accounts],
             if (trend != null) ...[gap, trend],
             gap,
@@ -307,6 +312,112 @@ class _CategoryCard extends StatelessWidget {
                 caption:
                     '${plural(t.count, 'movimento', 'movimenti')} · media ${formatMoney(t.averageCents)}',
               ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Totali per etichetta nel periodo: tocca un'etichetta per vederne i
+/// movimenti.
+class _TagsCard extends StatelessWidget {
+  const _TagsCard({required this.data});
+
+  final ReportData data;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(12, 20, 12, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 8),
+            child: SectionHeader(
+              title: 'Per etichetta',
+              subtitle: 'Un movimento con più etichette conta in ognuna',
+            ),
+          ),
+          const SizedBox(height: 8),
+          for (final t in data.tags)
+            InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => openFilteredMovements(
+                context,
+                MovementsFilter(
+                  tag: t.tag,
+                  from: data.period.start,
+                  to: data.period.lastDay,
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TagPill(t.tag),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            [
+                              plural(t.count, 'movimento', 'movimenti'),
+                              if (t.expenseByCategory.isNotEmpty)
+                                t.expenseByCategory
+                                    .take(3)
+                                    .map(
+                                      (c) => '${c.category.name} '
+                                          '${formatPercent(c.share)}',
+                                    )
+                                    .join(', '),
+                            ].join(' · '),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: muted,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        if (t.expenseCents > 0 || t.incomeCents == 0)
+                          Text(
+                            formatSignedMoney(t.expenseCents, isIncome: false),
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.expense,
+                            ),
+                          ),
+                        if (t.incomeCents > 0)
+                          Text(
+                            formatSignedMoney(t.incomeCents, isIncome: true),
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.income,
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(width: 4),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ],
+                ),
+              ),
+            ),
         ],
       ),
     );

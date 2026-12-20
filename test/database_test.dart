@@ -1,8 +1,9 @@
 import 'dart:io';
 
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:financee/data/app_database.dart';
+import 'package:financee/data/backup/backup.dart';
 import 'package:financee/data/default_categories.dart';
 import 'package:financee/data/models.dart';
 import 'package:financee/data/sample_data.dart';
@@ -14,7 +15,11 @@ import 'package:test/test.dart';
 void main() {
   late AppDatabase db;
 
-  setUpAll(() => initializeDateFormatting('it_IT'));
+  setUpAll(() {
+    // Il test del backup usa di proposito due database in memoria.
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    return initializeDateFormatting('it_IT');
+  });
   setUp(() => db = AppDatabase(NativeDatabase.memory()));
   tearDown(() => db.close());
 
@@ -869,6 +874,142 @@ void main() {
     await migrated.close();
     await dir.delete(recursive: true);
   });
+  group('etichette', () {
+    Future<int> expense(String note, {Iterable<int> tagIds = const []}) async {
+      final spesa = await cat('Spesa');
+      final main = (await db.getAccounts()).single;
+      return db.addTransaction(
+        type: TxType.expense,
+        amountCents: 1000,
+        categoryId: spesa.id,
+        accountId: main.id,
+        date: DateTime(2026, 11, 4),
+        note: note,
+        tagIds: tagIds,
+      );
+    }
+
+    Future<List<TransactionWithCategory>> all() =>
+        db.watchTransactionsBetween(DateTime(2000), DateTime(2100)).first;
+
+    test('nomi senza distinzione di maiuscole, in ordine alfabetico', () async {
+      final trip = await db.createTag(name: ' Vacanza ', color: 1);
+      expect(await db.createTag(name: 'vacanza', color: 2), trip);
+      await db.createTag(name: 'casa', color: 3);
+      final tags = await db.getTags();
+      expect(tags.map((t) => t.name), ['casa', 'Vacanza']);
+      expect(tags.last.color, 1);
+    });
+
+    test('un movimento con più etichette; sostituirle e contarle', () async {
+      final trip = await db.createTag(name: 'Vacanza', color: 1);
+      final work = await db.createTag(name: 'Lavoro', color: 2);
+      final id = await expense('Cena', tagIds: [trip, work]);
+      await expense('Pane');
+
+      var txs = await all();
+      final cena = txs.firstWhere((t) => t.tx.id == id);
+      expect(cena.tags.map((t) => t.name), ['Lavoro', 'Vacanza']);
+      expect(cena.hasTag(trip), isTrue);
+      expect(txs.firstWhere((t) => t.tx.note == 'Pane').tags, isEmpty);
+      expect(await db.watchTagUsage().first, {trip: 1, work: 1});
+
+      await db.setTransactionTags(id, [work]);
+      txs = await all();
+      expect(txs.firstWhere((t) => t.tx.id == id).tags.single.id, work);
+      expect(await db.watchTagUsage().first, {work: 1});
+    });
+
+    test('eliminando l\'etichetta il movimento resta', () async {
+      final trip = await db.createTag(name: 'Vacanza', color: 1);
+      final id = await expense('Hotel', tagIds: [trip]);
+      await db.deleteTag(trip);
+      final tx = (await all()).single;
+      expect(tx.tx.id, id);
+      expect(tx.tags, isEmpty);
+      expect(await db.watchTagUsage().first, isEmpty);
+    });
+
+    test('eliminando il movimento spariscono i collegamenti; Annulla li '
+        'ripristina', () async {
+      final trip = await db.createTag(name: 'Vacanza', color: 1);
+      await expense('Hotel', tagIds: [trip]);
+      final tx = (await all()).single;
+      await db.deleteTransaction(tx.tx.id);
+      expect(await db.watchTagUsage().first, isEmpty);
+      expect(await db.getTags(), hasLength(1));
+
+      await db.restoreTransaction(
+        tx.tx,
+        tagIds: [for (final t in tx.tags) t.id],
+      );
+      expect((await all()).single.tags.single.name, 'Vacanza');
+    });
+
+    test('i dati di esempio hanno il weekend a Roma', () async {
+      await insertSampleData(db, now: DateTime(2026, 11, 6));
+      final tag = (await db.getTags()).single;
+      expect(tag.name, 'Weekend a Roma');
+      final tagged = (await all()).where((t) => t.hasTag(tag.id));
+      expect(tagged.map((t) => t.tx.note),
+          unorderedEquals(['Treno e hotel', 'Cena a Trastevere', 'Musei Vaticani']));
+    });
+
+    test('backup e ripristino conservano le etichette', () async {
+      final trip = await db.createTag(name: 'Vacanza', color: 1);
+      await expense('Hotel', tagIds: [trip]);
+      final backup = await db.createBackup();
+      expect(backup.tags, 1);
+      final copy = AppDatabase(NativeDatabase.memory());
+      await copy.restoreBackup(
+        BackupFile.parse(backup.encode(), currentSchemaVersion: 9),
+      );
+      final txs = await copy
+          .watchTransactionsBetween(DateTime(2000), DateTime(2100))
+          .first;
+      expect(txs.single.tags.single.name, 'Vacanza');
+      await copy.close();
+    });
+  });
+
+  test('migrazione v8 -> v9: etichette utilizzabili, movimenti invariati', () async {
+    final dir = await Directory.systemTemp.createTemp('financee_migr_');
+    final file = File('${dir.path}/v8.sqlite');
+    // Un database attuale senza le tabelle delle etichette è uno schema v8.
+    final fresh = AppDatabase(NativeDatabase(file));
+    final spesa = (await fresh.getCategories())
+        .firstWhere((c) => c.name == 'Spesa');
+    await fresh.addTransaction(
+      type: TxType.expense,
+      amountCents: 4520,
+      categoryId: spesa.id,
+      accountId: (await fresh.getAccounts()).single.id,
+      date: DateTime(2026, 11, 4),
+      note: 'Esselunga',
+    );
+    await fresh.close();
+    final raw = sqlite3.open(file.path);
+    raw.execute('DROP TABLE transaction_tags');
+    raw.execute('DROP TABLE tags');
+    raw.execute('PRAGMA user_version = 8');
+    raw.close();
+
+    final migrated = AppDatabase(NativeDatabase(file));
+    var txs = await migrated
+        .watchTransactionsBetween(DateTime(2000), DateTime(2100))
+        .first;
+    expect(txs.single.tx.note, 'Esselunga');
+    expect(txs.single.tags, isEmpty);
+    final tag = await migrated.createTag(name: 'Casa', color: 1);
+    await migrated.setTransactionTags(txs.single.tx.id, [tag]);
+    txs = await migrated
+        .watchTransactionsBetween(DateTime(2000), DateTime(2100))
+        .first;
+    expect(txs.single.tags.single.name, 'Casa');
+    await migrated.close();
+    await dir.delete(recursive: true);
+  });
+
   test('migrazione v7 -> v8: spese ricorrenti, movimenti non collegati', () async {
     final dir = await Directory.systemTemp.createTemp('financee_migr_');
     final file = File('${dir.path}/v7.sqlite');

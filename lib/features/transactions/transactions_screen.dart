@@ -46,6 +46,9 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   /// il filtro della scheda Movimenti.
   int? _scopeAccountId;
 
+  /// Etichetta scelta, `null` per tutte.
+  int? _tagId;
+
   @override
   void initState() {
     super.initState();
@@ -53,6 +56,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     if (f == null) return;
     _scope = f;
     _scopeAccountId = f.account?.id;
+    _tagId = f.tag?.id;
     _query = f.query?.trim() ?? '';
     _search.text = _query;
     _filter = switch (f.type) {
@@ -68,6 +72,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       _scope = null;
       _query = '';
       _filter = _TypeFilter.all;
+      _tagId = null;
     });
   }
 
@@ -91,15 +96,13 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         if (_filter == _TypeFilter.expense && t.isIncome) return false;
         if (_filter == _TypeFilter.income && !t.isIncome) return false;
         if (accountId != null && !t.involves(accountId)) return false;
-        return q.isEmpty ||
-            t.tx.note.toLowerCase().contains(q) ||
-            t.category.name.toLowerCase().contains(q) ||
-            t.accountLabel.toLowerCase().contains(q) ||
-            (t.debt?.name.toLowerCase().contains(q) ?? false);
+        if (_tagId != null && !t.hasTag(_tagId!)) return false;
+        return q.isEmpty || MovementsFilter.matchesText(t, q);
       case TransferWithAccounts t:
         if (_filter == _TypeFilter.expense || _filter == _TypeFilter.income) {
           return false;
         }
+        if (_tagId != null) return false;
         if (accountId != null && !t.involves(accountId)) return false;
         return q.isEmpty ||
             'trasferimento'.contains(q) ||
@@ -140,7 +143,10 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
             onPressed: () async {
               switch (m) {
                 case TransactionWithCategory t:
-                  await db.restoreTransaction(t.tx);
+                  await db.restoreTransaction(
+                    t.tx,
+                    tagIds: [for (final tag in t.tags) tag.id],
+                  );
                 case TransferWithAccounts t:
                   await db.restoreTransfer(t.transfer);
               }
@@ -160,6 +166,11 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         ? ref.watch(monthMovementsProvider)
         : ref.watch(rangeMovementsProvider((scope.start, scope.end)));
     final accounts = ref.watch(accountsProvider).asData?.value ?? const [];
+    final tags = ref.watch(tagsProvider).asData?.value ?? const [];
+    // Un'etichetta appena eliminata non filtra più niente.
+    if (_tagId != null && tags.isNotEmpty && !tags.any((t) => t.id == _tagId)) {
+      _tagId = null;
+    }
     final accountId =
         scope == null ? ref.watch(accountFilterProvider) : _scopeAccountId;
     void setAccount(int? id) => scope == null
@@ -195,6 +206,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                   else
                     _ScopeHeader(
                       filter: scope,
+                      tag: tags.where((t) => t.id == _tagId).firstOrNull,
                       items: visible,
                       type: _filter,
                       accountId: accountId,
@@ -204,7 +216,9 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                   TextField(
                     controller: _search,
                     decoration: InputDecoration(
-                      hintText: 'Cerca per descrizione, categoria, conto o debito',
+                      hintText: tags.isEmpty
+                          ? 'Cerca per descrizione, categoria, conto o debito'
+                          : 'Cerca per descrizione, categoria, conto, etichetta…',
                       prefixIcon: const Icon(Icons.search_rounded),
                       suffixIcon: _query.isEmpty
                           ? null
@@ -255,6 +269,30 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                       ],
                     ),
                   ],
+                  if (tags.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    _ChipRow(
+                      children: [
+                        ChoiceChip(
+                          avatar: const Icon(Icons.sell_outlined, size: 18),
+                          label: const Text('Tutte le etichette'),
+                          selected: _tagId == null,
+                          onSelected: (_) => setState(() => _tagId = null),
+                        ),
+                        for (final t in tags)
+                          ChoiceChip(
+                            avatar: Icon(
+                              Icons.sell_rounded,
+                              size: 18,
+                              color: Color(t.color),
+                            ),
+                            label: Text(t.name),
+                            selected: _tagId == t.id,
+                            onSelected: (_) => setState(() => _tagId = t.id),
+                          ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -268,6 +306,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 items: visible ?? const [],
                 isFiltered: _query.isNotEmpty ||
                     _filter != _TypeFilter.all ||
+                    _tagId != null ||
                     scope != null,
                 account: filteredAccount,
                 showAccount: accounts.length > 1 && accountId == null,
@@ -287,6 +326,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
 class _ScopeHeader extends StatelessWidget {
   const _ScopeHeader({
     required this.filter,
+    required this.tag,
     required this.items,
     required this.type,
     required this.accountId,
@@ -294,6 +334,9 @@ class _ScopeHeader extends StatelessWidget {
   });
 
   final MovementsFilter filter;
+
+  /// Etichetta scelta nella pagina (all'inizio quella del filtro).
+  final TagEntity? tag;
   final List<Movement>? items;
   final _TypeFilter type;
   final int? accountId;
@@ -334,7 +377,17 @@ class _ScopeHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${filter.categoryLabel} · ${filter.periodLabel}',
+                  [
+                    if (filter.categories.isNotEmpty ||
+                        filter.type != null ||
+                        tag == null)
+                      MovementsFilter(
+                        categories: filter.categories,
+                        type: filter.type,
+                      ).categoryLabel,
+                    ?tag?.name,
+                    filter.periodLabel,
+                  ].join(' · '),
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),

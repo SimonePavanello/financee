@@ -5,9 +5,13 @@ import 'package:drift/drift.dart';
 import '../core/utils/formatters.dart';
 import 'app_database.dart';
 
+/// Colore dell'etichetta dei dati di esempio (arancio).
+const kSampleTagColor = 0xFFF97316;
+
 /// Genera sei mesi di movimenti realistici per esplorare l'app.
 /// Usa le categorie predefinite (se rinominate, quei movimenti vengono
 /// saltati) e crea, se mancano, i conti "Contanti" e "Risparmi".
+/// Le spese di un weekend a Roma hanno l'etichetta "Weekend a Roma".
 /// Restituisce il numero di righe inserite (movimenti + trasferimenti).
 Future<int> insertSampleData(AppDatabase db, {DateTime? now}) async {
   final categories = await db.getCategories();
@@ -35,6 +39,8 @@ Future<int> insertSampleData(AppDatabase db, {DateTime? now}) async {
   accounts = await db.getAccounts();
 
   final rows = <TransactionsCompanion>[];
+  // Movimenti con l'etichetta del weekend a Roma: (giorno, descrizione).
+  final romeTrip = <(DateTime, String)>[];
   final transfers = <TransfersCompanion>[];
 
   T pick<T>(List<T> items) => items[rnd.nextInt(items.length)];
@@ -133,12 +139,46 @@ Future<int> insertSampleData(AppDatabase db, {DateTime? now}) async {
       add('Salute', 12 + rnd.nextInt(30).toDouble(), day(1 + rnd.nextInt(27)), 'Farmacia',
           account: cash);
     }
-    if (m == 2) add('Viaggi', 320, day(12), 'Weekend a Roma');
+    if (m == 2) {
+      for (final (category, amount, d, note) in [
+        ('Viaggi', 320.0, 12, 'Treno e hotel'),
+        ('Ristoranti e bar', 46.0, 12, 'Cena a Trastevere'),
+        ('Svago', 22.0, 13, 'Musei Vaticani'),
+      ]) {
+        add(category, amount, day(d), note);
+        romeTrip.add((day(d), note));
+      }
+    }
     if (m == 4) add('Regali', 45, day(18), 'Regalo compleanno Marta', account: cash);
     if (m == 5) add('Istruzione', 120, day(10), 'Corso di inglese');
   }
 
   await db.insertTransactions(rows);
   await db.insertTransfers(transfers);
+  await _tagRomeTrip(db, romeTrip.where((t) => !t.$1.isAfter(today)));
   return rows.length + transfers.length;
+}
+
+Future<void> _tagRomeTrip(
+  AppDatabase db,
+  Iterable<(DateTime, String)> trip,
+) async {
+  if (trip.isEmpty) return;
+  final first = trip.first.$1;
+  final txs = await db
+      .watchTransactionsBetween(first, first.add(const Duration(days: 3)))
+      .first;
+  final ids = [
+    for (final t in txs)
+      if (trip.any((r) => r.$1 == t.tx.date && r.$2 == t.tx.note)) t.tx.id,
+  ];
+  if (ids.isEmpty) return;
+  final tagId = await db.createTag(
+    name: 'Weekend a Roma',
+    color: kSampleTagColor,
+  );
+  for (final id in ids) {
+    final current = txs.firstWhere((t) => t.tx.id == id).tags;
+    await db.setTransactionTags(id, {...current.map((t) => t.id), tagId});
+  }
 }

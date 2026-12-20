@@ -307,6 +307,8 @@ class _PreviewCard extends ConsumerWidget {
                     'spese ricorrenti',
                   ),
                 ),
+              if (backup.tags > 0)
+                _Pill(plural(backup.tags, 'etichetta', 'etichette')),
             ],
           ),
           const SizedBox(height: 12),

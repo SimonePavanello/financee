@@ -3,8 +3,8 @@ import '../data/app_database.dart';
 import '../data/models.dart';
 
 /// Filtro con cui aprire la pagina Movimenti, preparato dall'assistente
-/// ("mostrami i movimenti"): categorie, intervallo di date, conto, tipo e
-/// testo da cercare. Tutti i campi sono facoltativi.
+/// ("mostrami i movimenti") o dalle etichette: categorie, intervallo di date,
+/// conto, tipo, etichetta e testo da cercare. Tutti i campi sono facoltativi.
 class MovementsFilter {
   const MovementsFilter({
     this.categories = const [],
@@ -13,6 +13,7 @@ class MovementsFilter {
     this.account,
     this.type,
     this.query,
+    this.tag,
   });
 
   final List<CategoryEntity> categories;
@@ -28,8 +29,11 @@ class MovementsFilter {
   /// `null` = entrate e uscite.
   final TxType? type;
 
-  /// Testo da cercare (descrizione, categoria, conto, debito).
+  /// Testo da cercare (descrizione, categoria, conto, debito, etichette).
   final String? query;
+
+  /// Solo i movimenti con questa etichetta.
+  final TagEntity? tag;
 
   /// Inizio dell'intervallo da leggere (incluso).
   DateTime get start => from ?? DateTime(1970);
@@ -51,20 +55,22 @@ class MovementsFilter {
         categories.any((c) => c.id == m.category.id);
   }
 
+  /// `true` se [m] ha l'etichetta del filtro (sempre, se il filtro non ne
+  /// indica). I trasferimenti non hanno etichette.
+  bool matchesTag(Movement m) =>
+      tag == null || (m is TransactionWithCategory && m.hasTag(tag!.id));
+
   /// `true` se [m] rispetta tutto il filtro.
   bool matches(Movement m) {
     if (m.date.isBefore(start) || !m.date.isBefore(end)) return false;
     if (!matchesCategory(m)) return false;
+    if (!matchesTag(m)) return false;
     final q = query?.trim().toLowerCase() ?? '';
     switch (m) {
       case TransactionWithCategory t:
         if (type != null && t.tx.type != type) return false;
         if (account != null && !t.involves(account!.id)) return false;
-        return q.isEmpty ||
-            t.tx.note.toLowerCase().contains(q) ||
-            t.category.name.toLowerCase().contains(q) ||
-            t.accountLabel.toLowerCase().contains(q) ||
-            (t.debt?.name.toLowerCase().contains(q) ?? false);
+        return q.isEmpty || matchesText(t, q);
       case TransferWithAccounts t:
         if (type != null) return false;
         if (account != null && !t.involves(account!.id)) return false;
@@ -76,8 +82,19 @@ class MovementsFilter {
     }
   }
 
+  /// `true` se [q] (in minuscolo) compare in descrizione, categoria, conto,
+  /// debito o etichette del movimento.
+  static bool matchesText(TransactionWithCategory t, String q) =>
+      t.tx.note.toLowerCase().contains(q) ||
+      t.category.name.toLowerCase().contains(q) ||
+      t.accountLabel.toLowerCase().contains(q) ||
+      (t.debt?.name.toLowerCase().contains(q) ?? false) ||
+      t.tags.any((tag) => tag.name.toLowerCase().contains(q));
+
   /// "Ristoranti e bar", "Spesa, Ristoranti e bar", "Tutte le uscite"…
+  /// Con un'etichetta e nessuna categoria, il nome dell'etichetta.
   String get categoryLabel {
+    if (categories.isEmpty && tag != null && type == null) return tag!.name;
     if (categories.isEmpty) {
       return switch (type) {
         TxType.expense => 'Tutte le uscite',
@@ -109,6 +126,7 @@ class MovementsFilter {
   /// Descrizione completa, per il pulsante e l'intestazione.
   String get label => [
     categoryLabel,
+    if (tag != null && (categories.isNotEmpty || type != null)) tag!.name,
     periodLabel,
     if (account != null) account!.name,
     if (query?.trim().isNotEmpty ?? false) '"${query!.trim()}"',

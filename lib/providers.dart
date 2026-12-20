@@ -358,6 +358,18 @@ final categoryUsageProvider = StreamProvider<Map<int, int>>(
 );
 
 // -----------------------------------------------------------------------------
+// Etichette
+// -----------------------------------------------------------------------------
+
+final tagsProvider = StreamProvider<List<TagEntity>>(
+  (ref) => ref.watch(databaseProvider).watchTags(),
+);
+
+final tagUsageProvider = StreamProvider<Map<int, int>>(
+  (ref) => ref.watch(databaseProvider).watchTagUsage(),
+);
+
+// -----------------------------------------------------------------------------
 // Budget
 // -----------------------------------------------------------------------------
 

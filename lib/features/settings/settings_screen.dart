@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../tags/tags_screen.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/sample_data.dart';
@@ -238,6 +239,7 @@ class _OrganizeCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final alerts = ref.watch(budgetAlertCountProvider);
+    final tags = ref.watch(tagsProvider).asData?.value ?? const [];
     ref.watch(tabOrderProvider);
     final order = ref.read(tabOrderProvider.notifier);
     return AppCard(
@@ -249,7 +251,7 @@ class _OrganizeCard extends ConsumerWidget {
             padding: EdgeInsets.symmetric(horizontal: 8),
             child: SectionHeader(
               title: 'Organizza',
-              subtitle: 'Categorie, budget e schede della barra',
+              subtitle: 'Categorie, budget, etichette e schede della barra',
             ),
           ),
           const SizedBox(height: 8),
@@ -269,6 +271,22 @@ class _OrganizeCard extends ConsumerWidget {
             ),
             trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () => openBudgetsAndCategories(context),
+          ),
+          ListTile(
+            leading: const Icon(Icons.sell_outlined),
+            title: const Text('Etichette'),
+            subtitle: Text(
+              tags.isEmpty
+                  ? 'Raggruppa movimenti di categorie diverse'
+                  : tags.length <= 3
+                  ? tags.map((t) => t.name).join(', ')
+                  : '${tags.take(2).map((t) => t.name).join(', ')} e altre '
+                        '${tags.length - 2}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => openTags(context),
           ),
           ListTile(
             leading: const Icon(Icons.swap_horiz_rounded),

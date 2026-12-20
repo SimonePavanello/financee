@@ -83,6 +83,13 @@ personalizzabili con 18 colori e 51 icone, da **Impostazioni → Organizza →
 Budget e categorie**; eliminandone una, i movimenti vengono spostati, mai
 persi.
 
+**Etichette** per raggruppare movimenti di categorie diverse, come
+"Vacanza Sardegna" o "Lavori casa": un movimento può averne più d'una, le
+crei al volo dal modulo del movimento e le gestisci da **Impostazioni →
+Organizza → Etichette**. In Movimenti filtri per etichetta, nei Report vedi
+il totale di ognuna con le categorie principali, e l'export CSV le riporta
+in una colonna.
+
 ### 🔁 Spese ricorrenti
 Affitto, bollette, abbonamenti e rate con frequenza settimanale, mensile,
 ogni 2, 3 o 6 mesi o annuale, e data di fine facoltativa. Per ognuna scegli
@@ -162,6 +169,8 @@ Poi puoi:
   una domanda («da quale conto?»), il microfono si riapre da solo.
 - **Scansionare uno scontrino**: nel nuovo movimento, *Scansiona scontrino*
   legge la foto e compila importo, data, categoria e descrizione.
+- **Rispondere sulle etichette**: «quanto ho speso per la vacanza in
+  Sardegna?», «in cosa ho speso di più al weekend a Roma?».
 - **Vedere i movimenti di cui parla**: dopo «quanto ho speso in ristoranti
   a novembre?» il pulsante **Vedi movimenti** apre la lista già filtrata.
 - **Gestire i budget**: «come sto messo coi budget?», «metti 300 al mese

@@ -144,6 +144,36 @@ class CsvReportBuilder {
     _addCategorySection(rows, 'ENTRATE PER CATEGORIA', s.incomeByCategory,
         s.incomeCents, 'entrate');
 
+    // Etichette
+    if (data.tags.isNotEmpty) {
+      rows
+        ..add(['PER ETICHETTA'])
+        ..add([
+          'Etichetta',
+          'Uscite ($currencySymbol)',
+          'Entrate ($currencySymbol)',
+          'N. movimenti',
+          'Categorie principali',
+        ]);
+      for (final t in data.tags) {
+        rows.add([
+          _text(t.tag.name),
+          _money(t.expenseCents),
+          _money(t.incomeCents),
+          t.count,
+          _text(
+            t.expenseByCategory
+                .take(3)
+                .map((c) => '${c.category.name} ${formatPercent(c.share)}')
+                .join(', '),
+          ),
+        ]);
+      }
+      rows
+        ..add(['Un movimento con più etichette conta in ognuna'])
+        ..add([]);
+    }
+
     // Andamento mensile
     if (data.months.length > 1) {
       rows
@@ -202,6 +232,7 @@ class CsvReportBuilder {
         'Entrata ($currencySymbol)',
         'Uscita ($currencySymbol)',
         'Saldo progressivo ($currencySymbol)',
+        'Etichette',
       ]);
     if (ascending.isEmpty) {
       rows.add(['Nessun movimento nel periodo']);
@@ -219,6 +250,7 @@ class CsvReportBuilder {
         t.isIncome ? _money(t.tx.amountCents) : '',
         t.isIncome ? '' : _money(t.tx.amountCents),
         _money(running),
+        _tags(t),
       ]);
     }
     if (ascending.isNotEmpty) {
@@ -246,7 +278,15 @@ class CsvReportBuilder {
   /// tornano.
   String buildTransactionsTable(ReportData data) {
     final rows = <List<Object?>>[
-      ['Data', 'Tipo', 'Categoria', 'Conto', 'Descrizione', 'Importo ($currencySymbol)'],
+      [
+        'Data',
+        'Tipo',
+        'Categoria',
+        'Conto',
+        'Descrizione',
+        'Importo ($currencySymbol)',
+        'Etichette',
+      ],
     ];
     final movements = mergeMovements(data.transactions, data.transfers).reversed;
     for (final m in movements) {
@@ -262,6 +302,7 @@ class CsvReportBuilder {
               _text(account.name),
               _text(t.tx.note),
               _money(cents),
+              _tags(t),
             ]);
           }
         case TransferWithAccounts t:
@@ -331,6 +372,10 @@ class CsvReportBuilder {
   }
 
   String _money(int cents) => _amount.format(cents / 100);
+
+  /// Etichette del movimento in una cella: "Vacanza, Lavoro".
+  String _tags(TransactionWithCategory t) =>
+      _text(t.tags.map((tag) => tag.name).join(', '));
 
   /// "Conto principale" oppure, per una spesa pagata in parte con i buoni,
   /// "Conto principale 40,00 € + Buoni pasto 140,00 €".

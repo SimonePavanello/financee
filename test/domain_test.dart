@@ -96,6 +96,24 @@ TransactionWithCategory _split(
       _vouchers,
     );
 
+TagEntity _tag(int id, String name) => TagEntity(
+      id: id,
+      name: name,
+      color: 0xFFF97316,
+      createdAt: DateTime(2026),
+    );
+
+/// [t] con le etichette [tags] (in ordine alfabetico, come dal database).
+TransactionWithCategory _tagged(TransactionWithCategory t, List<TagEntity> tags) =>
+    TransactionWithCategory(
+      t.tx,
+      t.category,
+      t.account,
+      t.voucherAccount,
+      t.debt,
+      [...tags]..sort((a, b) => a.name.compareTo(b.name)),
+    );
+
 TransferWithAccounts _transfer(
   AccountEntity from,
   AccountEntity to,
@@ -250,9 +268,10 @@ void main() {
       final start = lines.indexOf('DETTAGLIO MOVIMENTI') + 2;
       expect(lines[start],
           startsWith('01/11/2026;Domenica;Entrata;Stipendio;Conto principale;'));
-      expect(lines[start], endsWith(';2000,00;;2000,00'));
-      expect(lines[start + 1], endsWith(';;650,00;1350,00'));
-      expect(lines[start + 2], endsWith(';;45,20;1304,80'));
+      // L'ultima colonna (etichette) è vuota.
+      expect(lines[start], endsWith(';2000,00;;2000,00;'));
+      expect(lines[start + 1], endsWith(';;650,00;1350,00;'));
+      expect(lines[start + 2], endsWith(';;45,20;1304,80;'));
       expect(lines[start + 3], 'TOTALE;;;;;;2000,00;695,20;1304,80');
     });
 
@@ -290,6 +309,36 @@ void main() {
       final csv = builder.buildFullReport(year);
       expect(csv, contains('ANDAMENTO MENSILE'));
       expect(csv, contains('Novembre 2026;2000,00;695,20;1304,80;1304,80'));
+    });
+
+    test('etichette: colonna nei movimenti e sezione per etichetta', () {
+      final trip = _tag(1, 'Vacanza');
+      final work = _tag(2, 'Lavoro');
+      final tagged = [
+        _tagged(_tx(_casa, 30000, DateTime(2026, 11, 10), 'Hotel'), [trip]),
+        _tagged(
+          _tx(_spesa, 4000, DateTime(2026, 11, 11), 'Cena'),
+          [trip, work],
+        ),
+        _tx(_spesa, 1000, DateTime(2026, 11, 12), 'Pane'),
+      ];
+      // Come dal database: dal più recente.
+      final report = ReportData.compute(period, tagged.reversed.toList());
+      expect(report.tags.map((t) => t.tag.name), ['Vacanza', 'Lavoro']);
+      expect(report.tags.first.expenseCents, 34000);
+      expect(report.tags.first.count, 2);
+      expect(report.tags.last.expenseCents, 4000);
+
+      final csv = builder.buildFullReport(report);
+      expect(csv, contains('PER ETICHETTA'));
+      expect(csv, contains('Vacanza;340,00;0,00;2;Casa 88,2%, Spesa 11,8%'));
+      expect(csv, contains(';40,00;-340,00;Lavoro, Vacanza'));
+      final table = builder.buildTransactionsTable(report);
+      expect(table, contains('Importo (€);Etichette'));
+      expect(table, contains('Cena;-40,00;Lavoro, Vacanza'));
+      expect(table, contains('Pane;-10,00;'));
+      // Senza etichette nel periodo la sezione non c'è.
+      expect(builder.buildFullReport(data), isNot(contains('PER ETICHETTA')));
     });
 
     test('nome del file', () {
