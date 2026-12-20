@@ -316,6 +316,55 @@ void main() {
         final r = (await snapshot()).runTool('check_affordability', {});
         expect(r['error'], contains('Importo'));
       });
+
+      test('usa la previsione dei prossimi mesi', () async {
+        // Affitto di 2.000 € al mese: il margine diventa -1.500 € e il
+        // saldo previsto (6.500 € a fine dicembre) finisce sotto zero.
+        final r = (await base()).runTool('check_affordability', {
+          'amount': 2000,
+          'monthly': true,
+        });
+        final forecast = r['forecast_after_purchase']! as Map;
+        expect(forecast['end_of_this_month'], 4500.0);
+        expect(forecast['in_3_months'], 0.0);
+        expect(forecast['lowest'], -13500.0);
+        expect(forecast['lowest_month'], '2027-12');
+        expect((r['reasons']! as List).join(), contains('sotto zero'));
+      });
+    });
+
+    test('get_forecast: saldo previsto a fine mese', () async {
+      final account = (await db.getAccounts()).first;
+      await db.updateAccount(account.copyWith(initialBalanceCents: 300000));
+      for (var m = 6; m <= 11; m++) {
+        await add('Stipendio', 200000, DateTime(2026, m, 27));
+        await add('Spesa', 150000, DateTime(2026, m, 10));
+      }
+      final s = await snapshot();
+
+      final r = s.runTool('get_forecast', {});
+      expect(r['months_averaged'], 3);
+      expect(r['total'], {
+        'today': 6000.0,
+        'end_of_2026-12': 6500.0,
+        'end_of_2027-03': 8000.0,
+        'end_of_2027-06': 9500.0,
+        'end_of_2027-12': 12500.0,
+      });
+      expect(r['monthly_average'], containsPair('net', 500.0));
+      expect(r['going_below_zero'], isEmpty);
+
+      final june = s.runTool('get_forecast', {
+        'month': '2027-06',
+        'account': account.name.toLowerCase(),
+      });
+      expect(june['account'], {
+        'name': account.name,
+        'today': 6000.0,
+        'end_of_2027-06': 9500.0,
+      });
+      expect(s.runTool('get_forecast', {'month': '2028-06'}), contains('error'));
+      expect(s.runTool('get_forecast', {'account': 'Boh'}), contains('error'));
     });
 
     test('show_transactions prepara il filtro con numero e totale', () async {

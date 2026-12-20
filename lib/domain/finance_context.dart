@@ -3,7 +3,9 @@ import '../data/app_database.dart';
 import '../data/models.dart';
 import 'budgets.dart';
 import 'debts.dart';
+import 'forecast.dart';
 import 'movements_filter.dart';
+import 'recurring_expenses.dart';
 import 'savings_goals.dart';
 
 /// Fotografia dei dati dell'utente da dare all'assistente: un riepilogo
@@ -24,6 +26,7 @@ class FinanceSnapshot {
     this.debts = const [],
     this.budgets = const [],
     this.budgetWarningPercent = kDefaultBudgetWarningPercent,
+    this.recurring = const [],
   }) : transactions = [...transactions]
          ..sort((a, b) => b.tx.date.compareTo(a.tx.date));
 
@@ -48,6 +51,39 @@ class FinanceSnapshot {
 
   /// Percentuale del budget oltre cui si avvisa.
   final int budgetWarningPercent;
+
+  /// Spese ricorrenti impostate nell'app, per la previsione del saldo.
+  final List<RecurringExpenseItem> recurring;
+
+  /// Previsione del saldo nei prossimi mesi. [balances] contano anche i
+  /// movimenti con data futura, che la previsione aggiunge nel loro giorno.
+  late final BalanceForecast forecast = () {
+    final day = DateTime(today.year, today.month, today.day);
+    final current = {...balances};
+    void undo(int accountId, DateTime date, int cents) {
+      if (DateTime(date.year, date.month, date.day).isAfter(day)) {
+        current[accountId] = (current[accountId] ?? 0) - cents;
+      }
+    }
+
+    for (final t in transactions) {
+      for (final id in [t.account.id, ?t.voucherAccount?.id]) {
+        undo(id, t.tx.date, t.signedCentsFor(id));
+      }
+    }
+    for (final t in transfers) {
+      undo(t.from.id, t.date, -t.amountCents);
+      undo(t.to.id, t.date, t.amountCents);
+    }
+    return BalanceForecast.compute(
+      today: day,
+      accounts: accounts,
+      balances: current,
+      transactions: transactions,
+      transfers: transfers,
+      recurring: recurring,
+    );
+  }();
 
   /// Mesi di storico riassunti nel prompt di sistema.
   static const summaryMonths = 12;
@@ -106,7 +142,17 @@ class FinanceSnapshot {
         'numeri che lo giustificano (saldo dopo l\'acquisto, margine '
         'mensile medio, mesi di spese coperti) e, se non è sostenibile '
         'subito, come renderlo possibile (quanti mesi aspettare, quanto '
-        'mettere da parte al mese, rate). Se manca l\'importo, chiedilo.',
+        'mettere da parte al mese, rate). Se manca l\'importo, chiedilo. '
+        'Il risultato contiene anche la previsione dei prossimi mesi: se il '
+        'saldo previsto dopo la spesa scende sotto zero, dillo e indica il '
+        'mese.',
+      )
+      ..writeln(
+        '- Domande sul futuro come "quanto avrò a giugno?", "arrivo a fine '
+        'mese?", "andrò in rosso?": usa get_forecast. Dai il saldo previsto '
+        'e ricorda in una riga che è una stima (spese ricorrenti nel loro '
+        'giorno, il resto dalla media degli ultimi mesi). Se un conto va '
+        'sotto zero, avvisa e indica quando.',
       )
       ..writeln(
         '- Puoi registrare una spesa o un\'entrata con add_transaction, ma '
@@ -583,6 +629,34 @@ class FinanceSnapshot {
         },
       },
     },
+    {
+      'type': 'function',
+      'function': {
+        'name': 'get_forecast',
+        'description':
+            'Previsione del saldo dei conti a fine mese, dal mese in corso a '
+            '$kForecastMonths mesi avanti: spese ricorrenti e movimenti con '
+            'data futura nel loro giorno, entrate, spese variabili e '
+            'trasferimenti dalla media degli ultimi mesi interi. Indica '
+            'anche i conti che andrebbero sotto zero.',
+        'parameters': {
+          'type': 'object',
+          'properties': {
+            'month': {
+              'type': 'string',
+              'description':
+                  'Facoltativo: mese di cui dare il saldo a fine mese, '
+                  'YYYY-MM (dal mese in corso a $kForecastMonths mesi '
+                  'avanti).',
+            },
+            'account': {
+              'type': 'string',
+              'description': 'Facoltativo: nome del conto.',
+            },
+          },
+        },
+      },
+    },
   ];
 
   /// Gli stessi strumenti nel formato della Responses API, raccolti in un
@@ -610,6 +684,7 @@ class FinanceSnapshot {
         'search_transactions' => _search(args),
         'find_recurring_expenses' => _recurring(),
         'check_affordability' => checkAffordability(args),
+        'get_forecast' => getForecast(args),
         'show_transactions' => prepareMovementsFilter(args).result,
         'get_budgets' => _getBudgets(args),
         'set_budget' => prepareBudget(args).result,
@@ -701,6 +776,28 @@ class FinanceSnapshot {
         : double.parse((balance / avgExpense).toStringAsFixed(1));
     final emergencyTarget = avgExpense * emergencyMonths;
 
+    // Previsione dei conti liquidi a fine mese, togliendo la spesa: una
+    // tantum subito, a rate fino all'ultima, mensile ogni mese.
+    final liquidIds = {
+      for (final a in accounts)
+        if (a.kind != AccountKind.mealVoucher) a.id,
+    };
+    final afterForecast = [
+      for (var i = 0; i <= kForecastMonths; i++)
+        forecast.accounts
+                .where((a) => liquidIds.contains(a.account.id))
+                .fold<int>(0, (s, a) => s + a.monthEnds[i]) -
+            (monthly
+                ? monthlyCost * (i + 1)
+                : installments != null
+                ? monthlyCost * (i + 1 < installments ? i + 1 : installments)
+                : cents),
+    ];
+    var lowestMonth = 0;
+    for (var i = 1; i < afterForecast.length; i++) {
+      if (afterForecast[i] < afterForecast[lowestMonth]) lowestMonth = i;
+    }
+
     final reasons = <String>[];
     var verdict = 'ok';
     void flag(String level, String reason) {
@@ -718,6 +815,14 @@ class FinanceSnapshot {
         'caution',
         'Sul conto ${account.name} non ci sono abbastanza '
             'soldi: servirebbe spostarne da un altro conto.',
+      );
+    }
+    if (balanceAfter >= 0 && afterForecast[lowestMonth] < 0) {
+      flag(
+        'caution',
+        'Secondo la previsione, a fine '
+            '${_month(forecast.monthEnd(lowestMonth))} il saldo andrebbe '
+            'sotto zero.',
       );
     }
     if (monthlyCost > 0) {
@@ -786,11 +891,103 @@ class FinanceSnapshot {
         'months_of_saving_to_pay_it': double.parse(
           (cents / avgMargin).toStringAsFixed(1),
         ),
+      'forecast_after_purchase': {
+        'end_of_this_month': afterForecast[0] / 100,
+        'in_3_months': afterForecast[3] / 100,
+        'in_6_months': afterForecast[6] / 100,
+        'in_12_months': afterForecast[kForecastMonths] / 100,
+        'lowest': afterForecast[lowestMonth] / 100,
+        'lowest_month': _month(forecast.monthEnd(lowestMonth)),
+      },
       'verdict_hint': verdict,
       'reasons': reasons,
       'rule_of_thumb':
           'Riserva consigliata: $emergencyMonths mesi di spese '
           '(${formatMoney(emergencyTarget)}).',
+    };
+  }
+
+  /// Saldo previsto a fine mese: totale e per conto, per un mese o per gli
+  /// orizzonti standard, con le voci medie e i conti che vanno sotto zero.
+  Map<String, Object?> getForecast(Map<String, Object?> args) {
+    final f = forecast;
+    if (f.isEmpty) return {'error': 'L\'utente non ha conti.'};
+    final accountName = _str(args['account'])?.toLowerCase();
+    final account = accountName == null
+        ? null
+        : f.accounts
+              .where((a) => a.account.name.toLowerCase() == accountName)
+              .firstOrNull;
+    if (accountName != null && account == null) {
+      return {
+        'error': 'Conto "${args['account']}" inesistente.',
+        'accounts': [for (final a in f.accounts) a.account.name],
+      };
+    }
+    List<int> ends(AccountForecast? a) => a?.monthEnds ?? f.totalMonthEnds;
+
+    List<int> offsets = kForecastHorizons;
+    final month = _str(args['month']);
+    if (month != null) {
+      final m = RegExp(r'^(\d{4})-(\d{1,2})$').firstMatch(month);
+      if (m == null) {
+        return {'error': 'Parametro "month" non valido: usa YYYY-MM.'};
+      }
+      final offset =
+          (int.parse(m[1]!) - f.today.year) * 12 +
+          int.parse(m[2]!) -
+          f.today.month;
+      if (offset < 0 || offset > kForecastMonths) {
+        return {
+          'error':
+              'La previsione copre da ${_month(f.monthEnd(0))} a '
+              '${_month(f.monthEnd(kForecastMonths))}.',
+        };
+      }
+      offsets = [offset];
+    }
+
+    Map<String, Object?> balancesFor(AccountForecast? a) => {
+      'today': (a?.currentCents ?? f.currentCents) / 100,
+      for (final o in offsets)
+        'end_of_${_month(f.monthEnd(o))}': ends(a)[o] / 100,
+    };
+
+    return {
+      'months_averaged': f.monthsAveraged,
+      if (account != null)
+        'account': {'name': account.account.name, ...balancesFor(account)}
+      else ...{
+        'total': balancesFor(null),
+        if (f.accounts.length > 1)
+          'accounts': [
+            for (final a in f.accounts)
+              {'name': a.account.name, ...balancesFor(a)},
+          ],
+      },
+      'monthly_average': {
+        'income': f.monthlyIncomeCents / 100,
+        'variable_expenses': f.monthlyVariableExpenseCents / 100,
+        'recurring_expenses': f.recurringMonthlyCents / 100,
+        'net': f.monthlyNetCents / 100,
+      },
+      'top_variable_expenses': [
+        for (final x in f.expenseFlows.take(5))
+          {'category': x.category.name, 'monthly': x.monthlyCents / 100},
+      ],
+      'going_below_zero': [
+        for (final a in f.goingNegative)
+          if (account == null || a == account)
+            {
+              'account': a.account.name,
+              'month': _month(f.monthEnd(a.firstNegativeMonth!)),
+              'balance': a.monthEnds[a.firstNegativeMonth!] / 100,
+            },
+      ],
+      'note':
+          'Stima: spese ricorrenti e movimenti con data futura nel loro '
+          'giorno; entrate, spese variabili e trasferimenti dalla media '
+          'degli ultimi mesi interi.',
     };
   }
 

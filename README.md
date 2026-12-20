@@ -147,6 +147,15 @@ Un traguardo per il saldo di un conto, con scadenza facoltativa. Financee
 calcola quanto manca, quanto serve al mese, il ritmo degli ultimi 3 mesi e
 ti dice se sei in linea, in ritardo o fermo, con la data stimata di arrivo.
 
+### 🔮 Previsione del saldo
+Quanto avrai a fine mese e tra 3, 6 e 12 mesi, in totale e per conto. Le
+spese ricorrenti e i movimenti con data futura cadono nel loro giorno (le
+rate collegate a un debito si fermano quando è saldato); entrate, spese
+variabili per categoria e trasferimenti tra conti seguono la media degli
+ultimi 3 mesi interi, e nel mese in corso conta solo la parte che manca. Il
+grafico unisce il saldo reale degli ultimi 6 mesi e la previsione, e un
+avviso segnala se un conto rischia di andare sotto zero.
+
 ### 📑 Report ed export CSV
 Report per mese, anno o intervallo libero, con ripartizione per categoria e
 andamento mese per mese. Export CSV in due versioni: **report completo**
@@ -171,9 +180,12 @@ Poi puoi:
 - **Chiedere «posso permettermelo?»**: per una spesa una tantum, a rate o
   mensile (abbonamento, affitto). L'app calcola il saldo prima e dopo, il
   margine medio degli ultimi 6 mesi, quanti mesi di spese restano di
-  riserva, ricorrenti, obiettivi e rate. L'assistente dà un verdetto
-  chiaro (*Sì*, *Sì, ma con cautela*, *Meglio di no*) e, se serve, come
-  rendere la spesa possibile.
+  riserva, ricorrenti, obiettivi e rate, e la previsione del saldo dei
+  prossimi mesi dopo la spesa. L'assistente dà un verdetto chiaro (*Sì*,
+  *Sì, ma con cautela*, *Meglio di no*) e, se serve, come rendere la spesa
+  possibile.
+- **Chiedere del futuro**: «quanto avrò a giugno?», «arrivo a fine mese?»,
+  «andrò in rosso?». Risponde con la previsione del saldo.
 - **Registrare movimenti parlando**: «aggiungi una spesa di 12 euro per la
   pizza». Sceglie la categoria e scrive la descrizione; se hai più conti ti
   chiede da quale. Il movimento compare con il pulsante **Annulla**.

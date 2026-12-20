@@ -12,6 +12,7 @@ import 'data/models.dart';
 import 'domain/analytics.dart';
 import 'domain/budgets.dart';
 import 'domain/debts.dart';
+import 'domain/forecast.dart';
 import 'domain/meal_vouchers.dart';
 import 'domain/recurring_expenses.dart';
 import 'domain/savings_goals.dart';
@@ -345,27 +346,58 @@ final debtMovementsProvider = StreamProvider.autoDispose
 
 /// Spese ricorrenti con categoria, conto e spese già generate, dalla
 /// prossima scadenza.
-final recurringExpensesProvider =
-    StreamProvider<List<RecurringExpenseItem>>((ref) {
-  final db = ref.watch(databaseProvider);
-  return combineLatestAll([
-    db.watchRecurringExpenses(),
-    db.watchCategories(),
-    db.watchAccounts(),
-    db.watchRecurringTransactionAmounts(),
-    db.watchDebts(),
-    db.watchDebtPayments(),
-  ]).map(
-    (v) => RecurringExpenseItem.combine(
-      expenses: v[0] as List<RecurringExpenseEntity>,
-      categories: v[1] as List<CategoryEntity>,
-      accounts: v[2] as List<AccountEntity>,
-      recordedAmounts: v[3] as Map<int, Map<DateTime, int>>,
-      debts: DebtSummary.combine(
-        v[4] as List<DebtEntity>,
-        v[5] as Map<int, DebtPayments>,
+final recurringExpensesProvider = StreamProvider<List<RecurringExpenseItem>>(
+  (ref) => watchRecurringItems(ref.watch(databaseProvider)),
+);
+
+/// Le spese ricorrenti pronte da mostrare, aggiornate a ogni modifica.
+Stream<List<RecurringExpenseItem>> watchRecurringItems(AppDatabase db) =>
+    combineLatestAll([
+      db.watchRecurringExpenses(),
+      db.watchCategories(),
+      db.watchAccounts(),
+      db.watchRecurringTransactionAmounts(),
+      db.watchDebts(),
+      db.watchDebtPayments(),
+    ]).map(
+      (v) => RecurringExpenseItem.combine(
+        expenses: v[0] as List<RecurringExpenseEntity>,
+        categories: v[1] as List<CategoryEntity>,
+        accounts: v[2] as List<AccountEntity>,
+        recordedAmounts: v[3] as Map<int, Map<DateTime, int>>,
+        debts: DebtSummary.combine(
+          v[4] as List<DebtEntity>,
+          v[5] as Map<int, DebtPayments>,
+        ),
+        today: DateTime.now(),
       ),
-      today: DateTime.now(),
+    );
+
+// -----------------------------------------------------------------------------
+// Previsione del saldo
+// -----------------------------------------------------------------------------
+
+/// Previsione del saldo dei conti nei prossimi [kForecastMonths] mesi.
+final forecastProvider = StreamProvider.autoDispose<BalanceForecast>((ref) {
+  final db = ref.watch(databaseProvider);
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final from = DateTime(today.year, today.month - kForecastPastMonths);
+  final far = DateTime(today.year + 100);
+  return combineLatestAll([
+    db.watchAccounts(),
+    db.watchAccountBalances(before: today.add(const Duration(days: 1))),
+    db.watchTransactionsBetween(from, far),
+    db.watchTransfersBetween(from, far),
+    watchRecurringItems(db),
+  ]).map(
+    (v) => BalanceForecast.compute(
+      today: today,
+      accounts: v[0] as List<AccountEntity>,
+      balances: v[1] as Map<int, int>,
+      transactions: v[2] as List<TransactionWithCategory>,
+      transfers: v[3] as List<TransferWithAccounts>,
+      recurring: v[4] as List<RecurringExpenseItem>,
     ),
   );
 });

@@ -370,6 +370,7 @@ Future<FinanceSnapshot> loadFinanceSnapshot(Ref ref) async {
     db.getCategories(),
   ).wait;
   final budgets = await db.getBudgets();
+  final recurring = await watchRecurringItems(db).first;
   final today = DateTime.now();
   return FinanceSnapshot(
     today: today,
@@ -387,6 +388,7 @@ Future<FinanceSnapshot> loadFinanceSnapshot(Ref ref) async {
     debts: DebtSummary.combine(debts, debtPayments),
     budgets: budgets,
     budgetWarningPercent: ref.read(budgetWarningPercentProvider),
+    recurring: recurring,
   );
 }
 
