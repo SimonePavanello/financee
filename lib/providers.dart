@@ -191,6 +191,36 @@ class AutoBackupEnabledNotifier extends Notifier<bool> {
   }
 }
 
+/// Impostazione salvata: includere gli allegati nei backup (predefinito sì;
+/// senza, il file è molto più leggero).
+class BackupAttachmentsNotifier extends Notifier<bool> {
+  static const _key = 'backup_include_attachments';
+
+  @override
+  bool build() => ref.watch(sharedPreferencesProvider).getBool(_key) ?? true;
+
+  void set(bool value) {
+    state = value;
+    ref.read(sharedPreferencesProvider).setBool(_key, value);
+  }
+}
+
+final backupAttachmentsProvider =
+    NotifierProvider<BackupAttachmentsNotifier, bool>(
+  BackupAttachmentsNotifier.new,
+);
+
+/// Numero e dimensione totale degli allegati.
+final attachmentsUsageProvider = StreamProvider<({int count, int bytes})>(
+  (ref) => ref.watch(databaseProvider).watchAttachmentsUsage(),
+);
+
+/// Allegati di un movimento, senza il contenuto.
+final transactionAttachmentsProvider = StreamProvider.autoDispose
+    .family<List<AttachmentInfo>, int>(
+  (ref, id) => ref.watch(databaseProvider).watchAttachments(id),
+);
+
 final autoBackupEnabledProvider =
     NotifierProvider<AutoBackupEnabledNotifier, bool>(
   AutoBackupEnabledNotifier.new,

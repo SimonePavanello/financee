@@ -133,3 +133,11 @@ int? parseSignedAmountToCents(String input) {
 /// Centesimi -> testo modificabile nel campo importo ("12,50").
 String centsToInput(int cents) =>
     (cents / 100).toStringAsFixed(2).replaceAll('.', ',');
+
+/// Dimensione di un file: "820 KB", "2,4 MB".
+String formatFileSize(int bytes) {
+  if (bytes < 1024) return '$bytes byte';
+  if (bytes < 1024 * 1024) return '${(bytes / 1024).round()} KB';
+  final mb = bytes / (1024 * 1024);
+  return '${NumberFormat('0.#', 'it_IT').format(mb)} MB';
+}

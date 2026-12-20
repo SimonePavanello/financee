@@ -17,6 +17,7 @@ const kBackupReminderDays = 30;
 Future<BackupFile> createAppBackup(WidgetRef ref) {
   final prefs = ref.read(sharedPreferencesProvider);
   return ref.read(databaseProvider).createBackup(
+    includeAttachments: ref.read(backupAttachmentsProvider),
     settings: {
       for (final k in kBackupSettingKeys)
         if (prefs.get(k) case final Object v) k: v,
@@ -137,6 +138,7 @@ class _BackupSettingsCardState extends ConsumerState<BackupSettingsCard> {
             enabled: !_busy,
             onTap: _export,
           ),
+          const _BackupAttachmentsSwitch(),
           ListTile(
             leading: const Icon(Icons.settings_backup_restore_rounded),
             title: const Text('Ripristina da un backup'),
@@ -154,6 +156,29 @@ class _BackupSettingsCardState extends ConsumerState<BackupSettingsCard> {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Interruttore per includere gli allegati nel backup, solo se ce ne sono.
+class _BackupAttachmentsSwitch extends ConsumerWidget {
+  const _BackupAttachmentsSwitch();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final usage = ref.watch(attachmentsUsageProvider).asData?.value;
+    if (usage == null || usage.count == 0) return const SizedBox.shrink();
+    final include = ref.watch(backupAttachmentsProvider);
+    return SwitchListTile(
+      secondary: const Icon(Icons.attach_file_rounded),
+      title: const Text('Includi gli allegati'),
+      subtitle: Text(
+        '${plural(usage.count, 'allegato', 'allegati')}, '
+        '${formatFileSize(usage.bytes)}'
+        '${include ? '' : ': senza, il ripristino non li riporta'}',
+      ),
+      value: include,
+      onChanged: (v) => ref.read(backupAttachmentsProvider.notifier).set(v),
     );
   }
 }

@@ -87,6 +87,11 @@ class BackupFile {
   int get budgets => count('budgets');
   int get recurringExpenses => count('recurring_expenses');
   int get tags => count('tags');
+  int get attachments => count('attachments');
+
+  /// `false` se il backup è stato creato senza allegati (o prima che ci
+  /// fossero): ripristinandolo, quelli attuali vengono eliminati.
+  bool get includesAttachments => tables.containsKey('attachments');
 
   /// Giorni del primo e dell'ultimo movimento o trasferimento.
   (DateTime, DateTime)? get dateRange {
@@ -250,24 +255,36 @@ extension BackupDatabase on AppDatabase {
     budgets,
     tags,
     transactionTags,
+    attachments,
   ];
 
   /// Copia di tutti i dati, letta in un'unica transazione (un'istantanea
-  /// coerente anche se nel frattempo si registra un movimento).
+  /// coerente anche se nel frattempo si registra un movimento). Il contenuto
+  /// degli allegati è salvato in base64; con [includeAttachments] `false`
+  /// gli allegati restano fuori (il file è molto più leggero).
   Future<BackupFile> createBackup({
     Map<String, Object> settings = const {},
     DateTime? now,
+    bool includeAttachments = true,
   }) async {
     final tables = <String, BackupTable>{};
     await transaction(() async {
       for (final t in backupTables) {
+        if (!includeAttachments && t == attachments) continue;
         final columns = [for (final c in t.$columns) c.name];
         final rows = await customSelect(
           'SELECT ${columns.map((c) => '"$c"').join(', ')} '
           'FROM "${t.actualTableName}" ORDER BY "id"',
         ).get();
         tables[t.actualTableName] = BackupTable(columns, [
-          for (final r in rows) [for (final c in columns) r.data[c]],
+          for (final r in rows)
+            [
+              for (final c in columns)
+                switch (r.data[c]) {
+                  final Uint8List bytes => base64Encode(bytes),
+                  final v => v,
+                },
+            ],
         ]);
       }
     });
@@ -294,6 +311,15 @@ extension BackupDatabase on AppDatabase {
         final data = backup.tables[t.actualTableName];
         if (data == null || data.rows.isEmpty) continue;
         final known = {for (final c in t.$columns) c.name};
+        // Le colonne binarie (il contenuto degli allegati) sono in base64.
+        final blobs = {
+          for (final c in t.$columns)
+            if (c.type == DriftSqlType.blob) c.name,
+        };
+        Object? value(int i, Object? v) =>
+            v is String && blobs.contains(data.columns[i])
+                ? base64Decode(v)
+                : v;
         final indexes = [
           for (final (i, c) in data.columns.indexed)
             if (known.contains(c)) i,
@@ -304,7 +330,7 @@ extension BackupDatabase on AppDatabase {
             'VALUES (${List.filled(indexes.length, '?').join(', ')})';
         await batch((b) {
           for (final row in data.rows) {
-            b.customStatement(sql, [for (final i in indexes) row[i]]);
+            b.customStatement(sql, [for (final i in indexes) value(i, row[i])]);
           }
         });
       }

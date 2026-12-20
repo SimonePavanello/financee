@@ -19,3 +19,11 @@ Future<String> exportCsv(String fileName, String csv) async {
 /// Salva un file JSON (es. un backup), come [exportCsv].
 Future<ExportResult> exportJson(String fileName, String json) =>
     impl.saveFile(fileName, utf8.encode(json), 'application/json');
+
+/// Salva o condivide un file qualsiasi (es. un allegato), come [exportCsv].
+Future<ExportResult> exportFile(
+  String fileName,
+  Uint8List bytes,
+  String mimeType,
+) =>
+    impl.saveFile(fileName, bytes, mimeType);

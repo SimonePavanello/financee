@@ -16,6 +16,7 @@ final class TransactionWithCategory implements Movement {
     this.voucherAccount,
     this.debt,
     this.tags = const [],
+    this.attachmentCount = 0,
   ]);
 
   final TransactionEntity tx;
@@ -31,6 +32,9 @@ final class TransactionWithCategory implements Movement {
 
   /// Etichette del movimento, in ordine alfabetico.
   final List<TagEntity> tags;
+
+  /// Numero di file allegati (scontrini, ricevute).
+  final int attachmentCount;
 
   /// `true` se il movimento ha l'etichetta [tagId].
   bool hasTag(int tagId) => tags.any((t) => t.id == tagId);
@@ -128,4 +132,26 @@ List<Movement> mergeMovements(
     return byDate != 0 ? byDate : b.createdAt.compareTo(a.createdAt);
   });
   return all;
+}
+
+/// Un allegato senza il contenuto: quanto basta per elencarlo.
+class AttachmentInfo {
+  const AttachmentInfo({
+    required this.id,
+    required this.transactionId,
+    required this.name,
+    required this.mimeType,
+    required this.sizeBytes,
+    required this.createdAt,
+  });
+
+  final int id;
+  final int transactionId;
+  final String name;
+  final String mimeType;
+  final int sizeBytes;
+  final DateTime createdAt;
+
+  bool get isImage => mimeType.startsWith('image/');
+  bool get isPdf => mimeType == 'application/pdf';
 }
