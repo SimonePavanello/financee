@@ -93,10 +93,10 @@ lib/
   core/utils/                           formattazione italiana, periodi, icone/colori categorie
   data/                                 database Drift, categorie predefinite, dati di esempio
   data/backup/                          formato del backup, esportazione e ripristino
-  domain/                               calcoli: riepiloghi, debiti, obiettivi, buoni pasto
+  domain/                               calcoli: riepiloghi, debiti, obiettivi, buoni pasto, previsione del saldo
   features/
     dashboard/  transactions/  accounts/  categories/  reports/  settings/  shell/
-    backup/  debts/  goals/  meal_vouchers/
+    backup/  debts/  goals/  meal_vouchers/  forecast/
   widgets/                              componenti condivisi (card, grafici, logo, righe movimento)
 assets/branding/                        immagini sorgente dell'icona
 web/sqlite3.wasm, web/drift_worker.js   database sul web
