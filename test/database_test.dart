@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
@@ -874,6 +875,127 @@ void main() {
     await migrated.close();
     await dir.delete(recursive: true);
   });
+  group('allegati', () {
+    final photo = Uint8List.fromList(List.generate(3000, (i) => i % 256));
+    final pdf = Uint8List.fromList([0x25, 0x50, 0x44, 0x46, 0, 1, 2]);
+
+    Future<int> expense(String note) async {
+      final spesa = await cat('Spesa');
+      final main = (await db.getAccounts()).single;
+      return db.addTransaction(
+        type: TxType.expense,
+        amountCents: 1000,
+        categoryId: spesa.id,
+        accountId: main.id,
+        date: DateTime(2026, 11, 4),
+        note: note,
+      );
+    }
+
+    Future<List<TransactionWithCategory>> all() =>
+        db.watchTransactionsBetween(DateTime(2000), DateTime(2100)).first;
+
+    test('elenco senza contenuto, conteggio sul movimento, contenuto', () async {
+      final id = await expense('Cena');
+      await expense('Pane');
+      final a = await db.addAttachment(
+        transactionId: id,
+        name: 'scontrino.jpg',
+        mimeType: 'image/jpeg',
+        data: photo,
+      );
+      await db.addAttachment(
+        transactionId: id,
+        name: 'ricevuta.pdf',
+        mimeType: 'application/pdf',
+        data: pdf,
+      );
+
+      final list = await db.watchAttachments(id).first;
+      expect(list.map((x) => x.name), ['scontrino.jpg', 'ricevuta.pdf']);
+      expect(list.first.sizeBytes, 3000);
+      expect(list.first.isImage, isTrue);
+      expect(list.last.isPdf, isTrue);
+      expect(await db.getAttachmentData(a), photo);
+
+      final txs = await all();
+      expect(txs.firstWhere((t) => t.tx.id == id).attachmentCount, 2);
+      expect(txs.firstWhere((t) => t.tx.note == 'Pane').attachmentCount, 0);
+      expect(await db.watchAttachmentsUsage().first, (count: 2, bytes: 3007));
+
+      await db.deleteAttachment(a);
+      expect((await db.watchAttachments(id).first).single.name, 'ricevuta.pdf');
+    });
+
+    test('eliminati col movimento, ripristinati con "Annulla"', () async {
+      final id = await expense('Cena');
+      await db.addAttachment(
+        transactionId: id,
+        name: 'scontrino.jpg',
+        mimeType: 'image/jpeg',
+        data: photo,
+      );
+      final tx = (await all()).single;
+      final files = await db.getAttachmentsWithData(id);
+
+      await db.deleteTransaction(id);
+      expect(await db.watchAttachmentsUsage().first, (count: 0, bytes: 0));
+
+      await db.restoreTransaction(tx.tx, attachments: files);
+      final restored = await db.watchAttachments(id).first;
+      expect(restored.single.name, 'scontrino.jpg');
+      expect(await db.getAttachmentData(restored.single.id), photo);
+    });
+
+    test('backup con o senza allegati', () async {
+      final id = await expense('Cena');
+      await db.addAttachment(
+        transactionId: id,
+        name: 'scontrino.jpg',
+        mimeType: 'image/jpeg',
+        data: photo,
+      );
+
+      final full = await db.createBackup();
+      expect(full.attachments, 1);
+      expect(full.includesAttachments, isTrue);
+      final light = await db.createBackup(includeAttachments: false);
+      expect(light.includesAttachments, isFalse);
+      expect(light.encode().length, lessThan(full.encode().length));
+
+      final copy = AppDatabase(NativeDatabase.memory());
+      await copy.restoreBackup(
+        BackupFile.parse(
+          full.encode(),
+          currentSchemaVersion: copy.schemaVersion,
+        ),
+      );
+      final copied = await copy.watchAttachments(id).first;
+      expect(copied.single.sizeBytes, 3000);
+      expect(await copy.getAttachmentData(copied.single.id), photo);
+
+      // Senza allegati nel backup, quelli attuali spariscono.
+      await copy.restoreBackup(
+        BackupFile.parse(
+          light.encode(),
+          currentSchemaVersion: copy.schemaVersion,
+        ),
+      );
+      expect(await copy.watchAttachmentsUsage().first, (count: 0, bytes: 0));
+      expect(
+        await copy.watchTransactionsBetween(DateTime(2000), DateTime(2100)).first,
+        hasLength(1),
+      );
+      await copy.close();
+
+      // Copia del database (cambio di nome): identica, allegati compresi.
+      final other = AppDatabase(NativeDatabase.memory());
+      await copyDatabase(from: db, to: other);
+      expect(await other.watchAttachmentsUsage().first, (count: 1, bytes: 3000));
+      await other.close();
+    });
+  });
+
   group('etichette', () {
     Future<int> expense(String note, {Iterable<int> tagIds = const []}) async {
       final spesa = await cat('Spesa');
@@ -975,6 +1097,44 @@ void main() {
     });
   });
 
+  test('migrazione v10 -> v11: allegati, movimenti invariati', () async {
+    final dir = await Directory.systemTemp.createTemp('financee_migr_');
+    final file = File('${dir.path}/v10.sqlite');
+    final fresh = AppDatabase(NativeDatabase(file));
+    final spesa = (await fresh.getCategories())
+        .firstWhere((c) => c.name == 'Spesa');
+    await fresh.addTransaction(
+      type: TxType.expense,
+      amountCents: 4520,
+      categoryId: spesa.id,
+      accountId: (await fresh.getAccounts()).single.id,
+      date: DateTime(2026, 11, 4),
+      note: 'Esselunga',
+    );
+    await fresh.close();
+    final raw = sqlite3.open(file.path);
+    raw.execute('DROP TABLE attachments');
+    raw.execute('PRAGMA user_version = 10');
+    raw.close();
+
+    final migrated = AppDatabase(NativeDatabase(file));
+    final tx = (await migrated
+            .watchTransactionsBetween(DateTime(2000), DateTime(2100))
+            .first)
+        .single;
+    expect(tx.tx.note, 'Esselunga');
+    expect(tx.attachmentCount, 0);
+    await migrated.addAttachment(
+      transactionId: tx.tx.id,
+      name: 'scontrino.jpg',
+      mimeType: 'image/jpeg',
+      data: Uint8List.fromList([1, 2, 3]),
+    );
+    expect((await migrated.watchAttachments(tx.tx.id).first).single.sizeBytes, 3);
+    await migrated.close();
+    await dir.delete(recursive: true);
+  });
+
   test('migrazione v9 -> v10: spese ricorrenti collegabili a un debito', () async {
     final dir = await Directory.systemTemp.createTemp('financee_migr_');
     final file = File('${dir.path}/v9.sqlite');
@@ -993,6 +1153,7 @@ void main() {
     await fresh.close();
     // Uno schema v9: la tabella delle spese ricorrenti senza il debito.
     final raw = sqlite3.open(file.path);
+    raw.execute('DROP TABLE attachments');
     _dropRecurringDebtColumn(raw);
     raw.execute('PRAGMA user_version = 9');
     expect(
@@ -1036,6 +1197,7 @@ void main() {
     );
     await fresh.close();
     final raw = sqlite3.open(file.path);
+    raw.execute('DROP TABLE attachments');
     _dropRecurringDebtColumn(raw);
     raw.execute('DROP TABLE transaction_tags');
     raw.execute('DROP TABLE tags');

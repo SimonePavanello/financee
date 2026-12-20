@@ -21,6 +21,7 @@ import '../assistant/assistant_providers.dart';
 import '../assistant/connect_openai_sheet.dart';
 import '../assistant/openai_client.dart';
 import '../assistant/receipt_scanner.dart';
+import '../attachments/attachment_widgets.dart';
 import '../categories/category_editor_sheet.dart';
 import '../debts/debt_editor_sheet.dart';
 import '../debts/debt_widgets.dart';
@@ -141,6 +142,13 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
   /// Etichette del movimento.
   Set<int> _tagIds = {};
 
+  /// Allegati: quelli già salvati (letti all'apertura) e quelli nuovi.
+  List<AttachmentDraft> _attachments = [];
+
+  /// Id degli allegati salvati all'apertura: quelli tolti si eliminano
+  /// salvando. `null` finché non sono stati letti.
+  Set<int>? _savedAttachmentIds;
+
   TransactionWithCategory? get _tx => widget.existingTransaction;
   TransferWithAccounts? get _transfer => widget.existingTransfer;
   bool get _isNew => _tx == null && _transfer == null;
@@ -174,6 +182,7 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
       _voucherCents = tx.voucherCents;
       _debtId = tx.tx.debtId;
       _tagIds = {for (final t in tx.tags) t.id};
+      _loadAttachments(tx.tx.id);
     } else if (_transfer case final tr?) {
       _kind = MovementKind.transfer;
       amount = tr.amountCents;
@@ -203,6 +212,40 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
 
     _amount = TextEditingController(text: amount == 0 ? '' : centsToInput(amount));
     _note = TextEditingController(text: note);
+  }
+
+  Future<void> _loadAttachments(int transactionId) async {
+    final saved =
+        await ref.read(databaseProvider).watchAttachments(transactionId).first;
+    if (!mounted) return;
+    setState(() {
+      _savedAttachmentIds = {for (final a in saved) a.id};
+      _attachments = [
+        for (final a in saved) AttachmentDraft.saved(a),
+        ..._attachments,
+      ];
+    });
+  }
+
+  /// Salva gli allegati nuovi ed elimina quelli tolti.
+  Future<void> _saveAttachments(AppDatabase db, int transactionId) async {
+    final kept = {
+      for (final a in _attachments)
+        if (a.info case final info?) info.id,
+    };
+    for (final id in _savedAttachmentIds ?? const <int>{}) {
+      if (!kept.contains(id)) await db.deleteAttachment(id);
+    }
+    for (final a in _attachments) {
+      if (a.bytes case final bytes?) {
+        await db.addAttachment(
+          transactionId: transactionId,
+          name: a.name,
+          mimeType: a.mimeType,
+          data: bytes,
+        );
+      }
+    }
   }
 
   @override
@@ -288,13 +331,21 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
     setState(() => _scanning = true);
     try {
       final bytes = await file.readAsBytes();
-      final name = file.name.toLowerCase();
-      final mime = file.mimeType ??
-          (name.endsWith('.png')
-              ? 'image/png'
-              : name.endsWith('.webp')
-                  ? 'image/webp'
-                  : 'image/jpeg');
+      final mime = attachmentMimeType(file.name, file.mimeType);
+      final fileName = 'scontrino-${file.name}';
+      // La foto resta allegata al movimento (si può togliere).
+      if (mounted) {
+        setState(
+          () => _attachments = [
+            ..._attachments,
+            AttachmentDraft.file(
+              name: fileName,
+              mimeType: mime,
+              bytes: bytes,
+            ),
+          ],
+        );
+      }
       final categories =
           (ref.read(categoriesProvider).asData?.value ?? const [])
               .where((c) => c.type == TxType.expense)
@@ -450,6 +501,7 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
       }
     } else if (_tx case final tx?) {
       await db.setTransactionTags(tx.tx.id, _tagIds);
+      await _saveAttachments(db, tx.tx.id);
       await db.updateTransaction(
         tx.tx.copyWith(
           type: _txType,
@@ -464,7 +516,7 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
         ),
       );
     } else {
-      await db.addTransaction(
+      final id = await db.addTransaction(
         type: _txType,
         amountCents: cents,
         categoryId: _categoryId!,
@@ -476,6 +528,7 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
         note: note,
         tagIds: _tagIds,
       );
+      await _saveAttachments(db, id);
     }
     navigator.pop(true);
   }
@@ -754,6 +807,12 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
                   TagField(
                     selected: _tagIds,
                     onChanged: (ids) => setState(() => _tagIds = ids),
+                  ),
+                  const SizedBox(height: 24),
+                  const SectionLabel('Allegati'),
+                  AttachmentsField(
+                    items: _attachments,
+                    onChanged: (items) => setState(() => _attachments = items),
                   ),
                 ],
                 const SizedBox(height: 24),

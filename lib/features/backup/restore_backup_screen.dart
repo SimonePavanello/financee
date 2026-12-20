@@ -269,6 +269,8 @@ class _PreviewCard extends ConsumerWidget {
     final currentMovements =
         ref.watch(transactionCountProvider).asData?.value ?? 0;
     final currentAccounts = ref.watch(accountsProvider).asData?.value.length;
+    final currentAttachments =
+        ref.watch(attachmentsUsageProvider).asData?.value.count ?? 0;
 
     return AppCard(
       child: Column(
@@ -309,6 +311,8 @@ class _PreviewCard extends ConsumerWidget {
                 ),
               if (backup.tags > 0)
                 _Pill(plural(backup.tags, 'etichetta', 'etichette')),
+              if (backup.attachments > 0)
+                _Pill(plural(backup.attachments, 'allegato', 'allegati')),
             ],
           ),
           const SizedBox(height: 12),
@@ -326,6 +330,18 @@ class _PreviewCard extends ConsumerWidget {
                 'Ora nell\'app: ${plural(currentAccounts, 'conto', 'conti')} e '
                 '${plural(currentMovements, 'movimento', 'movimenti')}.',
                 style: theme.textTheme.bodySmall?.copyWith(color: muted),
+              ),
+            ),
+          if (!backup.includesAttachments && currentAttachments > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                'Il backup non contiene allegati: '
+                '${currentAttachments == 1 ? 'quello attuale verrà eliminato' : 'i $currentAttachments attuali verranno eliminati'}.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: AppColors.warning,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
         ],

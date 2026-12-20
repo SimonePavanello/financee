@@ -304,6 +304,28 @@ class TransactionTags extends Table {
       ];
 }
 
+/// File allegato a un movimento (foto dello scontrino, ricevuta in PDF),
+/// salvato nel database: così funziona uguale su telefono e web, finisce
+/// nel backup ed è eliminato insieme al movimento.
+@DataClassName('AttachmentEntity')
+@TableIndex(name: 'attachments_transaction_idx', columns: {#transactionId})
+class Attachments extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get transactionId => integer()
+      .references(Transactions, #id, onDelete: KeyAction.cascade)();
+
+  /// Nome del file, per salvarlo o condividerlo.
+  TextColumn get name => text()();
+
+  /// Tipo del file: `image/jpeg`, `image/png`, `application/pdf`…
+  TextColumn get mimeType => text()();
+
+  /// Dimensione di [data], in byte.
+  IntColumn get sizeBytes => integer()();
+  BlobColumn get data => blob()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
 @DriftDatabase(
   tables: [
     Accounts,
@@ -316,6 +338,7 @@ class TransactionTags extends Table {
     Budgets,
     Tags,
     TransactionTags,
+    Attachments,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -333,8 +356,9 @@ class AppDatabase extends _$AppDatabase {
   /// v8: spese ricorrenti (i movimenti possono essere generati da una).
   /// v9: etichette sui movimenti.
   /// v10: spese ricorrenti collegate a un debito.
+  /// v11: allegati ai movimenti.
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -400,6 +424,10 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(tags);
             await m.createTable(transactionTags);
             await m.createIndex(transactionTagsTagIdx);
+          }
+          if (from < 11) {
+            await m.createTable(attachments);
+            await m.createIndex(attachmentsTransactionIdx);
           }
         },
         beforeOpen: (details) async {
@@ -1207,6 +1235,98 @@ class AppDatabase extends _$AppDatabase {
       });
 
   // ---------------------------------------------------------------------------
+  // Allegati
+  // ---------------------------------------------------------------------------
+
+  /// Colonne degli allegati senza il contenuto (che può pesare).
+  List<GeneratedColumn<Object>> get _attachmentInfoColumns => [
+        attachments.id,
+        attachments.transactionId,
+        attachments.name,
+        attachments.mimeType,
+        attachments.sizeBytes,
+        attachments.createdAt,
+      ];
+
+  AttachmentInfo _readAttachmentInfo(TypedResult r) => AttachmentInfo(
+        id: r.read(attachments.id)!,
+        transactionId: r.read(attachments.transactionId)!,
+        name: r.read(attachments.name)!,
+        mimeType: r.read(attachments.mimeType)!,
+        sizeBytes: r.read(attachments.sizeBytes)!,
+        createdAt: r.read(attachments.createdAt)!,
+      );
+
+  /// Allegati del movimento [transactionId], senza il contenuto, dal primo
+  /// aggiunto.
+  Stream<List<AttachmentInfo>> watchAttachments(int transactionId) =>
+      (selectOnly(attachments)
+            ..addColumns(_attachmentInfoColumns)
+            ..where(attachments.transactionId.equals(transactionId))
+            ..orderBy([OrderingTerm.asc(attachments.id)]))
+          .watch()
+          .map((rows) => rows.map(_readAttachmentInfo).toList());
+
+  /// Numero di allegati di ogni movimento che ne ha.
+  Stream<Map<int, int>> watchAttachmentCounts() {
+    final count = attachments.id.count();
+    final query = selectOnly(attachments)
+      ..addColumns([attachments.transactionId, count])
+      ..groupBy([attachments.transactionId]);
+    return query.watch().map(
+          (rows) => {
+            for (final r in rows)
+              r.read(attachments.transactionId)!: r.read(count) ?? 0,
+          },
+        );
+  }
+
+  /// Numero e dimensione totale (in byte) di tutti gli allegati.
+  Stream<({int count, int bytes})> watchAttachmentsUsage() {
+    final count = attachments.id.count();
+    final size = attachments.sizeBytes.sum();
+    return (selectOnly(attachments)..addColumns([count, size]))
+        .watchSingle()
+        .map((r) => (count: r.read(count) ?? 0, bytes: r.read(size) ?? 0));
+  }
+
+  /// Contenuto dell'allegato [id] (`null` se non esiste più).
+  Future<Uint8List?> getAttachmentData(int id) =>
+      (selectOnly(attachments)
+            ..addColumns([attachments.data])
+            ..where(attachments.id.equals(id)))
+          .map((r) => r.read(attachments.data))
+          .getSingleOrNull();
+
+  /// Allegati del movimento [transactionId] con il contenuto (per poterli
+  /// reinserire con "Annulla").
+  Future<List<AttachmentEntity>> getAttachmentsWithData(int transactionId) =>
+      (select(attachments)
+            ..where((a) => a.transactionId.equals(transactionId))
+            ..orderBy([(a) => OrderingTerm.asc(a.id)]))
+          .get();
+
+  /// Allega un file al movimento [transactionId].
+  Future<int> addAttachment({
+    required int transactionId,
+    required String name,
+    required String mimeType,
+    required Uint8List data,
+  }) =>
+      into(attachments).insert(
+        AttachmentsCompanion.insert(
+          transactionId: transactionId,
+          name: name,
+          mimeType: mimeType,
+          sizeBytes: data.length,
+          data: data,
+        ),
+      );
+
+  Future<int> deleteAttachment(int id) =>
+      (delete(attachments)..where((a) => a.id.equals(id))).go();
+
+  // ---------------------------------------------------------------------------
   // Movimenti (entrate e uscite)
   // ---------------------------------------------------------------------------
 
@@ -1246,8 +1366,12 @@ class AppDatabase extends _$AppDatabase {
 
     return combineLatest2(
       query.watch(),
-      watchTransactionTags(),
-      (rows, tagsByTx) => [
+      combineLatest2(
+        watchTransactionTags(),
+        watchAttachmentCounts(),
+        (tags, files) => (tags: tags, files: files),
+      ),
+      (rows, extra) => [
         for (final row in rows)
           TransactionWithCategory(
             row.readTable(transactions),
@@ -1255,7 +1379,8 @@ class AppDatabase extends _$AppDatabase {
             row.readTable(accounts),
             row.readTableOrNull(voucher),
             row.readTableOrNull(debts),
-            tagsByTx[row.readTable(transactions).id] ?? const [],
+            extra.tags[row.readTable(transactions).id] ?? const [],
+            extra.files[row.readTable(transactions).id] ?? 0,
           ),
       ],
     );
@@ -1340,15 +1465,19 @@ class AppDatabase extends _$AppDatabase {
       (delete(transactions)..where((t) => t.id.equals(id))).go();
 
   /// Reinserisce un movimento appena eliminato (per "Annulla"), con le sue
-  /// etichette.
+  /// etichette e i suoi allegati.
   Future<int> restoreTransaction(
     TransactionEntity tx, {
     Iterable<int> tagIds = const [],
+    Iterable<AttachmentEntity> attachments = const [],
   }) =>
       transaction(() async {
         final id =
             await into(transactions).insert(tx, mode: InsertMode.insertOrReplace);
         await setTransactionTags(tx.id, tagIds);
+        for (final a in attachments) {
+          await into(this.attachments).insert(a);
+        }
         return id;
       });
 

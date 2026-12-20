@@ -90,6 +90,12 @@ Organizza → Etichette**. In Movimenti filtri per etichetta, nei Report vedi
 il totale di ognuna con le categorie principali, e l'export CSV le riporta
 in una colonna.
 
+**Allegati**: a un movimento puoi allegare foto (dalla fotocamera o dalla
+galleria) e PDF, come lo scontrino o la ricevuta. Le foto vengono ridotte
+per pesare poco, si aprono a schermo intero e si condividono; i PDF si
+aprono con un'altra app (sul web si scaricano). Nella lista una graffetta
+indica i movimenti con allegati, che vengono eliminati insieme al movimento.
+
 ### 🔁 Spese ricorrenti
 Affitto, bollette, abbonamenti e rate con frequenza settimanale, mensile,
 ogni 2, 3 o 6 mesi o annuale, e data di fine facoltativa. Per ognuna scegli
@@ -176,7 +182,8 @@ Poi puoi:
   e la risposta compare lì, senza cambiare schermata. Se l'assistente ti fa
   una domanda («da quale conto?»), il microfono si riapre da solo.
 - **Scansionare uno scontrino**: nel nuovo movimento, *Scansiona scontrino*
-  legge la foto e compila importo, data, categoria e descrizione.
+  legge la foto e compila importo, data, categoria e descrizione; la foto
+  resta allegata al movimento.
 - **Rispondere sulle etichette**: «quanto ho speso per la vacanza in
   Sardegna?», «in cosa ho speso di più al weekend a Roma?».
 - **Vedere i movimenti di cui parla**: dopo «quanto ho speso in ristoranti
@@ -221,6 +228,8 @@ convertiti.
 Backup in un file JSON con tutti i dati; il ripristino mostra prima
 un'anteprima e avviene in un'unica transazione, quindi un file rovinato non
 cambia nulla. Se non fai un backup da 30 giorni, la dashboard te lo ricorda.
+Gli allegati sono compresi nel backup; per un file più leggero puoi
+escluderli dalle impostazioni.
 
 ## Provala
 

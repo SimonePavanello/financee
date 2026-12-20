@@ -111,6 +111,13 @@ class TransactionTile extends StatelessWidget {
           ),
         if (debt != null)
           (Icons.request_quote_rounded, 'Pagamento di un debito'),
+        if (item.attachmentCount > 0)
+          (
+            Icons.attach_file_rounded,
+            item.attachmentCount == 1
+                ? 'Un allegato'
+                : '${item.attachmentCount} allegati',
+          ),
       ],
       tags: item.tags,
       onTap: onTap,

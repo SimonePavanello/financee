@@ -125,8 +125,13 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _hidden.add(m));
     final String label;
+    var files = const <AttachmentEntity>[];
     switch (m) {
       case TransactionWithCategory t:
+        // Gli allegati spariscono col movimento: servono per "Annulla".
+        if (t.attachmentCount > 0) {
+          files = await db.getAttachmentsWithData(t.tx.id);
+        }
         await db.deleteTransaction(t.tx.id);
         label = t.title;
       case TransferWithAccounts t:
@@ -146,6 +151,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                   await db.restoreTransaction(
                     t.tx,
                     tagIds: [for (final tag in t.tags) tag.id],
+                    attachments: files,
                   );
                 case TransferWithAccounts t:
                   await db.restoreTransfer(t.transfer);
