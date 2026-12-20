@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../core/utils/formatters.dart';
 import '../data/app_database.dart';
+import 'debts.dart';
 
 extension RecurrenceFrequencyInfo on RecurrenceFrequency {
   /// Etichetta per l'elenco delle scelte ("Ogni mese").
@@ -137,14 +138,46 @@ enum OccurrenceStatus {
   upcoming,
 }
 
+/// Come una spesa collegata a un debito arriva a saldarlo: l'ultima
+/// scadenza ([end]) e il suo importo ([lastCents], il residuo).
+typedef _DebtPlan = ({DateTime? end, DateTime? lastDate, int? lastCents});
+
 /// Una spesa ricorrente con categoria, conto e spese già generate.
 class RecurringExpenseItem {
-  RecurringExpenseItem({
+  factory RecurringExpenseItem({
+    required RecurringExpenseEntity expense,
+    required CategoryEntity category,
+    required AccountEntity account,
+    Map<DateTime, int> recordedAmounts = const {},
+    DebtSummary? debt,
+  }) {
+    final plan = _debtPlan(expense, debt);
+    return RecurringExpenseItem._(
+      plan.lastDate,
+      plan.lastCents,
+      expense: expense,
+      category: category,
+      account: account,
+      recordedAmounts: recordedAmounts,
+      debt: debt,
+      rule: RecurrenceRule(
+        start: expense.startDate,
+        frequency: expense.frequency,
+        end: plan.end,
+      ),
+    );
+  }
+
+  RecurringExpenseItem._(
+    this._lastDebtDate,
+    this._lastDebtCents, {
     required this.expense,
     required this.category,
     required this.account,
-    this.recordedAmounts = const {},
-  }) : rule = RecurrenceRule.of(expense);
+    required this.recordedAmounts,
+    required this.debt,
+    required this.rule,
+  });
 
   final RecurringExpenseEntity expense;
   final CategoryEntity category;
@@ -152,9 +185,63 @@ class RecurringExpenseItem {
 
   /// Spese generate da questa spesa ricorrente: giorno -> importo pagato.
   final Map<DateTime, int> recordedAmounts;
+
+  /// Debito collegato, con i suoi pagamenti (`null` se non è collegata).
+  final DebtSummary? debt;
+
+  /// Le scadenze: con un debito collegato finiscono quando è saldato.
   final RecurrenceRule rule;
 
+  /// Ultima scadenza prima che il debito sia saldato e suo importo (il
+  /// residuo, se minore dell'importo previsto).
+  final DateTime? _lastDebtDate;
+  final int? _lastDebtCents;
+
   int get id => expense.id;
+
+  /// Con un debito collegato e non saldato: la scadenza che lo salderà,
+  /// pagando l'importo previsto (`null` se la spesa finisce prima).
+  DateTime? get debtPayoffDate => _lastDebtDate;
+
+  /// `true` se il debito collegato è saldato: niente più scadenze.
+  bool get endedByDebt => debt?.isPaidOff ?? false;
+
+  /// Fine delle scadenze per un debito collegato: quando è già saldato,
+  /// l'ultimo pagamento; altrimenti la scadenza che lo salderà, pagando
+  /// l'importo previsto da qui in avanti (quella prima della fine scelta, se
+  /// la fine arriva prima).
+  static _DebtPlan _debtPlan(RecurringExpenseEntity e, DebtSummary? debt) {
+    final base = RecurrenceRule.of(e);
+    if (debt == null) return (end: base.end, lastDate: null, lastCents: null);
+    if (debt.isPaidOff) {
+      final last = debt.lastPaymentDate;
+      final stop = last == null
+          ? DateTime(base.start.year, base.start.month, base.start.day - 1)
+          : _day(last);
+      final end = base.end != null && base.end!.isBefore(stop)
+          ? base.end
+          : stop;
+      return (end: end, lastDate: null, lastCents: null);
+    }
+    if (e.amountCents <= 0) {
+      return (end: base.end, lastDate: null, lastCents: null);
+    }
+    final remaining = debt.remainingCents;
+    final count = (remaining + e.amountCents - 1) ~/ e.amountCents;
+    final last = e.lastHandledDate;
+    final from = last == null
+        ? base.start
+        : DateTime(last.year, last.month, last.day + 1);
+    final dates = base.between(from, DateTime(9999)).take(count).toList();
+    if (dates.length < count) {
+      return (end: base.end, lastDate: null, lastCents: null);
+    }
+    return (
+      end: dates.last,
+      lastDate: dates.last,
+      lastCents: remaining - (count - 1) * e.amountCents,
+    );
+  }
 
   /// Giorno da cui le scadenze non sono ancora state gestite.
   DateTime get _firstUnhandled {
@@ -171,10 +258,11 @@ class RecurringExpenseItem {
 
   /// Scadenze arrivate (fino a [today] compreso) e non ancora gestite.
   List<DateTime> pendingDates(DateTime today) =>
-      rule.between(_firstUnhandled, today).toList();
+      endedByDebt ? const [] : rule.between(_firstUnhandled, today).toList();
 
   /// Prossima scadenza da gestire da [today] in poi (`null` se finita).
   DateTime? nextDue(DateTime today) {
+    if (endedByDebt) return null;
     final from = _day(today).isAfter(_firstUnhandled)
         ? _day(today)
         : _firstUnhandled;
@@ -188,16 +276,21 @@ class RecurringExpenseItem {
   OccurrenceStatus statusOf(DateTime date, DateTime today) {
     final day = _day(date);
     if (recordedAmounts.containsKey(day)) return OccurrenceStatus.recorded;
-    if (_handled(day)) return OccurrenceStatus.notRecorded;
+    if (_handled(day) || endedByDebt) return OccurrenceStatus.notRecorded;
     return day.isAfter(_day(today))
         ? OccurrenceStatus.upcoming
         : OccurrenceStatus.pending;
   }
 
   /// Importo della scadenza [date]: quello pagato se è registrata,
-  /// altrimenti quello previsto.
-  int amountOn(DateTime date) =>
-      recordedAmounts[_day(date)] ?? expense.amountCents;
+  /// altrimenti quello previsto (per l'ultima rata di un debito, quanto
+  /// resta da restituire).
+  int amountOn(DateTime date) {
+    final day = _day(date);
+    if (recordedAmounts[day] case final paid?) return paid;
+    if (_lastDebtCents != null && day == _lastDebtDate) return _lastDebtCents;
+    return expense.amountCents;
+  }
 
   /// Costo medio al mese, in centesimi.
   int get monthlyCents =>
@@ -211,10 +304,12 @@ class RecurringExpenseItem {
     required List<CategoryEntity> categories,
     required List<AccountEntity> accounts,
     Map<int, Map<DateTime, int>> recordedAmounts = const {},
+    List<DebtSummary> debts = const [],
     required DateTime today,
   }) {
     final cats = {for (final c in categories) c.id: c};
     final accs = {for (final a in accounts) a.id: a};
+    final debtById = {for (final d in debts) d.id: d};
     final items = [
       for (final e in expenses)
         if (cats[e.categoryId] case final category?)
@@ -229,6 +324,7 @@ class RecurringExpenseItem {
                         .entries)
                   _day(key): value,
               },
+              debt: debtById[e.debtId],
             ),
     ];
     DateTime key(RecurringExpenseItem i) =>
@@ -430,19 +526,34 @@ List<PlannedReminder> planReminders(
 
 /// Registra le scadenze arrivate (fino a [today]) delle spese ricorrenti con
 /// la registrazione automatica. Restituisce quante spese ha registrato.
+/// Per quelle collegate a un debito si ferma quando il debito è saldato, e
+/// l'ultima rata è solo quanto resta da restituire.
 Future<int> recordDueRecurringExpenses(AppDatabase db, DateTime today) =>
     // Tutto in una transazione: due chiamate ravvicinate (avvio e ritorno
     // in primo piano) non registrano due volte la stessa scadenza.
     db.transaction(() async {
       var count = 0;
+      final debts = {
+        for (final d in DebtSummary.combine(
+          await db.getDebts(),
+          await db.getDebtPayments(),
+        ))
+          d.id: d,
+      };
       for (final e in await db.getRecurringExpenses()) {
         if (!e.autoRecord) continue;
         final last = e.lastHandledDate;
         final from = last == null
             ? e.startDate
             : DateTime(last.year, last.month, last.day + 1);
+        var remaining = debts[e.debtId]?.remainingCents;
         for (final d in RecurrenceRule.of(e).between(from, today)) {
-          await db.recordRecurringOccurrence(e, d);
+          if (remaining != null && remaining <= 0) break;
+          final amount = remaining != null && remaining < e.amountCents
+              ? remaining
+              : e.amountCents;
+          await db.recordRecurringOccurrence(e, d, amountCents: amount);
+          if (remaining != null) remaining -= amount;
           count++;
         }
       }

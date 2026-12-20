@@ -962,7 +962,10 @@ void main() {
       expect(backup.tags, 1);
       final copy = AppDatabase(NativeDatabase.memory());
       await copy.restoreBackup(
-        BackupFile.parse(backup.encode(), currentSchemaVersion: 9),
+        BackupFile.parse(
+          backup.encode(),
+          currentSchemaVersion: copy.schemaVersion,
+        ),
       );
       final txs = await copy
           .watchTransactionsBetween(DateTime(2000), DateTime(2100))
@@ -970,6 +973,50 @@ void main() {
       expect(txs.single.tags.single.name, 'Vacanza');
       await copy.close();
     });
+  });
+
+  test('migrazione v9 -> v10: spese ricorrenti collegabili a un debito', () async {
+    final dir = await Directory.systemTemp.createTemp('financee_migr_');
+    final file = File('${dir.path}/v9.sqlite');
+    final fresh = AppDatabase(NativeDatabase(file));
+    final spesa = (await fresh.getCategories())
+        .firstWhere((c) => c.name == 'Spesa');
+    final accountId = (await fresh.getAccounts()).single.id;
+    await fresh.createRecurringExpense(
+      name: 'Rata auto',
+      amountCents: 25000,
+      categoryId: spesa.id,
+      accountId: accountId,
+      frequency: RecurrenceFrequency.monthly,
+      startDate: DateTime(2026, 11, 5),
+    );
+    await fresh.close();
+    // Uno schema v9: la tabella delle spese ricorrenti senza il debito.
+    final raw = sqlite3.open(file.path);
+    _dropRecurringDebtColumn(raw);
+    raw.execute('PRAGMA user_version = 9');
+    expect(
+      raw
+          .select('PRAGMA table_info(recurring_expenses)')
+          .map((r) => r['name']),
+      isNot(contains('debt_id')),
+    );
+    raw.close();
+
+    final migrated = AppDatabase(NativeDatabase(file));
+    final e = (await migrated.getRecurringExpenses()).single;
+    expect(e.name, 'Rata auto');
+    expect(e.debtId, isNull);
+    final debt = await migrated.createDebt(
+      name: 'Prestito auto',
+      amountCents: 500000,
+      iconKey: 'car',
+      color: 0,
+    );
+    await migrated.updateRecurringExpense(e.copyWith(debtId: Value(debt)));
+    expect((await migrated.getRecurringExpenses()).single.debtId, debt);
+    await migrated.close();
+    await dir.delete(recursive: true);
   });
 
   test('migrazione v8 -> v9: etichette utilizzabili, movimenti invariati', () async {
@@ -989,6 +1036,7 @@ void main() {
     );
     await fresh.close();
     final raw = sqlite3.open(file.path);
+    _dropRecurringDebtColumn(raw);
     raw.execute('DROP TABLE transaction_tags');
     raw.execute('DROP TABLE tags');
     raw.execute('PRAGMA user_version = 8');
@@ -1119,3 +1167,31 @@ CREATE INDEX transactions_date_idx ON transactions (date);
 CREATE INDEX transactions_account_idx ON transactions (account_id);
 CREATE INDEX transfers_date_idx ON transfers (date);
 ''';
+
+/// Riporta la tabella delle spese ricorrenti a prima della v10, senza la
+/// colonna del debito (SQLite non toglie le colonne con un riferimento).
+void _dropRecurringDebtColumn(Database raw) {
+  final ddl = raw
+      .select("SELECT sql FROM sqlite_master WHERE name = 'recurring_expenses'")
+      .single['sql'] as String;
+  final columns = raw
+      .select('PRAGMA table_info(recurring_expenses)')
+      .map((r) => r['name'] as String)
+      .where((c) => c != 'debt_id')
+      .join(', ');
+  // Senza questo, rinominando la tabella anche i riferimenti dei movimenti
+  // passerebbero alla copia vecchia.
+  raw.execute('PRAGMA legacy_alter_table = ON');
+  raw.execute('ALTER TABLE recurring_expenses RENAME TO old_recurring');
+  raw.execute(
+    ddl.replaceFirst(
+      RegExp(r', "debt_id" INTEGER NULL REFERENCES debts \(id\)'),
+      '',
+    ),
+  );
+  raw.execute(
+    'INSERT INTO recurring_expenses ($columns) '
+    'SELECT $columns FROM old_recurring',
+  );
+  raw.execute('DROP TABLE old_recurring');
+}

@@ -190,7 +190,7 @@ class _ExpenseList extends StatelessWidget {
 
 /// Riga di una spesa ricorrente: frequenza, prossima scadenza, importo e
 /// le icone di registrazione automatica e promemoria.
-class RecurringExpenseTile extends StatelessWidget {
+class RecurringExpenseTile extends ConsumerWidget {
   const RecurringExpenseTile({
     super.key,
     required this.item,
@@ -201,7 +201,8 @@ class RecurringExpenseTile extends StatelessWidget {
   final DateTime today;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hidden = ref.watch(balancesHiddenProvider);
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
     final e = item.expense;
@@ -210,10 +211,13 @@ class RecurringExpenseTile extends StatelessWidget {
       e.frequency.shortLabel,
       if (next != null)
         'prossima ${formatShortDate(next)} (${dueLabel(next, today)})'
+      else if (item.endedByDebt)
+        'debito saldato'
       else if (e.endDate != null)
         'terminata il ${formatShortDate(e.endDate!)}',
     ].join(' · ');
     final reminder = e.reminderDaysBefore;
+    final debt = item.debt;
 
     return InkWell(
       borderRadius: BorderRadius.circular(16),
@@ -255,6 +259,14 @@ class RecurringExpenseTile extends StatelessWidget {
                         _Badge(
                           icon: Icons.notifications_active_outlined,
                           text: reminderLabel(reminder),
+                        ),
+                      if (debt != null)
+                        _Badge(
+                          icon: Icons.account_balance_outlined,
+                          text: debt.isPaidOff
+                              ? debt.debt.name
+                              : '${debt.debt.name}: restano '
+                                    '${hidden ? kHiddenAmount : formatMoney(debt.remainingCents)}',
                         ),
                     ],
                   ),
