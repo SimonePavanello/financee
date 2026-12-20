@@ -96,7 +96,7 @@ lib/
   domain/                               calcoli: riepiloghi, debiti, obiettivi, buoni pasto, previsione del saldo
   features/
     dashboard/  transactions/  accounts/  categories/  reports/  settings/  shell/
-    backup/  debts/  goals/  meal_vouchers/  forecast/
+    backup/  debts/  goals/  meal_vouchers/  forecast/  home_widget/
   widgets/                              componenti condivisi (card, grafici, logo, righe movimento)
 assets/branding/                        immagini sorgente dell'icona
 web/sqlite3.wasm, web/drift_worker.js   database sul web
@@ -129,6 +129,20 @@ con `flutter build ios --release` e aggiorna in place con
 `xcrun devicectl device install app --device <udid> build/ios/iphoneos/Runner.app`
 (oppure `flutter run --release`). Prima di reinstallare conviene comunque
 esportare un backup dall'app.
+
+Il widget della schermata Home è il target `FinanceeWidgetExtension`
+(`ios/FinanceeWidget/`, SwiftUI e WidgetKit, iOS 16+), incluso nell'app.
+Legge il riepilogo che l'app scrive con `home_widget` nell'App Group
+`group.com.financee.app`: l'app e l'estensione devono avere entrambe questo
+App Group (`Runner.entitlements`, `FinanceeWidget.entitlements`), altrimenti
+il widget mostra solo «Apri l'app». L'estensione ha un suo identificativo
+(`com.financee.app.FinanceeWidget`): con un Apple ID gratuito conta tra gli
+App ID registrabili.
+
+Su Android il widget è `FinanceeWidgetProvider` (layout
+`res/layout/financee_widget.xml`); legge lo stesso riepilogo dalle
+preferenze di `home_widget`. Il riepilogo, con i testi già formattati, è in
+`lib/domain/home_widget_summary.dart`.
 
 ### Android su Windows
 

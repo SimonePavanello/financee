@@ -212,6 +212,14 @@ l'app è aperta e chiave o login stanno nel portachiavi sicuro del telefono,
 fuori dai backup. La voce è trascritta dal riconoscimento vocale del
 telefono: a OpenAI arriva solo il testo.
 
+### 📱 Widget
+Un widget per la schermata Home su **iOS** (piccolo, medio e grande) e
+**Android**: saldo totale, uscite ed entrate del mese, i budget più vicini al
+limite e le prossime spese ricorrenti (prima quelle da confermare), con il
+pulsante **Aggiungi spesa** che apre il modulo. Si aggiorna da solo quando
+cambiano i dati nell'app e, se è attivo «Nascondi saldi all'avvio», mostra
+gli importi coperti da ••••.
+
 ### 🎙️ Siri e scorciatoie
 - **Siri** (iOS 16+), senza aprire l'app:
   - «Aggiungi una spesa su Financee»: Siri chiede quanto e per cosa;

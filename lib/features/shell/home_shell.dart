@@ -14,6 +14,7 @@ import '../backup/auto_backup.dart';
 import '../budgets/budget_alerts.dart';
 import '../categories/categories_screen.dart';
 import '../dashboard/dashboard_screen.dart';
+import '../home_widget/home_widget_sync.dart';
 import '../recurring/recurring_screen.dart';
 import '../recurring/recurring_service.dart';
 import '../recurring/siri_summary.dart';
@@ -55,6 +56,8 @@ class _HomeShellState extends ConsumerState<HomeShell>
     ref.listenManual(recurringRemindersSyncProvider, (_, _) {});
     // Riepilogo delle scadenze per il comando Siri "spese previste".
     ref.listenManual(siriSummarySyncProvider, (_, _) {});
+    // Widget della schermata Home: si aggiornano quando cambiano i dati.
+    ref.listenManual(homeWidgetSyncProvider, (_, _) {});
     _links = ref.read(appLinksProvider).listen(
           _openLink,
           onError: (Object _) {},
