@@ -1,4 +1,5 @@
 import '../data/app_database.dart';
+import '../data/models.dart';
 
 extension ContractTypeInfo on ContractType {
   String get label => switch (this) {
@@ -263,3 +264,47 @@ SalarySummary? previousSalary(
 /// Variazione percentuale da [before] ad [after]; `null` se [before] è 0.
 double? changeRatio(int before, int after) =>
     before == 0 ? null : (after - before) / before;
+
+/// `true` per le categorie di entrata in cui si registra lo stipendio
+/// ("Stipendio", "Salario", "Busta paga"…).
+bool isSalaryCategory(CategoryEntity c) {
+  if (c.type != TxType.income) return false;
+  final name = c.name.toLowerCase();
+  return name.contains('stipend') ||
+      name.contains('salari') ||
+      name.contains('busta paga');
+}
+
+/// Stipendi registrati in un mese.
+class ReceivedSalaryMonth {
+  const ReceivedSalaryMonth(this.month, this.cents);
+
+  /// Primo giorno del mese.
+  final DateTime month;
+  final int cents;
+}
+
+/// Stipendi registrati negli ultimi [months] mesi (mese in corso compreso),
+/// dal più vecchio, sommando le entrate delle categorie dello stipendio
+/// (vedi [isSalaryCategory]).
+List<ReceivedSalaryMonth> receivedSalaryByMonth(
+  List<TransactionWithCategory> transactions,
+  DateTime today, {
+  int months = 12,
+}) {
+  final first = DateTime(today.year, today.month - months + 1);
+  final totals = <DateTime, int>{};
+  for (final t in transactions) {
+    if (!isSalaryCategory(t.category)) continue;
+    final m = DateTime(t.tx.date.year, t.tx.date.month);
+    if (m.isBefore(first) || m.isAfter(today)) continue;
+    totals[m] = (totals[m] ?? 0) + t.tx.amountCents;
+  }
+  return [
+    for (var i = 0; i < months; i++)
+      () {
+        final m = DateTime(first.year, first.month + i);
+        return ReceivedSalaryMonth(m, totals[m] ?? 0);
+      }(),
+  ];
+}

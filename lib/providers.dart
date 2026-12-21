@@ -388,6 +388,21 @@ final salaryHistoryProvider = StreamProvider<List<SalarySummary>>((ref) {
   );
 });
 
+/// Stipendi registrati negli ultimi 12 mesi, per il confronto con il netto
+/// stimato.
+final receivedSalaryProvider =
+    StreamProvider.autoDispose<List<ReceivedSalaryMonth>>((ref) {
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  return ref
+      .watch(databaseProvider)
+      .watchTransactionsBetween(
+        DateTime(now.year, now.month - 11),
+        DateTime(now.year, now.month + 1),
+      )
+      .map((t) => receivedSalaryByMonth(t, today));
+});
+
 // -----------------------------------------------------------------------------
 // Previsione del saldo
 // -----------------------------------------------------------------------------

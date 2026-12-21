@@ -159,6 +159,16 @@ pieno per i part-time, l'anzianità e un grafico della composizione della
 RAT. Ogni aumento o cambio di lavoro è un nuovo profilo, che parte da quello
 attuale: lo **storico** mostra RAL e RAT nel tempo e le variazioni.
 
+Con i **dati fiscali** del profilo (regione, addizionale comunale, familiari
+a carico) Financee stima il **netto in busta paga** con le regole fiscali
+2026: contributi INPS, IRPEF con le detrazioni per lavoro dipendente e per i
+familiari, taglio del cuneo fiscale, trattamento integrativo, addizionali
+regionali (con le aliquote di ogni regione) e comunale, imposta sostitutiva
+sul premio di risultato e soglia dei fringe benefit. Vedi il netto per
+mensilità e all'anno e dove va il resto del lordo; gli stipendi registrati
+nella categoria «Stipendio» negli ultimi 12 mesi si confrontano con la stima.
+È una stima a regime: non considera altri redditi né oneri detraibili.
+
 ### 🔮 Previsione del saldo
 Quanto avrai a fine mese e tra 3, 6 e 12 mesi, in totale e per conto. Le
 spese ricorrenti e i movimenti con data futura cadono nel loro giorno (le
@@ -198,6 +208,9 @@ Poi puoi:
   possibile.
 - **Chiedere del futuro**: «quanto avrò a giugno?», «arrivo a fine mese?»,
   «andrò in rosso?». Risponde con la previsione del saldo.
+- **Chiedere dello stipendio**: «quanto prendo netto?», «con 35.000 € di
+  RAL quanto prenderei?». Risponde con la stima del netto del tuo profilo
+  contrattuale, anche per una RAL diversa.
 - **Registrare movimenti parlando**: «aggiungi una spesa di 12 euro per la
   pizza». Sceglie la categoria e scrive la descrizione; se hai più conti ti
   chiede da quale. Il movimento compare con il pulsante **Annulla**.

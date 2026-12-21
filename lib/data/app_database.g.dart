@@ -5572,6 +5572,116 @@ class $SalaryProfilesTable extends SalaryProfiles
     defaultValue: currentDateAndTime,
   );
   @override
+  late final GeneratedColumnWithTypeConverter<ItalianRegion?, String>
+  taxRegion = GeneratedColumn<String>(
+    'tax_region',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  ).withConverter<ItalianRegion?>($SalaryProfilesTable.$convertertaxRegionn);
+  static const VerificationMeta _municipalRateMeta = const VerificationMeta(
+    'municipalRate',
+  );
+  @override
+  late final GeneratedColumn<int> municipalRate = GeneratedColumn<int>(
+    'municipal_rate',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(80),
+  );
+  static const VerificationMeta _municipalExemptionCentsMeta =
+      const VerificationMeta('municipalExemptionCents');
+  @override
+  late final GeneratedColumn<int> municipalExemptionCents =
+      GeneratedColumn<int>(
+        'municipal_exemption_cents',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(0),
+      );
+  static const VerificationMeta _employeeInpsRateMeta = const VerificationMeta(
+    'employeeInpsRate',
+  );
+  @override
+  late final GeneratedColumn<int> employeeInpsRate = GeneratedColumn<int>(
+    'employee_inps_rate',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _spouseDependentMeta = const VerificationMeta(
+    'spouseDependent',
+  );
+  @override
+  late final GeneratedColumn<bool> spouseDependent = GeneratedColumn<bool>(
+    'spouse_dependent',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("spouse_dependent" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _childrenUnder21Meta = const VerificationMeta(
+    'childrenUnder21',
+  );
+  @override
+  late final GeneratedColumn<int> childrenUnder21 = GeneratedColumn<int>(
+    'children_under21',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _childrenOver21Meta = const VerificationMeta(
+    'childrenOver21',
+  );
+  @override
+  late final GeneratedColumn<int> childrenOver21 = GeneratedColumn<int>(
+    'children_over21',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _otherDependentsMeta = const VerificationMeta(
+    'otherDependents',
+  );
+  @override
+  late final GeneratedColumn<int> otherDependents = GeneratedColumn<int>(
+    'other_dependents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _performanceBonusSubstituteMeta =
+      const VerificationMeta('performanceBonusSubstitute');
+  @override
+  late final GeneratedColumn<bool> performanceBonusSubstitute =
+      GeneratedColumn<bool>(
+        'performance_bonus_substitute',
+        aliasedName,
+        false,
+        type: DriftSqlType.bool,
+        requiredDuringInsert: false,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("performance_bonus_substitute" IN (0, 1))',
+        ),
+        defaultValue: const Constant(true),
+      );
+  @override
   List<GeneratedColumn> get $columns => [
     id,
     employer,
@@ -5585,6 +5695,15 @@ class $SalaryProfilesTable extends SalaryProfiles
     validFrom,
     note,
     createdAt,
+    taxRegion,
+    municipalRate,
+    municipalExemptionCents,
+    employeeInpsRate,
+    spouseDependent,
+    childrenUnder21,
+    childrenOver21,
+    otherDependents,
+    performanceBonusSubstitute,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5672,6 +5791,78 @@ class $SalaryProfilesTable extends SalaryProfiles
         createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
     }
+    if (data.containsKey('municipal_rate')) {
+      context.handle(
+        _municipalRateMeta,
+        municipalRate.isAcceptableOrUnknown(
+          data['municipal_rate']!,
+          _municipalRateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('municipal_exemption_cents')) {
+      context.handle(
+        _municipalExemptionCentsMeta,
+        municipalExemptionCents.isAcceptableOrUnknown(
+          data['municipal_exemption_cents']!,
+          _municipalExemptionCentsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('employee_inps_rate')) {
+      context.handle(
+        _employeeInpsRateMeta,
+        employeeInpsRate.isAcceptableOrUnknown(
+          data['employee_inps_rate']!,
+          _employeeInpsRateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('spouse_dependent')) {
+      context.handle(
+        _spouseDependentMeta,
+        spouseDependent.isAcceptableOrUnknown(
+          data['spouse_dependent']!,
+          _spouseDependentMeta,
+        ),
+      );
+    }
+    if (data.containsKey('children_under21')) {
+      context.handle(
+        _childrenUnder21Meta,
+        childrenUnder21.isAcceptableOrUnknown(
+          data['children_under21']!,
+          _childrenUnder21Meta,
+        ),
+      );
+    }
+    if (data.containsKey('children_over21')) {
+      context.handle(
+        _childrenOver21Meta,
+        childrenOver21.isAcceptableOrUnknown(
+          data['children_over21']!,
+          _childrenOver21Meta,
+        ),
+      );
+    }
+    if (data.containsKey('other_dependents')) {
+      context.handle(
+        _otherDependentsMeta,
+        otherDependents.isAcceptableOrUnknown(
+          data['other_dependents']!,
+          _otherDependentsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('performance_bonus_substitute')) {
+      context.handle(
+        _performanceBonusSubstituteMeta,
+        performanceBonusSubstitute.isAcceptableOrUnknown(
+          data['performance_bonus_substitute']!,
+          _performanceBonusSubstituteMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -5731,6 +5922,44 @@ class $SalaryProfilesTable extends SalaryProfiles
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      taxRegion: $SalaryProfilesTable.$convertertaxRegionn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}tax_region'],
+        ),
+      ),
+      municipalRate: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}municipal_rate'],
+      )!,
+      municipalExemptionCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}municipal_exemption_cents'],
+      )!,
+      employeeInpsRate: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}employee_inps_rate'],
+      ),
+      spouseDependent: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}spouse_dependent'],
+      )!,
+      childrenUnder21: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}children_under21'],
+      )!,
+      childrenOver21: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}children_over21'],
+      )!,
+      otherDependents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}other_dependents'],
+      )!,
+      performanceBonusSubstitute: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}performance_bonus_substitute'],
+      )!,
     );
   }
 
@@ -5741,6 +5970,10 @@ class $SalaryProfilesTable extends SalaryProfiles
 
   static JsonTypeConverter2<ContractType, int, int> $convertercontractType =
       const EnumIndexConverter<ContractType>(ContractType.values);
+  static JsonTypeConverter2<ItalianRegion, String, String> $convertertaxRegion =
+      const EnumNameConverter<ItalianRegion>(ItalianRegion.values);
+  static JsonTypeConverter2<ItalianRegion?, String?, String?>
+  $convertertaxRegionn = JsonTypeConverter2.asNullable($convertertaxRegion);
 }
 
 class SalaryProfileEntity extends DataClass
@@ -5773,6 +6006,34 @@ class SalaryProfileEntity extends DataClass
   final DateTime validFrom;
   final String note;
   final DateTime createdAt;
+
+  /// Regione di residenza, per l'addizionale regionale (`null` = aliquota
+  /// base).
+  final ItalianRegion? taxRegion;
+
+  /// Addizionale comunale in centesimi di punto (80 = 0,80%).
+  final int municipalRate;
+
+  /// Reddito fino a cui il comune non applica l'addizionale (0 = nessuna
+  /// esenzione).
+  final int municipalExemptionCents;
+
+  /// Contributi INPS del dipendente in centesimi di punto (`null` = quelli
+  /// del tipo di contratto).
+  final int? employeeInpsRate;
+  final bool spouseDependent;
+
+  /// Figli a carico sotto i 21 anni.
+  final int childrenUnder21;
+
+  /// Figli a carico dai 21 ai 29 anni.
+  final int childrenOver21;
+
+  /// Altri familiari a carico (genitori e nonni conviventi).
+  final int otherDependents;
+
+  /// Premio di risultato con l'imposta sostitutiva.
+  final bool performanceBonusSubstitute;
   const SalaryProfileEntity({
     required this.id,
     required this.employer,
@@ -5786,6 +6047,15 @@ class SalaryProfileEntity extends DataClass
     required this.validFrom,
     required this.note,
     required this.createdAt,
+    this.taxRegion,
+    required this.municipalRate,
+    required this.municipalExemptionCents,
+    this.employeeInpsRate,
+    required this.spouseDependent,
+    required this.childrenUnder21,
+    required this.childrenOver21,
+    required this.otherDependents,
+    required this.performanceBonusSubstitute,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5810,6 +6080,23 @@ class SalaryProfileEntity extends DataClass
     map['valid_from'] = Variable<DateTime>(validFrom);
     map['note'] = Variable<String>(note);
     map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || taxRegion != null) {
+      map['tax_region'] = Variable<String>(
+        $SalaryProfilesTable.$convertertaxRegionn.toSql(taxRegion),
+      );
+    }
+    map['municipal_rate'] = Variable<int>(municipalRate);
+    map['municipal_exemption_cents'] = Variable<int>(municipalExemptionCents);
+    if (!nullToAbsent || employeeInpsRate != null) {
+      map['employee_inps_rate'] = Variable<int>(employeeInpsRate);
+    }
+    map['spouse_dependent'] = Variable<bool>(spouseDependent);
+    map['children_under21'] = Variable<int>(childrenUnder21);
+    map['children_over21'] = Variable<int>(childrenOver21);
+    map['other_dependents'] = Variable<int>(otherDependents);
+    map['performance_bonus_substitute'] = Variable<bool>(
+      performanceBonusSubstitute,
+    );
     return map;
   }
 
@@ -5831,6 +6118,19 @@ class SalaryProfileEntity extends DataClass
       validFrom: Value(validFrom),
       note: Value(note),
       createdAt: Value(createdAt),
+      taxRegion: taxRegion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(taxRegion),
+      municipalRate: Value(municipalRate),
+      municipalExemptionCents: Value(municipalExemptionCents),
+      employeeInpsRate: employeeInpsRate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(employeeInpsRate),
+      spouseDependent: Value(spouseDependent),
+      childrenUnder21: Value(childrenUnder21),
+      childrenOver21: Value(childrenOver21),
+      otherDependents: Value(otherDependents),
+      performanceBonusSubstitute: Value(performanceBonusSubstitute),
     );
   }
 
@@ -5854,6 +6154,21 @@ class SalaryProfileEntity extends DataClass
       validFrom: serializer.fromJson<DateTime>(json['validFrom']),
       note: serializer.fromJson<String>(json['note']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      taxRegion: $SalaryProfilesTable.$convertertaxRegionn.fromJson(
+        serializer.fromJson<String?>(json['taxRegion']),
+      ),
+      municipalRate: serializer.fromJson<int>(json['municipalRate']),
+      municipalExemptionCents: serializer.fromJson<int>(
+        json['municipalExemptionCents'],
+      ),
+      employeeInpsRate: serializer.fromJson<int?>(json['employeeInpsRate']),
+      spouseDependent: serializer.fromJson<bool>(json['spouseDependent']),
+      childrenUnder21: serializer.fromJson<int>(json['childrenUnder21']),
+      childrenOver21: serializer.fromJson<int>(json['childrenOver21']),
+      otherDependents: serializer.fromJson<int>(json['otherDependents']),
+      performanceBonusSubstitute: serializer.fromJson<bool>(
+        json['performanceBonusSubstitute'],
+      ),
     );
   }
   @override
@@ -5874,6 +6189,21 @@ class SalaryProfileEntity extends DataClass
       'validFrom': serializer.toJson<DateTime>(validFrom),
       'note': serializer.toJson<String>(note),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'taxRegion': serializer.toJson<String?>(
+        $SalaryProfilesTable.$convertertaxRegionn.toJson(taxRegion),
+      ),
+      'municipalRate': serializer.toJson<int>(municipalRate),
+      'municipalExemptionCents': serializer.toJson<int>(
+        municipalExemptionCents,
+      ),
+      'employeeInpsRate': serializer.toJson<int?>(employeeInpsRate),
+      'spouseDependent': serializer.toJson<bool>(spouseDependent),
+      'childrenUnder21': serializer.toJson<int>(childrenUnder21),
+      'childrenOver21': serializer.toJson<int>(childrenOver21),
+      'otherDependents': serializer.toJson<int>(otherDependents),
+      'performanceBonusSubstitute': serializer.toJson<bool>(
+        performanceBonusSubstitute,
+      ),
     };
   }
 
@@ -5890,6 +6220,15 @@ class SalaryProfileEntity extends DataClass
     DateTime? validFrom,
     String? note,
     DateTime? createdAt,
+    Value<ItalianRegion?> taxRegion = const Value.absent(),
+    int? municipalRate,
+    int? municipalExemptionCents,
+    Value<int?> employeeInpsRate = const Value.absent(),
+    bool? spouseDependent,
+    int? childrenUnder21,
+    int? childrenOver21,
+    int? otherDependents,
+    bool? performanceBonusSubstitute,
   }) => SalaryProfileEntity(
     id: id ?? this.id,
     employer: employer ?? this.employer,
@@ -5903,6 +6242,19 @@ class SalaryProfileEntity extends DataClass
     validFrom: validFrom ?? this.validFrom,
     note: note ?? this.note,
     createdAt: createdAt ?? this.createdAt,
+    taxRegion: taxRegion.present ? taxRegion.value : this.taxRegion,
+    municipalRate: municipalRate ?? this.municipalRate,
+    municipalExemptionCents:
+        municipalExemptionCents ?? this.municipalExemptionCents,
+    employeeInpsRate: employeeInpsRate.present
+        ? employeeInpsRate.value
+        : this.employeeInpsRate,
+    spouseDependent: spouseDependent ?? this.spouseDependent,
+    childrenUnder21: childrenUnder21 ?? this.childrenUnder21,
+    childrenOver21: childrenOver21 ?? this.childrenOver21,
+    otherDependents: otherDependents ?? this.otherDependents,
+    performanceBonusSubstitute:
+        performanceBonusSubstitute ?? this.performanceBonusSubstitute,
   );
   SalaryProfileEntity copyWithCompanion(SalaryProfilesCompanion data) {
     return SalaryProfileEntity(
@@ -5926,6 +6278,31 @@ class SalaryProfileEntity extends DataClass
       validFrom: data.validFrom.present ? data.validFrom.value : this.validFrom,
       note: data.note.present ? data.note.value : this.note,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      taxRegion: data.taxRegion.present ? data.taxRegion.value : this.taxRegion,
+      municipalRate: data.municipalRate.present
+          ? data.municipalRate.value
+          : this.municipalRate,
+      municipalExemptionCents: data.municipalExemptionCents.present
+          ? data.municipalExemptionCents.value
+          : this.municipalExemptionCents,
+      employeeInpsRate: data.employeeInpsRate.present
+          ? data.employeeInpsRate.value
+          : this.employeeInpsRate,
+      spouseDependent: data.spouseDependent.present
+          ? data.spouseDependent.value
+          : this.spouseDependent,
+      childrenUnder21: data.childrenUnder21.present
+          ? data.childrenUnder21.value
+          : this.childrenUnder21,
+      childrenOver21: data.childrenOver21.present
+          ? data.childrenOver21.value
+          : this.childrenOver21,
+      otherDependents: data.otherDependents.present
+          ? data.otherDependents.value
+          : this.otherDependents,
+      performanceBonusSubstitute: data.performanceBonusSubstitute.present
+          ? data.performanceBonusSubstitute.value
+          : this.performanceBonusSubstitute,
     );
   }
 
@@ -5943,13 +6320,22 @@ class SalaryProfileEntity extends DataClass
           ..write('hireDate: $hireDate, ')
           ..write('validFrom: $validFrom, ')
           ..write('note: $note, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('taxRegion: $taxRegion, ')
+          ..write('municipalRate: $municipalRate, ')
+          ..write('municipalExemptionCents: $municipalExemptionCents, ')
+          ..write('employeeInpsRate: $employeeInpsRate, ')
+          ..write('spouseDependent: $spouseDependent, ')
+          ..write('childrenUnder21: $childrenUnder21, ')
+          ..write('childrenOver21: $childrenOver21, ')
+          ..write('otherDependents: $otherDependents, ')
+          ..write('performanceBonusSubstitute: $performanceBonusSubstitute')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     employer,
     ccnl,
@@ -5962,7 +6348,16 @@ class SalaryProfileEntity extends DataClass
     validFrom,
     note,
     createdAt,
-  );
+    taxRegion,
+    municipalRate,
+    municipalExemptionCents,
+    employeeInpsRate,
+    spouseDependent,
+    childrenUnder21,
+    childrenOver21,
+    otherDependents,
+    performanceBonusSubstitute,
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -5978,7 +6373,16 @@ class SalaryProfileEntity extends DataClass
           other.hireDate == this.hireDate &&
           other.validFrom == this.validFrom &&
           other.note == this.note &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.taxRegion == this.taxRegion &&
+          other.municipalRate == this.municipalRate &&
+          other.municipalExemptionCents == this.municipalExemptionCents &&
+          other.employeeInpsRate == this.employeeInpsRate &&
+          other.spouseDependent == this.spouseDependent &&
+          other.childrenUnder21 == this.childrenUnder21 &&
+          other.childrenOver21 == this.childrenOver21 &&
+          other.otherDependents == this.otherDependents &&
+          other.performanceBonusSubstitute == this.performanceBonusSubstitute);
 }
 
 class SalaryProfilesCompanion extends UpdateCompanion<SalaryProfileEntity> {
@@ -5994,6 +6398,15 @@ class SalaryProfilesCompanion extends UpdateCompanion<SalaryProfileEntity> {
   final Value<DateTime> validFrom;
   final Value<String> note;
   final Value<DateTime> createdAt;
+  final Value<ItalianRegion?> taxRegion;
+  final Value<int> municipalRate;
+  final Value<int> municipalExemptionCents;
+  final Value<int?> employeeInpsRate;
+  final Value<bool> spouseDependent;
+  final Value<int> childrenUnder21;
+  final Value<int> childrenOver21;
+  final Value<int> otherDependents;
+  final Value<bool> performanceBonusSubstitute;
   const SalaryProfilesCompanion({
     this.id = const Value.absent(),
     this.employer = const Value.absent(),
@@ -6007,6 +6420,15 @@ class SalaryProfilesCompanion extends UpdateCompanion<SalaryProfileEntity> {
     this.validFrom = const Value.absent(),
     this.note = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.taxRegion = const Value.absent(),
+    this.municipalRate = const Value.absent(),
+    this.municipalExemptionCents = const Value.absent(),
+    this.employeeInpsRate = const Value.absent(),
+    this.spouseDependent = const Value.absent(),
+    this.childrenUnder21 = const Value.absent(),
+    this.childrenOver21 = const Value.absent(),
+    this.otherDependents = const Value.absent(),
+    this.performanceBonusSubstitute = const Value.absent(),
   });
   SalaryProfilesCompanion.insert({
     this.id = const Value.absent(),
@@ -6021,6 +6443,15 @@ class SalaryProfilesCompanion extends UpdateCompanion<SalaryProfileEntity> {
     required DateTime validFrom,
     this.note = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.taxRegion = const Value.absent(),
+    this.municipalRate = const Value.absent(),
+    this.municipalExemptionCents = const Value.absent(),
+    this.employeeInpsRate = const Value.absent(),
+    this.spouseDependent = const Value.absent(),
+    this.childrenUnder21 = const Value.absent(),
+    this.childrenOver21 = const Value.absent(),
+    this.otherDependents = const Value.absent(),
+    this.performanceBonusSubstitute = const Value.absent(),
   }) : validFrom = Value(validFrom);
   static Insertable<SalaryProfileEntity> custom({
     Expression<int>? id,
@@ -6035,6 +6466,15 @@ class SalaryProfilesCompanion extends UpdateCompanion<SalaryProfileEntity> {
     Expression<DateTime>? validFrom,
     Expression<String>? note,
     Expression<DateTime>? createdAt,
+    Expression<String>? taxRegion,
+    Expression<int>? municipalRate,
+    Expression<int>? municipalExemptionCents,
+    Expression<int>? employeeInpsRate,
+    Expression<bool>? spouseDependent,
+    Expression<int>? childrenUnder21,
+    Expression<int>? childrenOver21,
+    Expression<int>? otherDependents,
+    Expression<bool>? performanceBonusSubstitute,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -6049,6 +6489,17 @@ class SalaryProfilesCompanion extends UpdateCompanion<SalaryProfileEntity> {
       if (validFrom != null) 'valid_from': validFrom,
       if (note != null) 'note': note,
       if (createdAt != null) 'created_at': createdAt,
+      if (taxRegion != null) 'tax_region': taxRegion,
+      if (municipalRate != null) 'municipal_rate': municipalRate,
+      if (municipalExemptionCents != null)
+        'municipal_exemption_cents': municipalExemptionCents,
+      if (employeeInpsRate != null) 'employee_inps_rate': employeeInpsRate,
+      if (spouseDependent != null) 'spouse_dependent': spouseDependent,
+      if (childrenUnder21 != null) 'children_under21': childrenUnder21,
+      if (childrenOver21 != null) 'children_over21': childrenOver21,
+      if (otherDependents != null) 'other_dependents': otherDependents,
+      if (performanceBonusSubstitute != null)
+        'performance_bonus_substitute': performanceBonusSubstitute,
     });
   }
 
@@ -6065,6 +6516,15 @@ class SalaryProfilesCompanion extends UpdateCompanion<SalaryProfileEntity> {
     Value<DateTime>? validFrom,
     Value<String>? note,
     Value<DateTime>? createdAt,
+    Value<ItalianRegion?>? taxRegion,
+    Value<int>? municipalRate,
+    Value<int>? municipalExemptionCents,
+    Value<int?>? employeeInpsRate,
+    Value<bool>? spouseDependent,
+    Value<int>? childrenUnder21,
+    Value<int>? childrenOver21,
+    Value<int>? otherDependents,
+    Value<bool>? performanceBonusSubstitute,
   }) {
     return SalaryProfilesCompanion(
       id: id ?? this.id,
@@ -6079,6 +6539,17 @@ class SalaryProfilesCompanion extends UpdateCompanion<SalaryProfileEntity> {
       validFrom: validFrom ?? this.validFrom,
       note: note ?? this.note,
       createdAt: createdAt ?? this.createdAt,
+      taxRegion: taxRegion ?? this.taxRegion,
+      municipalRate: municipalRate ?? this.municipalRate,
+      municipalExemptionCents:
+          municipalExemptionCents ?? this.municipalExemptionCents,
+      employeeInpsRate: employeeInpsRate ?? this.employeeInpsRate,
+      spouseDependent: spouseDependent ?? this.spouseDependent,
+      childrenUnder21: childrenUnder21 ?? this.childrenUnder21,
+      childrenOver21: childrenOver21 ?? this.childrenOver21,
+      otherDependents: otherDependents ?? this.otherDependents,
+      performanceBonusSubstitute:
+          performanceBonusSubstitute ?? this.performanceBonusSubstitute,
     );
   }
 
@@ -6123,6 +6594,39 @@ class SalaryProfilesCompanion extends UpdateCompanion<SalaryProfileEntity> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (taxRegion.present) {
+      map['tax_region'] = Variable<String>(
+        $SalaryProfilesTable.$convertertaxRegionn.toSql(taxRegion.value),
+      );
+    }
+    if (municipalRate.present) {
+      map['municipal_rate'] = Variable<int>(municipalRate.value);
+    }
+    if (municipalExemptionCents.present) {
+      map['municipal_exemption_cents'] = Variable<int>(
+        municipalExemptionCents.value,
+      );
+    }
+    if (employeeInpsRate.present) {
+      map['employee_inps_rate'] = Variable<int>(employeeInpsRate.value);
+    }
+    if (spouseDependent.present) {
+      map['spouse_dependent'] = Variable<bool>(spouseDependent.value);
+    }
+    if (childrenUnder21.present) {
+      map['children_under21'] = Variable<int>(childrenUnder21.value);
+    }
+    if (childrenOver21.present) {
+      map['children_over21'] = Variable<int>(childrenOver21.value);
+    }
+    if (otherDependents.present) {
+      map['other_dependents'] = Variable<int>(otherDependents.value);
+    }
+    if (performanceBonusSubstitute.present) {
+      map['performance_bonus_substitute'] = Variable<bool>(
+        performanceBonusSubstitute.value,
+      );
+    }
     return map;
   }
 
@@ -6140,7 +6644,16 @@ class SalaryProfilesCompanion extends UpdateCompanion<SalaryProfileEntity> {
           ..write('hireDate: $hireDate, ')
           ..write('validFrom: $validFrom, ')
           ..write('note: $note, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('taxRegion: $taxRegion, ')
+          ..write('municipalRate: $municipalRate, ')
+          ..write('municipalExemptionCents: $municipalExemptionCents, ')
+          ..write('employeeInpsRate: $employeeInpsRate, ')
+          ..write('spouseDependent: $spouseDependent, ')
+          ..write('childrenUnder21: $childrenUnder21, ')
+          ..write('childrenOver21: $childrenOver21, ')
+          ..write('otherDependents: $otherDependents, ')
+          ..write('performanceBonusSubstitute: $performanceBonusSubstitute')
           ..write(')'))
         .toString();
   }
@@ -12044,6 +12557,15 @@ typedef $$SalaryProfilesTableCreateCompanionBuilder =
       required DateTime validFrom,
       Value<String> note,
       Value<DateTime> createdAt,
+      Value<ItalianRegion?> taxRegion,
+      Value<int> municipalRate,
+      Value<int> municipalExemptionCents,
+      Value<int?> employeeInpsRate,
+      Value<bool> spouseDependent,
+      Value<int> childrenUnder21,
+      Value<int> childrenOver21,
+      Value<int> otherDependents,
+      Value<bool> performanceBonusSubstitute,
     });
 typedef $$SalaryProfilesTableUpdateCompanionBuilder =
     SalaryProfilesCompanion Function({
@@ -12059,6 +12581,15 @@ typedef $$SalaryProfilesTableUpdateCompanionBuilder =
       Value<DateTime> validFrom,
       Value<String> note,
       Value<DateTime> createdAt,
+      Value<ItalianRegion?> taxRegion,
+      Value<int> municipalRate,
+      Value<int> municipalExemptionCents,
+      Value<int?> employeeInpsRate,
+      Value<bool> spouseDependent,
+      Value<int> childrenUnder21,
+      Value<int> childrenOver21,
+      Value<int> otherDependents,
+      Value<bool> performanceBonusSubstitute,
     });
 
 final class $$SalaryProfilesTableReferences
@@ -12163,6 +12694,52 @@ class $$SalaryProfilesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnWithTypeConverterFilters<ItalianRegion?, ItalianRegion, String>
+  get taxRegion => $composableBuilder(
+    column: $table.taxRegion,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<int> get municipalRate => $composableBuilder(
+    column: $table.municipalRate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get municipalExemptionCents => $composableBuilder(
+    column: $table.municipalExemptionCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get employeeInpsRate => $composableBuilder(
+    column: $table.employeeInpsRate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get spouseDependent => $composableBuilder(
+    column: $table.spouseDependent,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get childrenUnder21 => $composableBuilder(
+    column: $table.childrenUnder21,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get childrenOver21 => $composableBuilder(
+    column: $table.childrenOver21,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get otherDependents => $composableBuilder(
+    column: $table.otherDependents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get performanceBonusSubstitute => $composableBuilder(
+    column: $table.performanceBonusSubstitute,
+    builder: (column) => ColumnFilters(column),
+  );
+
   Expression<bool> salaryItemsRefs(
     Expression<bool> Function($$SalaryItemsTableFilterComposer f) f,
   ) {
@@ -12257,6 +12834,51 @@ class $$SalaryProfilesTableOrderingComposer
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get taxRegion => $composableBuilder(
+    column: $table.taxRegion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get municipalRate => $composableBuilder(
+    column: $table.municipalRate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get municipalExemptionCents => $composableBuilder(
+    column: $table.municipalExemptionCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get employeeInpsRate => $composableBuilder(
+    column: $table.employeeInpsRate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get spouseDependent => $composableBuilder(
+    column: $table.spouseDependent,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get childrenUnder21 => $composableBuilder(
+    column: $table.childrenUnder21,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get childrenOver21 => $composableBuilder(
+    column: $table.childrenOver21,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get otherDependents => $composableBuilder(
+    column: $table.otherDependents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get performanceBonusSubstitute => $composableBuilder(
+    column: $table.performanceBonusSubstitute,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SalaryProfilesTableAnnotationComposer
@@ -12312,6 +12934,49 @@ class $$SalaryProfilesTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<ItalianRegion?, String> get taxRegion =>
+      $composableBuilder(column: $table.taxRegion, builder: (column) => column);
+
+  GeneratedColumn<int> get municipalRate => $composableBuilder(
+    column: $table.municipalRate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get municipalExemptionCents => $composableBuilder(
+    column: $table.municipalExemptionCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get employeeInpsRate => $composableBuilder(
+    column: $table.employeeInpsRate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get spouseDependent => $composableBuilder(
+    column: $table.spouseDependent,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get childrenUnder21 => $composableBuilder(
+    column: $table.childrenUnder21,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get childrenOver21 => $composableBuilder(
+    column: $table.childrenOver21,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get otherDependents => $composableBuilder(
+    column: $table.otherDependents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get performanceBonusSubstitute => $composableBuilder(
+    column: $table.performanceBonusSubstitute,
+    builder: (column) => column,
+  );
 
   Expression<T> salaryItemsRefs<T extends Object>(
     Expression<T> Function($$SalaryItemsTableAnnotationComposer a) f,
@@ -12381,6 +13046,15 @@ class $$SalaryProfilesTableTableManager
                 Value<DateTime> validFrom = const Value.absent(),
                 Value<String> note = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<ItalianRegion?> taxRegion = const Value.absent(),
+                Value<int> municipalRate = const Value.absent(),
+                Value<int> municipalExemptionCents = const Value.absent(),
+                Value<int?> employeeInpsRate = const Value.absent(),
+                Value<bool> spouseDependent = const Value.absent(),
+                Value<int> childrenUnder21 = const Value.absent(),
+                Value<int> childrenOver21 = const Value.absent(),
+                Value<int> otherDependents = const Value.absent(),
+                Value<bool> performanceBonusSubstitute = const Value.absent(),
               }) => SalaryProfilesCompanion(
                 id: id,
                 employer: employer,
@@ -12394,6 +13068,15 @@ class $$SalaryProfilesTableTableManager
                 validFrom: validFrom,
                 note: note,
                 createdAt: createdAt,
+                taxRegion: taxRegion,
+                municipalRate: municipalRate,
+                municipalExemptionCents: municipalExemptionCents,
+                employeeInpsRate: employeeInpsRate,
+                spouseDependent: spouseDependent,
+                childrenUnder21: childrenUnder21,
+                childrenOver21: childrenOver21,
+                otherDependents: otherDependents,
+                performanceBonusSubstitute: performanceBonusSubstitute,
               ),
           createCompanionCallback:
               ({
@@ -12409,6 +13092,15 @@ class $$SalaryProfilesTableTableManager
                 required DateTime validFrom,
                 Value<String> note = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<ItalianRegion?> taxRegion = const Value.absent(),
+                Value<int> municipalRate = const Value.absent(),
+                Value<int> municipalExemptionCents = const Value.absent(),
+                Value<int?> employeeInpsRate = const Value.absent(),
+                Value<bool> spouseDependent = const Value.absent(),
+                Value<int> childrenUnder21 = const Value.absent(),
+                Value<int> childrenOver21 = const Value.absent(),
+                Value<int> otherDependents = const Value.absent(),
+                Value<bool> performanceBonusSubstitute = const Value.absent(),
               }) => SalaryProfilesCompanion.insert(
                 id: id,
                 employer: employer,
@@ -12422,6 +13114,15 @@ class $$SalaryProfilesTableTableManager
                 validFrom: validFrom,
                 note: note,
                 createdAt: createdAt,
+                taxRegion: taxRegion,
+                municipalRate: municipalRate,
+                municipalExemptionCents: municipalExemptionCents,
+                employeeInpsRate: employeeInpsRate,
+                spouseDependent: spouseDependent,
+                childrenUnder21: childrenUnder21,
+                childrenOver21: childrenOver21,
+                otherDependents: otherDependents,
+                performanceBonusSubstitute: performanceBonusSubstitute,
               ),
           withReferenceMapper: (p0) => p0
               .map(

@@ -1,10 +1,12 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:financee/data/app_database.dart';
 import 'package:financee/data/models.dart';
 import 'package:financee/domain/finance_context.dart';
+import 'package:financee/domain/salary.dart';
 import 'package:financee/features/assistant/assistant_providers.dart';
 import 'package:financee/features/assistant/chatgpt_auth.dart';
 import 'package:financee/features/assistant/openai_client.dart';
@@ -365,6 +367,65 @@ void main() {
       });
       expect(s.runTool('get_forecast', {'month': '2028-06'}), contains('error'));
       expect(s.runTool('get_forecast', {'account': 'Boh'}), contains('error'));
+    });
+
+    test('get_salary: netto stimato, simulazione e stipendi ricevuti', () async {
+      final empty = await snapshot();
+      expect(empty.runTool('get_salary', {}), contains('error'));
+
+      await db.saveSalaryProfile(
+        SalaryProfilesCompanion.insert(
+          validFrom: DateTime(2026, 1, 1),
+          employer: const Value('Rossi S.p.A.'),
+          monthlyPayments: const Value(12),
+          taxRegion: const Value(ItalianRegion.lombardia),
+        ),
+        [
+          SalaryItemsCompanion.insert(
+            profileId: 0,
+            kind: SalaryItemKind.basePay,
+            amountCents: 250000,
+            frequency: SalaryItemFrequency.perPayment,
+          ),
+          SalaryItemsCompanion.insert(
+            profileId: 0,
+            kind: SalaryItemKind.welfare,
+            amountCents: 50000,
+            frequency: SalaryItemFrequency.yearly,
+          ),
+        ],
+      );
+      await add('Stipendio', 180000, DateTime(2026, 11, 27));
+      final s = FinanceSnapshot(
+        today: DateTime(2026, 12, 6),
+        transactions: await db
+            .watchTransactionsBetween(DateTime(2000), DateTime(2100))
+            .first,
+        salary: SalarySummary.combine(
+          await db.getSalaryProfiles(),
+          await db.getSalaryItems(),
+        ),
+      );
+      final r = s.runTool('financee.get_salary', {});
+      expect(r['ral'], 30000.0);
+      expect(r['rat'], 30500.0);
+      expect((r['profile']! as Map)['title'], 'Rossi S.p.A.');
+      final net = r['net_estimate']! as Map;
+      expect(net['region'], 'Lombardia');
+      expect(net['net_yearly'], closeTo(23425.52, 0.02));
+      expect(net['net_per_payment'], closeTo(23425.52 / 12, 0.01));
+      expect(net['exempt_benefits'], 500.0);
+      expect(r['received_last_12_months'], [
+        {'month': '2026-11', 'amount': 1800.0},
+      ]);
+
+      final sim = s.runTool('get_salary', {'ral': 35000});
+      expect(sim['ral'], 35000.0);
+      expect(sim['rat'], 35500.0);
+      expect(
+        (sim['net_estimate']! as Map)['net_yearly'] as double,
+        greaterThan(net['net_yearly'] as double),
+      );
     });
 
     test('show_transactions prepara il filtro con numero e totale', () async {

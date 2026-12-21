@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/app_database.dart';
+import '../../domain/net_salary.dart';
 import '../../domain/salary.dart';
 import '../../providers.dart';
 import '../../widgets/common.dart';
@@ -50,7 +51,18 @@ class _SalaryProfileEditorScreenState
   DateTime? _hireDate;
   late DateTime _validFrom;
   late List<SalaryItemDraft> _items;
+  ItalianRegion? _region;
+  late final TextEditingController _municipalRate;
+  late final TextEditingController _municipalExemption;
+  late final TextEditingController _inpsRate;
+  late bool _spouse;
+  late int _childrenUnder21;
+  late int _childrenOver21;
+  late int _otherDependents;
+  late bool _premiumSubstitute;
   String? _partTimeError;
+  String? _municipalError;
+  String? _inpsError;
   bool _saving = false;
 
   bool get _isNew => widget.existing == null;
@@ -76,6 +88,22 @@ class _SalaryProfileEditorScreenState
         (widget.copyFrom != null
             ? DateTime(now.year, now.month, now.day)
             : DateTime(now.year, now.month));
+    _region = p?.taxRegion;
+    _municipalRate = TextEditingController(
+      text: centsToInput(p?.municipalRate ?? 80),
+    );
+    final exemption = p?.municipalExemptionCents ?? 0;
+    _municipalExemption = TextEditingController(
+      text: exemption == 0 ? '' : centsToInput(exemption),
+    );
+    _inpsRate = TextEditingController(
+      text: p?.employeeInpsRate == null ? '' : centsToInput(p!.employeeInpsRate!),
+    );
+    _spouse = p?.spouseDependent ?? false;
+    _childrenUnder21 = p?.childrenUnder21 ?? 0;
+    _childrenOver21 = p?.childrenOver21 ?? 0;
+    _otherDependents = p?.otherDependents ?? 0;
+    _premiumSubstitute = p?.performanceBonusSubstitute ?? true;
     _items = [
       for (final i in source?.items ?? const <SalaryItemEntity>[])
         SalaryItemDraft(
@@ -95,6 +123,9 @@ class _SalaryProfileEditorScreenState
     _partTime.dispose();
     _hours.dispose();
     _note.dispose();
+    _municipalRate.dispose();
+    _municipalExemption.dispose();
+    _inpsRate.dispose();
     super.dispose();
   }
 
@@ -103,6 +134,56 @@ class _SalaryProfileEditorScreenState
       .fold(0, (s, i) => s + i.annualCents(_payments));
 
   int get _ratCents => _items.fold(0, (s, i) => s + i.annualCents(_payments));
+
+  /// Contributi INPS scritti, o `null` se il campo è vuoto (quelli del tipo
+  /// di contratto).
+  int? get _inpsInput =>
+      _inpsRate.text.trim().isEmpty ? null : parseAmountToCents(_inpsRate.text);
+
+  /// Netto annuo stimato con i dati inseriti finora.
+  int get _netCents {
+    final profile = SalaryProfileEntity(
+      id: 0,
+      employer: '',
+      ccnl: '',
+      level: '',
+      contractType: _contract,
+      monthlyPayments: _payments,
+      partTimePercent: 100,
+      validFrom: _validFrom,
+      note: '',
+      createdAt: _validFrom,
+      taxRegion: _region,
+      municipalRate: parseAmountToCents(_municipalRate.text) ?? 0,
+      municipalExemptionCents:
+          parseAmountToCents(_municipalExemption.text) ?? 0,
+      employeeInpsRate: _inpsInput,
+      spouseDependent: _spouse,
+      childrenUnder21: _childrenUnder21,
+      childrenOver21: _childrenOver21,
+      otherDependents: _otherDependents,
+      performanceBonusSubstitute: _premiumSubstitute,
+    );
+    final summary = SalarySummary(
+      profile: profile,
+      items: [
+        for (final (n, i) in _items.indexed)
+          SalaryItemEntity(
+            id: n,
+            profileId: 0,
+            kind: i.kind,
+            label: i.label,
+            amountCents: i.amountCents,
+            frequency: i.frequency,
+            sortOrder: n,
+          ),
+      ],
+    );
+    return NetSalaryEstimate.compute(
+      summary,
+      TaxSituation.fromProfile(profile),
+    ).netCents;
+  }
 
   Future<void> _pickDate({required bool hire}) async {
     final now = DateTime.now();
@@ -137,12 +218,24 @@ class _SalaryProfileEditorScreenState
 
   Future<void> _save() async {
     final partTime = int.tryParse(_partTime.text.trim());
+    final municipal = parseAmountToCents(_municipalRate.text) ?? -1;
+    final inps = _inpsInput;
+    final inpsInvalid =
+        _inpsRate.text.trim().isNotEmpty && (inps == null || inps > 1500);
     setState(() {
       _partTimeError = partTime == null || partTime < 1 || partTime > 100
           ? 'Tra 1 e 100'
           : null;
+      _municipalError = municipal < 0 || municipal > 100
+          ? 'Tra 0 e 1%'
+          : null;
+      _inpsError = inpsInvalid ? 'Tra 0 e 15%' : null;
     });
-    if (_partTimeError != null) return;
+    if (_partTimeError != null ||
+        _municipalError != null ||
+        _inpsError != null) {
+      return;
+    }
     setState(() => _saving = true);
     final navigator = Navigator.of(context);
     final id = await ref.read(databaseProvider).saveSalaryProfile(
@@ -157,6 +250,17 @@ class _SalaryProfileEditorScreenState
         hireDate: Value(_hireDate),
         validFrom: Value(_validFrom),
         note: Value(_note.text.trim()),
+        taxRegion: Value(_region),
+        municipalRate: Value(municipal),
+        municipalExemptionCents: Value(
+          parseAmountToCents(_municipalExemption.text) ?? 0,
+        ),
+        employeeInpsRate: Value(inps),
+        spouseDependent: Value(_spouse),
+        childrenUnder21: Value(_childrenUnder21),
+        childrenOver21: Value(_childrenOver21),
+        otherDependents: Value(_otherDependents),
+        performanceBonusSubstitute: Value(_premiumSubstitute),
       ),
       [
         for (final i in _items)
@@ -171,6 +275,134 @@ class _SalaryProfileEditorScreenState
       id: widget.existing?.id,
     );
     navigator.pop(id);
+  }
+
+  Widget _taxCard(ThemeData theme, TextStyle? muted) {
+    const gap = SizedBox(height: 16);
+    void refresh(String _) => setState(() {});
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SectionHeader(
+            title: 'Dati fiscali',
+            subtitle: 'Per stimare il netto in busta paga',
+          ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<ItalianRegion?>(
+            initialValue: _region,
+            isExpanded: true,
+            decoration: const InputDecoration(
+              labelText: 'Regione di residenza',
+              helperText: 'Per l\'addizionale regionale',
+            ),
+            items: [
+              const DropdownMenuItem(
+                value: null,
+                child: Text('Non indicata (aliquota base 1,23%)'),
+              ),
+              for (final r in sortedRegions)
+                DropdownMenuItem(value: r, child: Text(r.label)),
+            ],
+            onChanged: (r) => setState(() => _region = r),
+          ),
+          gap,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _municipalRate,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  onChanged: refresh,
+                  decoration: InputDecoration(
+                    labelText: 'Addizionale comunale',
+                    helperText: 'Di solito tra 0 e 0,8%',
+                    suffixText: '%',
+                    errorText: _municipalError,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextField(
+                  controller: _municipalExemption,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  onChanged: refresh,
+                  decoration: const InputDecoration(
+                    labelText: 'Esenzione fino a',
+                    helperText: 'Facoltativa',
+                    suffixText: '€',
+                  ),
+                ),
+              ),
+            ],
+          ),
+          gap,
+          TextField(
+            controller: _inpsRate,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: refresh,
+            decoration: InputDecoration(
+              labelText: 'Contributi INPS a tuo carico',
+              hintText: centsToInput(defaultInpsRate(_contract)),
+              helperText:
+                  'Vuoto = ${centsToInput(defaultInpsRate(_contract))}% '
+                  '(${_contract == ContractType.apprenticeship ? 'apprendisti' : 'la maggior parte dei contratti'})',
+              suffixText: '%',
+              errorText: _inpsError,
+            ),
+          ),
+          gap,
+          Text('Familiari a carico', style: theme.textTheme.labelLarge),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Coniuge a carico'),
+            value: _spouse,
+            onChanged: (v) => setState(() => _spouse = v),
+          ),
+          _CounterRow(
+            label: 'Figli sotto i 21 anni',
+            hint: 'Niente detrazione (c\'è l\'assegno unico), ma alzano la '
+                'soglia dei fringe benefit',
+            value: _childrenUnder21,
+            onChanged: (v) => setState(() => _childrenUnder21 = v),
+          ),
+          _CounterRow(
+            label: 'Figli dai 21 ai 29 anni',
+            value: _childrenOver21,
+            onChanged: (v) => setState(() => _childrenOver21 = v),
+          ),
+          _CounterRow(
+            label: 'Altri familiari',
+            hint: 'Genitori o nonni conviventi',
+            value: _otherDependents,
+            onChanged: (v) => setState(() => _otherDependents = v),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'A carico: reddito fino a 2.840,51 € all\'anno (4.000 € per i '
+            'figli fino a 24 anni).',
+            style: muted,
+          ),
+          if (_items.any((i) => i.kind == SalaryItemKind.performanceBonus))
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Premio di risultato detassato'),
+              subtitle: const Text(
+                'Imposta sostitutiva dell\'1% fino a 5.000 €, se c\'è '
+                'l\'accordo aziendale',
+              ),
+              value: _premiumSubstitute,
+              onChanged: (v) => setState(() => _premiumSubstitute = v),
+            ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -274,6 +506,9 @@ class _SalaryProfileEditorScreenState
                       ),
                       Expanded(
                         child: _Total(label: 'RAT', cents: _ratCents),
+                      ),
+                      Expanded(
+                        child: _Total(label: 'Netto/anno', cents: _netCents),
                       ),
                     ],
                   ),
@@ -408,6 +643,8 @@ class _SalaryProfileEditorScreenState
                   ),
                 ),
                 gap,
+                _taxCard(theme, muted),
+                gap,
                 AppCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -456,10 +693,14 @@ class _Total extends StatelessWidget {
             fontWeight: FontWeight.w700,
           ),
         ),
-        Text(
-          formatMoney(cents),
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w800,
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            formatMoney(cents),
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ),
       ],
@@ -506,6 +747,67 @@ class _DateButton extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+class _CounterRow extends StatelessWidget {
+  const _CounterRow({
+    required this.label,
+    required this.value,
+    required this.onChanged,
+    this.hint,
+  });
+
+  final String label;
+  final String? hint;
+  final int value;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: theme.textTheme.bodyLarge),
+                if (hint != null)
+                  Text(
+                    hint!,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Togli',
+            onPressed: value == 0 ? null : () => onChanged(value - 1),
+            icon: const Icon(Icons.remove_circle_outline_rounded),
+          ),
+          SizedBox(
+            width: 24,
+            child: Text(
+              '$value',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Aggiungi',
+            onPressed: value >= 10 ? null : () => onChanged(value + 1),
+            icon: const Icon(Icons.add_circle_outline_rounded),
+          ),
+        ],
+      ),
     );
   }
 }
