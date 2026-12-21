@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../domain/debts.dart';
 import '../../domain/finance_context.dart';
+import '../../domain/salary.dart';
 import '../../domain/movements_filter.dart';
 import '../../domain/savings_goals.dart';
 import '../../providers.dart';
@@ -371,6 +372,10 @@ Future<FinanceSnapshot> loadFinanceSnapshot(Ref ref) async {
   ).wait;
   final budgets = await db.getBudgets();
   final recurring = await watchRecurringItems(db).first;
+  final salary = SalarySummary.combine(
+    await db.getSalaryProfiles(),
+    await db.getSalaryItems(),
+  );
   final today = DateTime.now();
   return FinanceSnapshot(
     today: today,
@@ -389,6 +394,7 @@ Future<FinanceSnapshot> loadFinanceSnapshot(Ref ref) async {
     budgets: budgets,
     budgetWarningPercent: ref.read(budgetWarningPercentProvider),
     recurring: recurring,
+    salary: salary,
   );
 }
 

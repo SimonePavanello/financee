@@ -8,6 +8,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/category_style.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/app_database.dart';
+import '../../domain/net_salary.dart';
 import '../../domain/salary.dart';
 import '../../providers.dart';
 import '../../widgets/charts.dart';
@@ -77,6 +78,12 @@ class _SalaryScreenState extends ConsumerState<SalaryScreen> {
     final current = currentSalary(list, today);
     final selected =
         list.where((s) => s.id == _selectedId).firstOrNull ?? current;
+    final estimate = selected == null || selected.ralCents == 0
+        ? null
+        : NetSalaryEstimate.compute(
+            selected,
+            TaxSituation.fromProfile(selected.profile),
+          );
 
     return Scaffold(
       appBar: AppBar(
@@ -136,6 +143,21 @@ class _SalaryScreenState extends ConsumerState<SalaryScreen> {
                         ),
                         onDelete: () => _delete(selected),
                       ),
+                      if (estimate != null) ...[
+                        const SizedBox(height: 16),
+                        _NetCard(
+                          summary: selected,
+                          estimate: estimate,
+                          onEdit: () => openSalaryProfileEditor(
+                            context,
+                            existing: selected,
+                          ),
+                        ),
+                        if (selected.id == current?.id) ...[
+                          const SizedBox(height: 16),
+                          _ReceivedCard(estimate: estimate),
+                        ],
+                      ],
                       if (selected.breakdown.isNotEmpty) ...[
                         const SizedBox(height: 16),
                         _BreakdownCard(summary: selected),
@@ -701,6 +723,443 @@ class _HistoryCard extends ConsumerWidget {
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Colori delle parti del lordo nella barra del netto.
+const _netColor = AppColors.income;
+const _inpsColor = AppColors.indigo;
+const _irpefColor = AppColors.expense;
+const _surtaxColor = AppColors.warning;
+
+/// Stima del netto: quanto arriva in busta paga e dove va il resto.
+class _NetCard extends ConsumerWidget {
+  const _NetCard({
+    required this.summary,
+    required this.estimate,
+    required this.onEdit,
+  });
+
+  final SalarySummary summary;
+  final NetSalaryEstimate estimate;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final hidden = ref.watch(balancesHiddenProvider);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: scheme.onSurfaceVariant,
+    );
+    final e = estimate;
+    final p = summary.profile;
+    final region = p.taxRegion?.label ?? 'regione non indicata';
+
+    Widget figure(String label, int cents, {bool big = false}) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: scheme.onSurfaceVariant,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: SensitiveAmount(
+            cents: cents,
+            style:
+                (big
+                        ? theme.textTheme.headlineSmall
+                        : theme.textTheme.titleMedium)
+                    ?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: big ? AppColors.income : null,
+                    ),
+          ),
+        ),
+      ],
+    );
+
+    // Barra: netto, contributi, IRPEF e addizionali sul lordo più i bonus
+    // del cuneo (che arrivano in denaro).
+    final surtax = e.regionalCents + e.municipalCents + e.substituteTaxCents;
+    final parts = [
+      ('Netto', math.max(0, e.netCents), _netColor),
+      ('INPS', e.inpsCents, _inpsColor),
+      ('IRPEF', e.irpefCents, _irpefColor),
+      ('Addizionali', surtax, _surtaxColor),
+    ].where((x) => x.$2 > 0).toList();
+    final total = parts.fold(0, (s, x) => s + x.$2);
+
+    String amount(NetLine line, int cents) => hidden
+        ? kHiddenAmount
+        : line == NetLine.gross
+        ? formatMoney(cents)
+        : cents < 0
+        ? '− ${formatMoney(-cents)}'
+        : '+ ${formatMoney(cents)}';
+
+    final notes = [
+      if (e.employmentDeductionCents > 0)
+        'Detrazione per lavoro dipendente: ${formatMoney(e.employmentDeductionCents)}',
+      if (e.familyDeductionCents > 0)
+        'Detrazioni per familiari a carico: ${formatMoney(e.familyDeductionCents)}',
+      if (e.cuneoDeductionCents > 0)
+        'Detrazione aggiuntiva del cuneo fiscale: ${formatMoney(e.cuneoDeductionCents)}',
+      if (e.taxableFringeCents > 0)
+        'Fringe benefit oltre la soglia, tassati: ${formatMoney(e.taxableFringeCents)}',
+      if (e.exemptBenefitsCents > 0)
+        'Benefit esenti, non in denaro: ${formatMoney(e.exemptBenefitsCents)}',
+    ];
+
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionHeader(
+            title: 'Netto stimato',
+            subtitle: 'Regole fiscali $kTaxRulesYear · $region',
+            trailing: IconButton(
+              tooltip: 'Dati fiscali',
+              onPressed: onEdit,
+              icon: const Icon(Icons.tune_rounded),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: figure(
+                  'Netto per mensilità',
+                  e.netPerPaymentCents,
+                  big: true,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(child: figure('Netto all\'anno', e.netCents, big: true)),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '${e.payments} mensilità con le voci fisse; in media '
+            '${hidden ? kHiddenAmount : formatMoney(e.netMonthlyCents)} al '
+            'mese con bonus e premi. Ti resta il ${formatPercent(e.netRatio)} '
+            'del lordo, aliquota IRPEF marginale ${formatPercent(e.marginalRate)}.',
+            style: muted,
+          ),
+          if (total > 0) ...[
+            const SizedBox(height: 16),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: SizedBox(
+                height: 14,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (i, x) in parts.indexed) ...[
+                      if (i > 0) const SizedBox(width: 2),
+                      Expanded(
+                        flex: math.max(1, (x.$2 * 1000 / total).round()),
+                        child: ColoredBox(color: x.$3),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 16,
+              runSpacing: 4,
+              children: [
+                for (final x in parts)
+                  LegendDot(
+                    color: x.$3,
+                    label: '${x.$1} ${formatPercent(x.$2 / total)}',
+                  ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 12),
+          for (final (line, cents) in e.lines)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Row(
+                children: [
+                  Expanded(child: Text(line.label)),
+                  Text(
+                    amount(line, cents),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: line == NetLine.gross
+                          ? null
+                          : cents < 0
+                          ? scheme.onSurfaceVariant
+                          : AppColors.income,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const Divider(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Netto all\'anno',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              SensitiveAmount(
+                cents: e.netCents,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          if (notes.isNotEmpty && !hidden) ...[
+            const SizedBox(height: 12),
+            for (final n in notes) Text(n, style: muted),
+          ],
+          const SizedBox(height: 12),
+          Text(
+            'Stima su un anno intero di lavoro, a regime: le addizionali in '
+            'busta paga sono quelle dell\'anno prima, trattenute da marzo a '
+            'novembre, e la tredicesima ha meno detrazioni. Non considera '
+            'altri redditi, oneri detraibili (spese mediche, mutuo…) né la '
+            'tassazione agevolata degli aumenti contrattuali.',
+            style: muted,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Stipendi registrati come entrate a confronto con il netto stimato.
+class _ReceivedCard extends ConsumerWidget {
+  const _ReceivedCard({required this.estimate});
+
+  final NetSalaryEstimate estimate;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final hidden = ref.watch(balancesHiddenProvider);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: scheme.onSurfaceVariant,
+    );
+    final months = ref.watch(receivedSalaryProvider).asData?.value;
+    if (months == null) return const SizedBox.shrink();
+    final paid = months.where((m) => m.cents > 0).toList();
+    final expected = estimate.netPerPaymentCents;
+    final labelStyle = theme.textTheme.labelSmall?.copyWith(
+      color: scheme.onSurfaceVariant,
+    );
+
+    if (paid.isEmpty) {
+      return AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SectionHeader(title: 'Stipendi ricevuti'),
+            const SizedBox(height: 8),
+            Text(
+              'Registra lo stipendio come entrata nella categoria '
+              '"Stipendio" per confrontarlo con il netto stimato.',
+              style: muted,
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Media dei mesi "normali": senza quelli con la tredicesima o la
+    // quattordicesima (più di 1,5 volte la stima).
+    final normal = paid
+        .where((m) => expected == 0 || m.cents <= expected * 1.5)
+        .toList();
+    final average = normal.isEmpty
+        ? 0
+        : (normal.fold(0, (s, m) => s + m.cents) / normal.length).round();
+    final diff = changeRatio(expected, average);
+    final top = math.max(
+      months.fold<int>(0, (m, x) => math.max(m, x.cents)),
+      expected,
+    );
+
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionHeader(
+            title: 'Stipendi ricevuti',
+            subtitle: 'Ultimi 12 mesi, dalla categoria Stipendio',
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 160,
+            child: BarChart(
+              BarChartData(
+                maxY: top / 100 * 1.15,
+                minY: 0,
+                borderData: FlBorderData(show: false),
+                gridData: const FlGridData(show: false),
+                extraLinesData: ExtraLinesData(
+                  horizontalLines: [
+                    if (expected > 0)
+                      HorizontalLine(
+                        y: expected / 100,
+                        color: AppColors.indigo,
+                        strokeWidth: 1.5,
+                        dashArray: const [6, 4],
+                      ),
+                  ],
+                ),
+                titlesData: FlTitlesData(
+                  topTitles: const AxisTitles(),
+                  rightTitles: const AxisTitles(),
+                  leftTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: !hidden,
+                      reservedSize: 44,
+                      getTitlesWidget: (value, meta) =>
+                          isAxisEdgeLabel(value, meta)
+                          ? const SizedBox.shrink()
+                          : SideTitleWidget(
+                              meta: meta,
+                              child: Text(
+                                formatCompactAmount(value),
+                                style: labelStyle,
+                              ),
+                            ),
+                    ),
+                  ),
+                  bottomTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      reservedSize: 24,
+                      getTitlesWidget: (value, meta) {
+                        final i = value.round();
+                        if (i < 0 || i >= months.length || i.isOdd) {
+                          return const SizedBox.shrink();
+                        }
+                        return SideTitleWidget(
+                          meta: meta,
+                          child: Text(
+                            formatShortMonth(months[i].month),
+                            style: labelStyle,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                barTouchData: BarTouchData(
+                  touchTooltipData: BarTouchTooltipData(
+                    getTooltipColor: (_) => scheme.inverseSurface,
+                    getTooltipItem: (group, groupIndex, rod, rodIndex) =>
+                        BarTooltipItem(
+                          '${capitalize(formatMonthYear(months[group.x].month))}\n'
+                          '${hidden ? kHiddenAmount : formatMoney(months[group.x].cents)}',
+                          TextStyle(
+                            color: scheme.onInverseSurface,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
+                          ),
+                        ),
+                  ),
+                ),
+                barGroups: [
+                  for (final (i, m) in months.indexed)
+                    BarChartGroupData(
+                      x: i,
+                      barRods: [
+                        BarChartRodData(
+                          toY: m.cents / 100,
+                          color: AppColors.income,
+                          width: 12,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Wrap(
+            spacing: 16,
+            children: [
+              LegendDot(color: AppColors.income, label: 'Ricevuto'),
+              LegendDot(color: AppColors.indigo, label: 'Netto stimato'),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Media al mese ricevuta',
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ),
+              SensitiveAmount(
+                cents: average,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Netto stimato per mensilità',
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ),
+              SensitiveAmount(
+                cents: expected,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          if (diff != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              diff.abs() < 0.03
+                  ? 'In linea con la stima.'
+                  : 'Ricevi in media il ${formatPercent(diff.abs())} '
+                        '${diff > 0 ? 'in più' : 'in meno'} della stima: '
+                        '${diff > 0 ? 'straordinari, rimborsi o detrazioni non inserite?' : 'addizionali dell\'anno prima, trattenute o voci mancanti?'}',
+              style: muted?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: diff.abs() < 0.03 ? AppColors.income : null,
+              ),
+            ),
+          ],
+          if (normal.length < paid.length)
+            Text(
+              'I mesi con tredicesima o quattordicesima non entrano nella media.',
+              style: muted,
+            ),
         ],
       ),
     );

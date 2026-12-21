@@ -5,7 +5,9 @@ import 'budgets.dart';
 import 'debts.dart';
 import 'forecast.dart';
 import 'movements_filter.dart';
+import 'net_salary.dart';
 import 'recurring_expenses.dart';
+import 'salary.dart';
 import 'savings_goals.dart';
 
 /// Fotografia dei dati dell'utente da dare all'assistente: un riepilogo
@@ -27,6 +29,7 @@ class FinanceSnapshot {
     this.budgets = const [],
     this.budgetWarningPercent = kDefaultBudgetWarningPercent,
     this.recurring = const [],
+    this.salary = const [],
   }) : transactions = [...transactions]
          ..sort((a, b) => b.tx.date.compareTo(a.tx.date));
 
@@ -54,6 +57,9 @@ class FinanceSnapshot {
 
   /// Spese ricorrenti impostate nell'app, per la previsione del saldo.
   final List<RecurringExpenseItem> recurring;
+
+  /// Profili contrattuali, dal più recente.
+  final List<SalarySummary> salary;
 
   /// Previsione del saldo nei prossimi mesi. [balances] contano anche i
   /// movimenti con data futura, che la previsione aggiunge nel loro giorno.
@@ -153,6 +159,16 @@ class FinanceSnapshot {
         'e ricorda in una riga che è una stima (spese ricorrenti nel loro '
         'giorno, il resto dalla media degli ultimi mesi). Se un conto va '
         'sotto zero, avvisa e indica quando.',
+      )
+      ..writeln(
+        '- Domande su stipendio, RAL, RAT, netto in busta paga, aumenti o '
+        'cambi di lavoro ("quanto prendo netto?", "con 35.000 di RAL quanto '
+        'prenderei?"): usa get_salary (con ral per simulare una RAL '
+        'diversa). Dai il netto per mensilità e all\'anno, spiega in breve '
+        'dove va il resto (INPS, IRPEF, addizionali) e ricorda in una riga '
+        'che è una stima con le regole fiscali $kTaxRulesYear, non un '
+        'calcolo del consulente del lavoro. Se non c\'è un profilo, '
+        'suggerisci di crearlo da Impostazioni → Stipendio.',
       )
       ..writeln(
         '- Puoi registrare una spesa o un\'entrata con add_transaction, ma '
@@ -632,6 +648,29 @@ class FinanceSnapshot {
     {
       'type': 'function',
       'function': {
+        'name': 'get_salary',
+        'description':
+            'Profilo contrattuale in vigore: RAL, RAT, voci della '
+            'retribuzione, stima del netto (regole fiscali '
+            '$kTaxRulesYear: INPS, IRPEF con detrazioni, cuneo fiscale, '
+            'addizionali), storico dei profili e stipendi ricevuti negli '
+            'ultimi 12 mesi.',
+        'parameters': {
+          'type': 'object',
+          'properties': {
+            'ral': {
+              'type': 'number',
+              'description':
+                  'Facoltativo: RAL in euro da simulare al posto di quella '
+                  'attuale (stessi benefit e dati fiscali).',
+            },
+          },
+        },
+      },
+    },
+    {
+      'type': 'function',
+      'function': {
         'name': 'get_forecast',
         'description':
             'Previsione del saldo dei conti a fine mese, dal mese in corso a '
@@ -685,6 +724,7 @@ class FinanceSnapshot {
         'find_recurring_expenses' => _recurring(),
         'check_affordability' => checkAffordability(args),
         'get_forecast' => getForecast(args),
+        'get_salary' => getSalary(args),
         'show_transactions' => prepareMovementsFilter(args).result,
         'get_budgets' => _getBudgets(args),
         'set_budget' => prepareBudget(args).result,
@@ -988,6 +1028,126 @@ class FinanceSnapshot {
           'Stima: spese ricorrenti e movimenti con data futura nel loro '
           'giorno; entrate, spese variabili e trasferimenti dalla media '
           'degli ultimi mesi interi.',
+    };
+  }
+
+  /// Stipendio: profilo in vigore, stima del netto, storico e stipendi
+  /// ricevuti. Con `ral` simula una RAL diversa.
+  Map<String, Object?> getSalary(Map<String, Object?> args) {
+    final current = currentSalary(salary, today);
+    if (current == null) {
+      return {
+        'error':
+            'Nessun profilo contrattuale: si crea da Impostazioni → '
+            'Stipendio.',
+      };
+    }
+    final raw = args['ral'];
+    final ral = raw is num && raw.isFinite && raw > 0
+        ? (raw * 100).round()
+        : raw is String
+        ? parseAmountToCents(raw)
+        : null;
+    var summary = current;
+    if (ral != null) {
+      // La RAL simulata sostituisce le voci fisse; il resto non cambia.
+      summary = SalarySummary(
+        profile: current.profile,
+        items: [
+          SalaryItemEntity(
+            id: 0,
+            profileId: current.id,
+            kind: SalaryItemKind.basePay,
+            label: '',
+            amountCents: ral,
+            frequency: SalaryItemFrequency.yearly,
+            sortOrder: 0,
+          ),
+          for (final i in current.items)
+            if (!i.kind.isFixed) i,
+        ],
+      );
+    }
+    final tax = TaxSituation.fromProfile(current.profile);
+    NetSalaryEstimate net(SalarySummary s) => NetSalaryEstimate.compute(s, tax);
+    final e = net(summary);
+    final p = current.profile;
+    final received = receivedSalaryByMonth(transactions, today)
+        .where((m) => m.cents > 0)
+        .toList();
+    return {
+      if (ral != null) 'simulation': 'RAL simulata di ${formatMoney(ral)}',
+      'profile': {
+        'title': current.title,
+        if (p.ccnl.trim().isNotEmpty) 'ccnl': p.ccnl.trim(),
+        if (p.level.trim().isNotEmpty) 'level': p.level.trim(),
+        'contract': p.contractType.label,
+        'monthly_payments': p.monthlyPayments,
+        if (current.isPartTime) 'part_time_percent': p.partTimePercent,
+        'valid_from': _iso(p.validFrom),
+        'seniority_years': ?current.seniorityYears(today),
+      },
+      'ral': summary.ralCents / 100,
+      'rat': summary.ratCents / 100,
+      'monthly_gross': ral == null
+          ? current.monthlyGrossCents / 100
+          : ral / p.monthlyPayments / 100,
+      'items': [
+        for (final t in [...summary.fixedItems, ...summary.extraItems])
+          {
+            'name': t.title,
+            'type': t.kind.isFixed ? 'fissa (RAL)' : 'variabile o benefit',
+            'yearly': t.annualCents / 100,
+          },
+      ],
+      'net_estimate': {
+        'net_per_payment': e.netPerPaymentCents / 100,
+        'net_yearly': e.netCents / 100,
+        'net_monthly_average': e.netMonthlyCents / 100,
+        'gross_cash_yearly': e.grossCashCents / 100,
+        'inps': e.inpsCents / 100,
+        'irpef': e.irpefCents / 100,
+        'regional_surtax': e.regionalCents / 100,
+        'municipal_surtax': e.municipalCents / 100,
+        if (e.substituteTaxCents > 0)
+          'performance_bonus_tax': e.substituteTaxCents / 100,
+        if (e.cuneoBonusCents > 0) 'cuneo_bonus': e.cuneoBonusCents / 100,
+        if (e.integrativoCents > 0)
+          'trattamento_integrativo': e.integrativoCents / 100,
+        'employment_deduction': e.employmentDeductionCents / 100,
+        if (e.familyDeductionCents > 0)
+          'family_deductions': e.familyDeductionCents / 100,
+        if (e.cuneoDeductionCents > 0)
+          'cuneo_deduction': e.cuneoDeductionCents / 100,
+        if (e.exemptBenefitsCents > 0)
+          'exempt_benefits': e.exemptBenefitsCents / 100,
+        'marginal_irpef_rate': e.marginalRate,
+        'region': p.taxRegion?.label ?? 'non indicata (aliquota base)',
+        'tax_year_rules': kTaxRulesYear,
+      },
+      if (salary.length > 1)
+        'history': [
+          for (final s in salary)
+            {
+              'title': s.title,
+              'valid_from': _iso(s.validFrom),
+              'ral': s.ralCents / 100,
+              'rat': s.ratCents / 100,
+              if (s.ralCents > 0)
+                'net_per_payment':
+                    NetSalaryEstimate.compute(
+                      s,
+                      TaxSituation.fromProfile(s.profile),
+                    ).netPerPaymentCents /
+                    100,
+            },
+        ],
+      'received_last_12_months': [
+        for (final m in received) {'month': _month(m.month), 'amount': m.cents / 100},
+      ],
+      'note':
+          'Stima del netto a regime su un anno intero; non considera altri '
+          'redditi né oneri detraibili.',
     };
   }
 

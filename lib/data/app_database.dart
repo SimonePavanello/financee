@@ -368,6 +368,66 @@ class SalaryProfiles extends Table {
   DateTimeColumn get validFrom => dateTime()();
   TextColumn get note => text().withDefault(const Constant(''))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+
+  // Dati fiscali per la stima del netto (vedi lib/domain/net_salary.dart).
+
+  /// Regione di residenza, per l'addizionale regionale (`null` = aliquota
+  /// base).
+  TextColumn get taxRegion => textEnum<ItalianRegion>().nullable()();
+
+  /// Addizionale comunale in centesimi di punto (80 = 0,80%).
+  IntColumn get municipalRate => integer().withDefault(const Constant(80))();
+
+  /// Reddito fino a cui il comune non applica l'addizionale (0 = nessuna
+  /// esenzione).
+  IntColumn get municipalExemptionCents =>
+      integer().withDefault(const Constant(0))();
+
+  /// Contributi INPS del dipendente in centesimi di punto (`null` = quelli
+  /// del tipo di contratto).
+  IntColumn get employeeInpsRate => integer().nullable()();
+  BoolColumn get spouseDependent =>
+      boolean().withDefault(const Constant(false))();
+
+  /// Figli a carico sotto i 21 anni.
+  IntColumn get childrenUnder21 => integer().withDefault(const Constant(0))();
+
+  /// Figli a carico dai 21 ai 29 anni.
+  IntColumn get childrenOver21 => integer().withDefault(const Constant(0))();
+
+  /// Altri familiari a carico (genitori e nonni conviventi).
+  IntColumn get otherDependents => integer().withDefault(const Constant(0))();
+
+  /// Premio di risultato con l'imposta sostitutiva.
+  BoolColumn get performanceBonusSubstitute =>
+      boolean().withDefault(const Constant(true))();
+}
+
+/// Regione o provincia autonoma di residenza, per l'addizionale regionale
+/// (aliquote in `lib/domain/net_salary.dart`). Il nome è salvato nel DB:
+/// non rinominare.
+enum ItalianRegion {
+  abruzzo,
+  basilicata,
+  bolzano,
+  calabria,
+  campania,
+  emiliaRomagna,
+  friuliVeneziaGiulia,
+  lazio,
+  liguria,
+  lombardia,
+  marche,
+  molise,
+  piemonte,
+  puglia,
+  sardegna,
+  sicilia,
+  toscana,
+  trento,
+  umbria,
+  valleAosta,
+  veneto,
 }
 
 /// Voce della retribuzione. L'ordine è salvato nel DB: aggiungere solo in
@@ -455,8 +515,9 @@ class AppDatabase extends _$AppDatabase {
   /// v10: spese ricorrenti collegate a un debito.
   /// v11: allegati ai movimenti.
   /// v12: profili contrattuali e voci della retribuzione (RAL e RAT).
+  /// v13: dati fiscali dei profili, per la stima del netto.
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -531,6 +592,20 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(salaryProfiles);
             await m.createTable(salaryItems);
             await m.createIndex(salaryItemsProfileIdx);
+          } else if (from < 13) {
+            for (final c in <GeneratedColumn<Object>>[
+              salaryProfiles.taxRegion,
+              salaryProfiles.municipalRate,
+              salaryProfiles.municipalExemptionCents,
+              salaryProfiles.employeeInpsRate,
+              salaryProfiles.spouseDependent,
+              salaryProfiles.childrenUnder21,
+              salaryProfiles.childrenOver21,
+              salaryProfiles.otherDependents,
+              salaryProfiles.performanceBonusSubstitute,
+            ]) {
+              await m.addColumn(salaryProfiles, c);
+            }
           }
         },
         beforeOpen: (details) async {

@@ -24,7 +24,7 @@ dalle release di [sqlite3.dart](https://github.com/simolus3/sqlite3.dart/release
 
 Gli importi sono salvati in **centesimi interi** (niente errori di arrotondamento).
 
-Schema del database (versione 12): `accounts` (con il tipo: normale o buoni
+Schema del database (versione 13): `accounts` (con il tipo: normale o buoni
 pasto), `categories`, `debts` (debiti a importo totale o a rate: rata,
 numero di rate e rate già pagate; `amount_cents` è sempre il totale),
 `transactions` (entrate/uscite, ciascuna con conto e categoria; una spesa può
@@ -44,13 +44,22 @@ backup il contenuto è in base64 e la tabella manca se il backup è stato
 creato senza allegati), `salary_profiles` (profili contrattuali: datore di
 lavoro, CCNL, livello, tipo di contratto, mensilità, percentuale di part-time,
 ore settimanali, assunzione e data da cui vale `valid_from`; quello in
-vigore è l'ultimo già iniziato), `salary_items` (voci della retribuzione di
+vigore è l'ultimo già iniziato; dati fiscali per la stima del netto:
+regione, addizionale comunale ed esenzione, contributi INPS, familiari a
+carico, premio di risultato detassato), `salary_items` (voci della retribuzione di
 un profilo: tipo, importo lordo e frequenza, a mensilità, al mese o
 all'anno; le voci fisse formano la RAL, le altre si aggiungono per la RAT;
 eliminate insieme al profilo). L'aggiornamento dalle versioni
 precedenti è automatico (coperto da test di migrazione): dalla 1 i movimenti
 già registrati finiscono in "Conto principale"; dalle successive conti e
 movimenti restano com'erano, senza le tabelle nuove.
+
+La stima del netto (`lib/domain/net_salary.dart`) usa le regole fiscali
+dell'anno in `kTaxRulesYear`: scaglioni IRPEF, detrazioni, cuneo fiscale,
+fascia e massimale INPS, soglie di fringe benefit e premio di risultato e le
+aliquote delle addizionali regionali. Cambiano con ogni legge di bilancio:
+a inizio anno vanno aggiornate costanti, tabelle e test
+(`test/net_salary_test.dart`).
 
 Il database si chiama `financee` (file `financee.sqlite` su Android/iOS,
 database `financee` nel browser). Fino all'8/11/2026 l'app si chiamava
@@ -99,7 +108,7 @@ lib/
   core/utils/                           formattazione italiana, periodi, icone/colori categorie
   data/                                 database Drift, categorie predefinite, dati di esempio
   data/backup/                          formato del backup, esportazione e ripristino
-  domain/                               calcoli: riepiloghi, debiti, obiettivi, buoni pasto, previsione del saldo, RAL e RAT
+  domain/                               calcoli: riepiloghi, debiti, obiettivi, buoni pasto, previsione del saldo, RAL e RAT, netto in busta paga
   features/
     dashboard/  transactions/  accounts/  categories/  reports/  settings/  shell/
     backup/  debts/  goals/  meal_vouchers/  forecast/  home_widget/  salary/

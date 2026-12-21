@@ -29,6 +29,13 @@ SalaryProfileEntity _profile({
   validFrom: validFrom ?? DateTime(2026),
   note: '',
   createdAt: DateTime(2026),
+  municipalRate: 80,
+  municipalExemptionCents: 0,
+  spouseDependent: false,
+  childrenUnder21: 0,
+  childrenOver21: 0,
+  otherDependents: 0,
+  performanceBonusSubstitute: true,
 );
 
 var _nextId = 1;
@@ -275,6 +282,59 @@ void main() {
       [_row(SalaryItemKind.basePay, 150000)],
     );
     expect((await migrated.getSalaryItems()).single.amountCents, 150000);
+    await migrated.close();
+    await dir.delete(recursive: true);
+  });
+
+  test('migrazione v12 -> v13: dati fiscali con i valori predefiniti', () async {
+    final dir = await Directory.systemTemp.createTemp('financee_migr_');
+    final file = File('${dir.path}/v12.sqlite');
+    final fresh = AppDatabase(NativeDatabase(file));
+    await fresh.getCategories();
+    await fresh.close();
+    // Tabella dei profili come nella v12, senza le colonne fiscali.
+    final raw = sqlite3.open(file.path);
+    raw.execute('DROP TABLE salary_items');
+    raw.execute('DROP TABLE salary_profiles');
+    raw.execute('''
+      CREATE TABLE salary_profiles (
+        id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+        employer TEXT NOT NULL DEFAULT '',
+        ccnl TEXT NOT NULL DEFAULT '',
+        level TEXT NOT NULL DEFAULT '',
+        contract_type INTEGER NOT NULL DEFAULT 0,
+        monthly_payments INTEGER NOT NULL DEFAULT 13,
+        part_time_percent INTEGER NOT NULL DEFAULT 100,
+        weekly_hours INTEGER NULL,
+        hire_date INTEGER NULL,
+        valid_from INTEGER NOT NULL,
+        note TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL DEFAULT (CAST(strftime('%s', CURRENT_TIMESTAMP) AS INTEGER))
+      )''');
+    raw.execute('''
+      CREATE TABLE salary_items (
+        id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+        profile_id INTEGER NOT NULL REFERENCES salary_profiles (id) ON DELETE CASCADE,
+        kind INTEGER NOT NULL,
+        label TEXT NOT NULL DEFAULT '',
+        amount_cents INTEGER NOT NULL,
+        frequency INTEGER NOT NULL,
+        sort_order INTEGER NOT NULL DEFAULT 0
+      )''');
+    raw.execute(
+      "INSERT INTO salary_profiles (employer, valid_from) VALUES ('Rossi', 1767225600)",
+    );
+    raw.execute('PRAGMA user_version = 12');
+    raw.close();
+
+    final migrated = AppDatabase(NativeDatabase(file));
+    final p = (await migrated.getSalaryProfiles()).single;
+    expect(p.employer, 'Rossi');
+    expect(p.taxRegion, isNull);
+    expect(p.municipalRate, 80);
+    expect(p.employeeInpsRate, isNull);
+    expect(p.childrenOver21, 0);
+    expect(p.performanceBonusSubstitute, isTrue);
     await migrated.close();
     await dir.delete(recursive: true);
   });
