@@ -15,6 +15,7 @@ import 'domain/debts.dart';
 import 'domain/forecast.dart';
 import 'domain/meal_vouchers.dart';
 import 'domain/recurring_expenses.dart';
+import 'domain/salary.dart';
 import 'domain/savings_goals.dart';
 
 // -----------------------------------------------------------------------------
@@ -372,6 +373,20 @@ Stream<List<RecurringExpenseItem>> watchRecurringItems(AppDatabase db) =>
         today: DateTime.now(),
       ),
     );
+
+// -----------------------------------------------------------------------------
+// Retribuzione (RAL e RAT)
+// -----------------------------------------------------------------------------
+
+/// Profili contrattuali con le loro voci, dal più recente.
+final salaryHistoryProvider = StreamProvider<List<SalarySummary>>((ref) {
+  final db = ref.watch(databaseProvider);
+  return combineLatest2(
+    db.watchSalaryProfiles(),
+    db.watchSalaryItems(),
+    SalarySummary.combine,
+  );
+});
 
 // -----------------------------------------------------------------------------
 // Previsione del saldo

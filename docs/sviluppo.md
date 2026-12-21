@@ -24,7 +24,7 @@ dalle release di [sqlite3.dart](https://github.com/simolus3/sqlite3.dart/release
 
 Gli importi sono salvati in **centesimi interi** (niente errori di arrotondamento).
 
-Schema del database (versione 11): `accounts` (con il tipo: normale o buoni
+Schema del database (versione 12): `accounts` (con il tipo: normale o buoni
 pasto), `categories`, `debts` (debiti a importo totale o a rate: rata,
 numero di rate e rate già pagate; `amount_cents` è sempre il totale),
 `transactions` (entrate/uscite, ciascuna con conto e categoria; una spesa può
@@ -41,7 +41,13 @@ spese generate restituiscono), `tags` (etichette: nome e colore),
 movimento o all'etichetta), `attachments` (file allegati ai movimenti: nome,
 tipo, dimensione e contenuto in `data`; eliminati insieme al movimento; nel
 backup il contenuto è in base64 e la tabella manca se il backup è stato
-creato senza allegati). L'aggiornamento dalle versioni
+creato senza allegati), `salary_profiles` (profili contrattuali: datore di
+lavoro, CCNL, livello, tipo di contratto, mensilità, percentuale di part-time,
+ore settimanali, assunzione e data da cui vale `valid_from`; quello in
+vigore è l'ultimo già iniziato), `salary_items` (voci della retribuzione di
+un profilo: tipo, importo lordo e frequenza, a mensilità, al mese o
+all'anno; le voci fisse formano la RAL, le altre si aggiungono per la RAT;
+eliminate insieme al profilo). L'aggiornamento dalle versioni
 precedenti è automatico (coperto da test di migrazione): dalla 1 i movimenti
 già registrati finiscono in "Conto principale"; dalle successive conti e
 movimenti restano com'erano, senza le tabelle nuove.
@@ -93,10 +99,10 @@ lib/
   core/utils/                           formattazione italiana, periodi, icone/colori categorie
   data/                                 database Drift, categorie predefinite, dati di esempio
   data/backup/                          formato del backup, esportazione e ripristino
-  domain/                               calcoli: riepiloghi, debiti, obiettivi, buoni pasto, previsione del saldo
+  domain/                               calcoli: riepiloghi, debiti, obiettivi, buoni pasto, previsione del saldo, RAL e RAT
   features/
     dashboard/  transactions/  accounts/  categories/  reports/  settings/  shell/
-    backup/  debts/  goals/  meal_vouchers/  forecast/  home_widget/
+    backup/  debts/  goals/  meal_vouchers/  forecast/  home_widget/  salary/
   widgets/                              componenti condivisi (card, grafici, logo, righe movimento)
 assets/branding/                        immagini sorgente dell'icona
 web/sqlite3.wasm, web/drift_worker.js   database sul web

@@ -326,6 +326,101 @@ class Attachments extends Table {
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
+/// Tipo di contratto di lavoro. L'ordine è salvato nel DB: aggiungere solo
+/// in coda.
+enum ContractType { permanent, fixedTerm, apprenticeship, other }
+
+/// Profilo contrattuale: com'è composta la retribuzione da una certa data
+/// ([validFrom]) in poi. Più profili nel tempo formano lo storico (aumenti,
+/// cambi di livello o di lavoro); quello in vigore è l'ultimo già iniziato.
+@DataClassName('SalaryProfileEntity')
+class SalaryProfiles extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// Datore di lavoro (facoltativo).
+  TextColumn get employer =>
+      text().withLength(max: 60).withDefault(const Constant(''))();
+
+  /// Contratto collettivo applicato, es. "Commercio" o "Metalmeccanici".
+  TextColumn get ccnl =>
+      text().withLength(max: 60).withDefault(const Constant(''))();
+
+  /// Livello o qualifica, es. "3°" o "C2".
+  TextColumn get level =>
+      text().withLength(max: 30).withDefault(const Constant(''))();
+  IntColumn get contractType => intEnum<ContractType>()
+      .withDefault(Constant(ContractType.permanent.index))();
+
+  /// Mensilità all'anno: 12, 13 (tredicesima), 14 (quattordicesima)…
+  IntColumn get monthlyPayments => integer().withDefault(const Constant(13))();
+
+  /// Percentuale dell'orario pieno (100 = tempo pieno).
+  IntColumn get partTimePercent =>
+      integer().withDefault(const Constant(100))();
+
+  /// Ore settimanali (facoltative).
+  IntColumn get weeklyHours => integer().nullable()();
+
+  /// Data di assunzione, per l'anzianità (facoltativa).
+  DateTimeColumn get hireDate => dateTime().nullable()();
+
+  /// Da quando vale questo profilo.
+  DateTimeColumn get validFrom => dateTime()();
+  TextColumn get note => text().withDefault(const Constant(''))();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+/// Voce della retribuzione. L'ordine è salvato nel DB: aggiungere solo in
+/// coda. Le prime fanno parte della RAL, le altre si aggiungono per la RAT
+/// (vedi `lib/domain/salary.dart`).
+enum SalaryItemKind {
+  basePay,
+  contingency,
+  superminimum,
+  seniority,
+  otherFixed,
+  bonus,
+  performanceBonus,
+  mealVouchers,
+  welfare,
+  fringeBenefit,
+  companyCar,
+  pensionFund,
+  insurance,
+  overtime,
+  otherBenefit,
+}
+
+/// Ogni quanto si riceve una voce. L'ordine è salvato nel DB.
+enum SalaryItemFrequency {
+  /// A ogni mensilità (13ª e 14ª comprese).
+  perPayment,
+
+  /// Ogni mese (12 volte l'anno).
+  monthly,
+
+  /// Una volta l'anno (l'importo è il totale annuo).
+  yearly,
+}
+
+@DataClassName('SalaryItemEntity')
+@TableIndex(name: 'salary_items_profile_idx', columns: {#profileId})
+class SalaryItems extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get profileId => integer()
+      .references(SalaryProfiles, #id, onDelete: KeyAction.cascade)();
+  IntColumn get kind => intEnum<SalaryItemKind>()();
+
+  /// Descrizione facoltativa (es. "Premio di produzione 2026").
+  TextColumn get label =>
+      text().withLength(max: 60).withDefault(const Constant(''))();
+
+  /// Importo lordo, sempre positivo, in centesimi, per ogni [frequency].
+  IntColumn get amountCents => integer()();
+  IntColumn get frequency => intEnum<SalaryItemFrequency>()();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+}
+
 @DriftDatabase(
   tables: [
     Accounts,
@@ -339,6 +434,8 @@ class Attachments extends Table {
     Tags,
     TransactionTags,
     Attachments,
+    SalaryProfiles,
+    SalaryItems,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -357,8 +454,9 @@ class AppDatabase extends _$AppDatabase {
   /// v9: etichette sui movimenti.
   /// v10: spese ricorrenti collegate a un debito.
   /// v11: allegati ai movimenti.
+  /// v12: profili contrattuali e voci della retribuzione (RAL e RAT).
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -428,6 +526,11 @@ class AppDatabase extends _$AppDatabase {
           if (from < 11) {
             await m.createTable(attachments);
             await m.createIndex(attachmentsTransactionIdx);
+          }
+          if (from < 12) {
+            await m.createTable(salaryProfiles);
+            await m.createTable(salaryItems);
+            await m.createIndex(salaryItemsProfileIdx);
           }
         },
         beforeOpen: (details) async {
@@ -1566,6 +1669,67 @@ class AppDatabase extends _$AppDatabase {
         final b = await delete(transfers).go();
         return a + b;
       });
+
+  // ---------------------------------------------------------------------------
+  // Retribuzione (RAL e RAT)
+  // ---------------------------------------------------------------------------
+
+  /// Profili contrattuali, dal più recente.
+  Stream<List<SalaryProfileEntity>> watchSalaryProfiles() =>
+      (select(salaryProfiles)..orderBy([
+            (p) => OrderingTerm.desc(p.validFrom),
+            (p) => OrderingTerm.desc(p.id),
+          ]))
+          .watch();
+
+  /// Voci di tutti i profili, nell'ordine scelto.
+  Stream<List<SalaryItemEntity>> watchSalaryItems() =>
+      (select(salaryItems)..orderBy([
+            (i) => OrderingTerm.asc(i.sortOrder),
+            (i) => OrderingTerm.asc(i.id),
+          ]))
+          .watch();
+
+  Future<List<SalaryProfileEntity>> getSalaryProfiles() =>
+      watchSalaryProfiles().first;
+
+  Future<List<SalaryItemEntity>> getSalaryItems() => watchSalaryItems().first;
+
+  /// Crea un profilo (con [id] nullo) o lo modifica, insieme alle sue voci:
+  /// quelle che c'erano sono sostituite da [items], in quest'ordine.
+  /// Restituisce l'id del profilo.
+  Future<int> saveSalaryProfile(
+    SalaryProfilesCompanion profile,
+    List<SalaryItemsCompanion> items, {
+    int? id,
+  }) => transaction(() async {
+    final validFrom = profile.validFrom;
+    final row = validFrom.present
+        ? profile.copyWith(validFrom: Value(_day(validFrom.value)))
+        : profile;
+    final int profileId;
+    if (id == null) {
+      profileId = await into(salaryProfiles).insert(row);
+    } else {
+      profileId = id;
+      await (update(
+        salaryProfiles,
+      )..where((p) => p.id.equals(id))).write(row);
+      await (delete(
+        salaryItems,
+      )..where((i) => i.profileId.equals(id))).go();
+    }
+    for (final (i, item) in items.indexed) {
+      await into(salaryItems).insert(
+        item.copyWith(profileId: Value(profileId), sortOrder: Value(i)),
+      );
+    }
+    return profileId;
+  });
+
+  /// Elimina un profilo e le sue voci.
+  Future<int> deleteSalaryProfile(int id) =>
+      (delete(salaryProfiles)..where((p) => p.id.equals(id))).go();
 
   static DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 }
