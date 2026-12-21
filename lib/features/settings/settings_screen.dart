@@ -5,12 +5,15 @@ import '../tags/tags_screen.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/sample_data.dart';
+import '../../domain/salary.dart';
 import '../../providers.dart';
 import '../../widgets/common.dart';
 import '../../widgets/app_logo.dart';
+import '../../widgets/privacy.dart';
 import '../assistant/assistant_settings_card.dart';
 import '../backup/backup_widgets.dart';
 import '../meal_vouchers/meal_voucher_widgets.dart';
+import '../salary/salary_screen.dart';
 import '../categories/categories_screen.dart';
 import '../shell/nav_tabs.dart';
 import 'currency_widgets.dart';
@@ -129,6 +132,8 @@ class SettingsScreen extends ConsumerWidget {
                 const SizedBox(height: 20),
                 const _OrganizeCard(),
                 const SizedBox(height: 20),
+                const _WorkCard(),
+                const SizedBox(height: 20),
                 const CurrencySettingsCard(),
                 const SizedBox(height: 20),
                 AppCard(
@@ -233,6 +238,49 @@ class SettingsScreen extends ConsumerWidget {
 
 /// Budget e categorie (non sono più una scheda della barra) e ordine delle
 /// schede.
+/// Lavoro: il profilo contrattuale con RAL e RAT.
+class _WorkCard extends ConsumerWidget {
+  const _WorkCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final history = ref.watch(salaryHistoryProvider).asData?.value ?? const [];
+    final now = DateTime.now();
+    final current = currentSalary(history, now);
+    final hidden = ref.watch(balancesHiddenProvider);
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(12, 20, 12, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 8),
+            child: SectionHeader(
+              title: 'Lavoro',
+              subtitle: 'Contratto, retribuzione e benefit',
+            ),
+          ),
+          const SizedBox(height: 8),
+          ListTile(
+            leading: const Icon(Icons.work_outline_rounded),
+            title: const Text('Stipendio: RAL e RAT'),
+            subtitle: Text(
+              current == null
+                  ? 'Com\'è composta la tua retribuzione, con lo storico'
+                  : '${current.title} · RAL '
+                        '${hidden ? kHiddenAmount : formatMoney(current.ralCents)}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => openSalary(context),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _OrganizeCard extends ConsumerWidget {
   const _OrganizeCard();
 

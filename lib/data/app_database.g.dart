@@ -5426,6 +5426,1195 @@ class AttachmentsCompanion extends UpdateCompanion<AttachmentEntity> {
   }
 }
 
+class $SalaryProfilesTable extends SalaryProfiles
+    with TableInfo<$SalaryProfilesTable, SalaryProfileEntity> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SalaryProfilesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _employerMeta = const VerificationMeta(
+    'employer',
+  );
+  @override
+  late final GeneratedColumn<String> employer = GeneratedColumn<String>(
+    'employer',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 60),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _ccnlMeta = const VerificationMeta('ccnl');
+  @override
+  late final GeneratedColumn<String> ccnl = GeneratedColumn<String>(
+    'ccnl',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 60),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _levelMeta = const VerificationMeta('level');
+  @override
+  late final GeneratedColumn<String> level = GeneratedColumn<String>(
+    'level',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 30),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<ContractType, int> contractType =
+      GeneratedColumn<int>(
+        'contract_type',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+        defaultValue: Constant(ContractType.permanent.index),
+      ).withConverter<ContractType>(
+        $SalaryProfilesTable.$convertercontractType,
+      );
+  static const VerificationMeta _monthlyPaymentsMeta = const VerificationMeta(
+    'monthlyPayments',
+  );
+  @override
+  late final GeneratedColumn<int> monthlyPayments = GeneratedColumn<int>(
+    'monthly_payments',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(13),
+  );
+  static const VerificationMeta _partTimePercentMeta = const VerificationMeta(
+    'partTimePercent',
+  );
+  @override
+  late final GeneratedColumn<int> partTimePercent = GeneratedColumn<int>(
+    'part_time_percent',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(100),
+  );
+  static const VerificationMeta _weeklyHoursMeta = const VerificationMeta(
+    'weeklyHours',
+  );
+  @override
+  late final GeneratedColumn<int> weeklyHours = GeneratedColumn<int>(
+    'weekly_hours',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _hireDateMeta = const VerificationMeta(
+    'hireDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> hireDate = GeneratedColumn<DateTime>(
+    'hire_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _validFromMeta = const VerificationMeta(
+    'validFrom',
+  );
+  @override
+  late final GeneratedColumn<DateTime> validFrom = GeneratedColumn<DateTime>(
+    'valid_from',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    employer,
+    ccnl,
+    level,
+    contractType,
+    monthlyPayments,
+    partTimePercent,
+    weeklyHours,
+    hireDate,
+    validFrom,
+    note,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'salary_profiles';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SalaryProfileEntity> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('employer')) {
+      context.handle(
+        _employerMeta,
+        employer.isAcceptableOrUnknown(data['employer']!, _employerMeta),
+      );
+    }
+    if (data.containsKey('ccnl')) {
+      context.handle(
+        _ccnlMeta,
+        ccnl.isAcceptableOrUnknown(data['ccnl']!, _ccnlMeta),
+      );
+    }
+    if (data.containsKey('level')) {
+      context.handle(
+        _levelMeta,
+        level.isAcceptableOrUnknown(data['level']!, _levelMeta),
+      );
+    }
+    if (data.containsKey('monthly_payments')) {
+      context.handle(
+        _monthlyPaymentsMeta,
+        monthlyPayments.isAcceptableOrUnknown(
+          data['monthly_payments']!,
+          _monthlyPaymentsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('part_time_percent')) {
+      context.handle(
+        _partTimePercentMeta,
+        partTimePercent.isAcceptableOrUnknown(
+          data['part_time_percent']!,
+          _partTimePercentMeta,
+        ),
+      );
+    }
+    if (data.containsKey('weekly_hours')) {
+      context.handle(
+        _weeklyHoursMeta,
+        weeklyHours.isAcceptableOrUnknown(
+          data['weekly_hours']!,
+          _weeklyHoursMeta,
+        ),
+      );
+    }
+    if (data.containsKey('hire_date')) {
+      context.handle(
+        _hireDateMeta,
+        hireDate.isAcceptableOrUnknown(data['hire_date']!, _hireDateMeta),
+      );
+    }
+    if (data.containsKey('valid_from')) {
+      context.handle(
+        _validFromMeta,
+        validFrom.isAcceptableOrUnknown(data['valid_from']!, _validFromMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_validFromMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SalaryProfileEntity map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SalaryProfileEntity(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      employer: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}employer'],
+      )!,
+      ccnl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ccnl'],
+      )!,
+      level: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}level'],
+      )!,
+      contractType: $SalaryProfilesTable.$convertercontractType.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}contract_type'],
+        )!,
+      ),
+      monthlyPayments: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}monthly_payments'],
+      )!,
+      partTimePercent: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}part_time_percent'],
+      )!,
+      weeklyHours: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}weekly_hours'],
+      ),
+      hireDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}hire_date'],
+      ),
+      validFrom: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}valid_from'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $SalaryProfilesTable createAlias(String alias) {
+    return $SalaryProfilesTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<ContractType, int, int> $convertercontractType =
+      const EnumIndexConverter<ContractType>(ContractType.values);
+}
+
+class SalaryProfileEntity extends DataClass
+    implements Insertable<SalaryProfileEntity> {
+  final int id;
+
+  /// Datore di lavoro (facoltativo).
+  final String employer;
+
+  /// Contratto collettivo applicato, es. "Commercio" o "Metalmeccanici".
+  final String ccnl;
+
+  /// Livello o qualifica, es. "3°" o "C2".
+  final String level;
+  final ContractType contractType;
+
+  /// Mensilità all'anno: 12, 13 (tredicesima), 14 (quattordicesima)…
+  final int monthlyPayments;
+
+  /// Percentuale dell'orario pieno (100 = tempo pieno).
+  final int partTimePercent;
+
+  /// Ore settimanali (facoltative).
+  final int? weeklyHours;
+
+  /// Data di assunzione, per l'anzianità (facoltativa).
+  final DateTime? hireDate;
+
+  /// Da quando vale questo profilo.
+  final DateTime validFrom;
+  final String note;
+  final DateTime createdAt;
+  const SalaryProfileEntity({
+    required this.id,
+    required this.employer,
+    required this.ccnl,
+    required this.level,
+    required this.contractType,
+    required this.monthlyPayments,
+    required this.partTimePercent,
+    this.weeklyHours,
+    this.hireDate,
+    required this.validFrom,
+    required this.note,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['employer'] = Variable<String>(employer);
+    map['ccnl'] = Variable<String>(ccnl);
+    map['level'] = Variable<String>(level);
+    {
+      map['contract_type'] = Variable<int>(
+        $SalaryProfilesTable.$convertercontractType.toSql(contractType),
+      );
+    }
+    map['monthly_payments'] = Variable<int>(monthlyPayments);
+    map['part_time_percent'] = Variable<int>(partTimePercent);
+    if (!nullToAbsent || weeklyHours != null) {
+      map['weekly_hours'] = Variable<int>(weeklyHours);
+    }
+    if (!nullToAbsent || hireDate != null) {
+      map['hire_date'] = Variable<DateTime>(hireDate);
+    }
+    map['valid_from'] = Variable<DateTime>(validFrom);
+    map['note'] = Variable<String>(note);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  SalaryProfilesCompanion toCompanion(bool nullToAbsent) {
+    return SalaryProfilesCompanion(
+      id: Value(id),
+      employer: Value(employer),
+      ccnl: Value(ccnl),
+      level: Value(level),
+      contractType: Value(contractType),
+      monthlyPayments: Value(monthlyPayments),
+      partTimePercent: Value(partTimePercent),
+      weeklyHours: weeklyHours == null && nullToAbsent
+          ? const Value.absent()
+          : Value(weeklyHours),
+      hireDate: hireDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(hireDate),
+      validFrom: Value(validFrom),
+      note: Value(note),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory SalaryProfileEntity.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SalaryProfileEntity(
+      id: serializer.fromJson<int>(json['id']),
+      employer: serializer.fromJson<String>(json['employer']),
+      ccnl: serializer.fromJson<String>(json['ccnl']),
+      level: serializer.fromJson<String>(json['level']),
+      contractType: $SalaryProfilesTable.$convertercontractType.fromJson(
+        serializer.fromJson<int>(json['contractType']),
+      ),
+      monthlyPayments: serializer.fromJson<int>(json['monthlyPayments']),
+      partTimePercent: serializer.fromJson<int>(json['partTimePercent']),
+      weeklyHours: serializer.fromJson<int?>(json['weeklyHours']),
+      hireDate: serializer.fromJson<DateTime?>(json['hireDate']),
+      validFrom: serializer.fromJson<DateTime>(json['validFrom']),
+      note: serializer.fromJson<String>(json['note']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'employer': serializer.toJson<String>(employer),
+      'ccnl': serializer.toJson<String>(ccnl),
+      'level': serializer.toJson<String>(level),
+      'contractType': serializer.toJson<int>(
+        $SalaryProfilesTable.$convertercontractType.toJson(contractType),
+      ),
+      'monthlyPayments': serializer.toJson<int>(monthlyPayments),
+      'partTimePercent': serializer.toJson<int>(partTimePercent),
+      'weeklyHours': serializer.toJson<int?>(weeklyHours),
+      'hireDate': serializer.toJson<DateTime?>(hireDate),
+      'validFrom': serializer.toJson<DateTime>(validFrom),
+      'note': serializer.toJson<String>(note),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  SalaryProfileEntity copyWith({
+    int? id,
+    String? employer,
+    String? ccnl,
+    String? level,
+    ContractType? contractType,
+    int? monthlyPayments,
+    int? partTimePercent,
+    Value<int?> weeklyHours = const Value.absent(),
+    Value<DateTime?> hireDate = const Value.absent(),
+    DateTime? validFrom,
+    String? note,
+    DateTime? createdAt,
+  }) => SalaryProfileEntity(
+    id: id ?? this.id,
+    employer: employer ?? this.employer,
+    ccnl: ccnl ?? this.ccnl,
+    level: level ?? this.level,
+    contractType: contractType ?? this.contractType,
+    monthlyPayments: monthlyPayments ?? this.monthlyPayments,
+    partTimePercent: partTimePercent ?? this.partTimePercent,
+    weeklyHours: weeklyHours.present ? weeklyHours.value : this.weeklyHours,
+    hireDate: hireDate.present ? hireDate.value : this.hireDate,
+    validFrom: validFrom ?? this.validFrom,
+    note: note ?? this.note,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  SalaryProfileEntity copyWithCompanion(SalaryProfilesCompanion data) {
+    return SalaryProfileEntity(
+      id: data.id.present ? data.id.value : this.id,
+      employer: data.employer.present ? data.employer.value : this.employer,
+      ccnl: data.ccnl.present ? data.ccnl.value : this.ccnl,
+      level: data.level.present ? data.level.value : this.level,
+      contractType: data.contractType.present
+          ? data.contractType.value
+          : this.contractType,
+      monthlyPayments: data.monthlyPayments.present
+          ? data.monthlyPayments.value
+          : this.monthlyPayments,
+      partTimePercent: data.partTimePercent.present
+          ? data.partTimePercent.value
+          : this.partTimePercent,
+      weeklyHours: data.weeklyHours.present
+          ? data.weeklyHours.value
+          : this.weeklyHours,
+      hireDate: data.hireDate.present ? data.hireDate.value : this.hireDate,
+      validFrom: data.validFrom.present ? data.validFrom.value : this.validFrom,
+      note: data.note.present ? data.note.value : this.note,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SalaryProfileEntity(')
+          ..write('id: $id, ')
+          ..write('employer: $employer, ')
+          ..write('ccnl: $ccnl, ')
+          ..write('level: $level, ')
+          ..write('contractType: $contractType, ')
+          ..write('monthlyPayments: $monthlyPayments, ')
+          ..write('partTimePercent: $partTimePercent, ')
+          ..write('weeklyHours: $weeklyHours, ')
+          ..write('hireDate: $hireDate, ')
+          ..write('validFrom: $validFrom, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    employer,
+    ccnl,
+    level,
+    contractType,
+    monthlyPayments,
+    partTimePercent,
+    weeklyHours,
+    hireDate,
+    validFrom,
+    note,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SalaryProfileEntity &&
+          other.id == this.id &&
+          other.employer == this.employer &&
+          other.ccnl == this.ccnl &&
+          other.level == this.level &&
+          other.contractType == this.contractType &&
+          other.monthlyPayments == this.monthlyPayments &&
+          other.partTimePercent == this.partTimePercent &&
+          other.weeklyHours == this.weeklyHours &&
+          other.hireDate == this.hireDate &&
+          other.validFrom == this.validFrom &&
+          other.note == this.note &&
+          other.createdAt == this.createdAt);
+}
+
+class SalaryProfilesCompanion extends UpdateCompanion<SalaryProfileEntity> {
+  final Value<int> id;
+  final Value<String> employer;
+  final Value<String> ccnl;
+  final Value<String> level;
+  final Value<ContractType> contractType;
+  final Value<int> monthlyPayments;
+  final Value<int> partTimePercent;
+  final Value<int?> weeklyHours;
+  final Value<DateTime?> hireDate;
+  final Value<DateTime> validFrom;
+  final Value<String> note;
+  final Value<DateTime> createdAt;
+  const SalaryProfilesCompanion({
+    this.id = const Value.absent(),
+    this.employer = const Value.absent(),
+    this.ccnl = const Value.absent(),
+    this.level = const Value.absent(),
+    this.contractType = const Value.absent(),
+    this.monthlyPayments = const Value.absent(),
+    this.partTimePercent = const Value.absent(),
+    this.weeklyHours = const Value.absent(),
+    this.hireDate = const Value.absent(),
+    this.validFrom = const Value.absent(),
+    this.note = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  SalaryProfilesCompanion.insert({
+    this.id = const Value.absent(),
+    this.employer = const Value.absent(),
+    this.ccnl = const Value.absent(),
+    this.level = const Value.absent(),
+    this.contractType = const Value.absent(),
+    this.monthlyPayments = const Value.absent(),
+    this.partTimePercent = const Value.absent(),
+    this.weeklyHours = const Value.absent(),
+    this.hireDate = const Value.absent(),
+    required DateTime validFrom,
+    this.note = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  }) : validFrom = Value(validFrom);
+  static Insertable<SalaryProfileEntity> custom({
+    Expression<int>? id,
+    Expression<String>? employer,
+    Expression<String>? ccnl,
+    Expression<String>? level,
+    Expression<int>? contractType,
+    Expression<int>? monthlyPayments,
+    Expression<int>? partTimePercent,
+    Expression<int>? weeklyHours,
+    Expression<DateTime>? hireDate,
+    Expression<DateTime>? validFrom,
+    Expression<String>? note,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (employer != null) 'employer': employer,
+      if (ccnl != null) 'ccnl': ccnl,
+      if (level != null) 'level': level,
+      if (contractType != null) 'contract_type': contractType,
+      if (monthlyPayments != null) 'monthly_payments': monthlyPayments,
+      if (partTimePercent != null) 'part_time_percent': partTimePercent,
+      if (weeklyHours != null) 'weekly_hours': weeklyHours,
+      if (hireDate != null) 'hire_date': hireDate,
+      if (validFrom != null) 'valid_from': validFrom,
+      if (note != null) 'note': note,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  SalaryProfilesCompanion copyWith({
+    Value<int>? id,
+    Value<String>? employer,
+    Value<String>? ccnl,
+    Value<String>? level,
+    Value<ContractType>? contractType,
+    Value<int>? monthlyPayments,
+    Value<int>? partTimePercent,
+    Value<int?>? weeklyHours,
+    Value<DateTime?>? hireDate,
+    Value<DateTime>? validFrom,
+    Value<String>? note,
+    Value<DateTime>? createdAt,
+  }) {
+    return SalaryProfilesCompanion(
+      id: id ?? this.id,
+      employer: employer ?? this.employer,
+      ccnl: ccnl ?? this.ccnl,
+      level: level ?? this.level,
+      contractType: contractType ?? this.contractType,
+      monthlyPayments: monthlyPayments ?? this.monthlyPayments,
+      partTimePercent: partTimePercent ?? this.partTimePercent,
+      weeklyHours: weeklyHours ?? this.weeklyHours,
+      hireDate: hireDate ?? this.hireDate,
+      validFrom: validFrom ?? this.validFrom,
+      note: note ?? this.note,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (employer.present) {
+      map['employer'] = Variable<String>(employer.value);
+    }
+    if (ccnl.present) {
+      map['ccnl'] = Variable<String>(ccnl.value);
+    }
+    if (level.present) {
+      map['level'] = Variable<String>(level.value);
+    }
+    if (contractType.present) {
+      map['contract_type'] = Variable<int>(
+        $SalaryProfilesTable.$convertercontractType.toSql(contractType.value),
+      );
+    }
+    if (monthlyPayments.present) {
+      map['monthly_payments'] = Variable<int>(monthlyPayments.value);
+    }
+    if (partTimePercent.present) {
+      map['part_time_percent'] = Variable<int>(partTimePercent.value);
+    }
+    if (weeklyHours.present) {
+      map['weekly_hours'] = Variable<int>(weeklyHours.value);
+    }
+    if (hireDate.present) {
+      map['hire_date'] = Variable<DateTime>(hireDate.value);
+    }
+    if (validFrom.present) {
+      map['valid_from'] = Variable<DateTime>(validFrom.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SalaryProfilesCompanion(')
+          ..write('id: $id, ')
+          ..write('employer: $employer, ')
+          ..write('ccnl: $ccnl, ')
+          ..write('level: $level, ')
+          ..write('contractType: $contractType, ')
+          ..write('monthlyPayments: $monthlyPayments, ')
+          ..write('partTimePercent: $partTimePercent, ')
+          ..write('weeklyHours: $weeklyHours, ')
+          ..write('hireDate: $hireDate, ')
+          ..write('validFrom: $validFrom, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SalaryItemsTable extends SalaryItems
+    with TableInfo<$SalaryItemsTable, SalaryItemEntity> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SalaryItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _profileIdMeta = const VerificationMeta(
+    'profileId',
+  );
+  @override
+  late final GeneratedColumn<int> profileId = GeneratedColumn<int>(
+    'profile_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES salary_profiles (id) ON DELETE CASCADE',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<SalaryItemKind, int> kind =
+      GeneratedColumn<int>(
+        'kind',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<SalaryItemKind>($SalaryItemsTable.$converterkind);
+  static const VerificationMeta _labelMeta = const VerificationMeta('label');
+  @override
+  late final GeneratedColumn<String> label = GeneratedColumn<String>(
+    'label',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 60),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _amountCentsMeta = const VerificationMeta(
+    'amountCents',
+  );
+  @override
+  late final GeneratedColumn<int> amountCents = GeneratedColumn<int>(
+    'amount_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<SalaryItemFrequency, int>
+  frequency = GeneratedColumn<int>(
+    'frequency',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  ).withConverter<SalaryItemFrequency>($SalaryItemsTable.$converterfrequency);
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    profileId,
+    kind,
+    label,
+    amountCents,
+    frequency,
+    sortOrder,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'salary_items';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SalaryItemEntity> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('profile_id')) {
+      context.handle(
+        _profileIdMeta,
+        profileId.isAcceptableOrUnknown(data['profile_id']!, _profileIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_profileIdMeta);
+    }
+    if (data.containsKey('label')) {
+      context.handle(
+        _labelMeta,
+        label.isAcceptableOrUnknown(data['label']!, _labelMeta),
+      );
+    }
+    if (data.containsKey('amount_cents')) {
+      context.handle(
+        _amountCentsMeta,
+        amountCents.isAcceptableOrUnknown(
+          data['amount_cents']!,
+          _amountCentsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_amountCentsMeta);
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SalaryItemEntity map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SalaryItemEntity(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      profileId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}profile_id'],
+      )!,
+      kind: $SalaryItemsTable.$converterkind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}kind'],
+        )!,
+      ),
+      label: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}label'],
+      )!,
+      amountCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_cents'],
+      )!,
+      frequency: $SalaryItemsTable.$converterfrequency.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}frequency'],
+        )!,
+      ),
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+    );
+  }
+
+  @override
+  $SalaryItemsTable createAlias(String alias) {
+    return $SalaryItemsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<SalaryItemKind, int, int> $converterkind =
+      const EnumIndexConverter<SalaryItemKind>(SalaryItemKind.values);
+  static JsonTypeConverter2<SalaryItemFrequency, int, int> $converterfrequency =
+      const EnumIndexConverter<SalaryItemFrequency>(SalaryItemFrequency.values);
+}
+
+class SalaryItemEntity extends DataClass
+    implements Insertable<SalaryItemEntity> {
+  final int id;
+  final int profileId;
+  final SalaryItemKind kind;
+
+  /// Descrizione facoltativa (es. "Premio di produzione 2026").
+  final String label;
+
+  /// Importo lordo, sempre positivo, in centesimi, per ogni [frequency].
+  final int amountCents;
+  final SalaryItemFrequency frequency;
+  final int sortOrder;
+  const SalaryItemEntity({
+    required this.id,
+    required this.profileId,
+    required this.kind,
+    required this.label,
+    required this.amountCents,
+    required this.frequency,
+    required this.sortOrder,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['profile_id'] = Variable<int>(profileId);
+    {
+      map['kind'] = Variable<int>($SalaryItemsTable.$converterkind.toSql(kind));
+    }
+    map['label'] = Variable<String>(label);
+    map['amount_cents'] = Variable<int>(amountCents);
+    {
+      map['frequency'] = Variable<int>(
+        $SalaryItemsTable.$converterfrequency.toSql(frequency),
+      );
+    }
+    map['sort_order'] = Variable<int>(sortOrder);
+    return map;
+  }
+
+  SalaryItemsCompanion toCompanion(bool nullToAbsent) {
+    return SalaryItemsCompanion(
+      id: Value(id),
+      profileId: Value(profileId),
+      kind: Value(kind),
+      label: Value(label),
+      amountCents: Value(amountCents),
+      frequency: Value(frequency),
+      sortOrder: Value(sortOrder),
+    );
+  }
+
+  factory SalaryItemEntity.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SalaryItemEntity(
+      id: serializer.fromJson<int>(json['id']),
+      profileId: serializer.fromJson<int>(json['profileId']),
+      kind: $SalaryItemsTable.$converterkind.fromJson(
+        serializer.fromJson<int>(json['kind']),
+      ),
+      label: serializer.fromJson<String>(json['label']),
+      amountCents: serializer.fromJson<int>(json['amountCents']),
+      frequency: $SalaryItemsTable.$converterfrequency.fromJson(
+        serializer.fromJson<int>(json['frequency']),
+      ),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'profileId': serializer.toJson<int>(profileId),
+      'kind': serializer.toJson<int>(
+        $SalaryItemsTable.$converterkind.toJson(kind),
+      ),
+      'label': serializer.toJson<String>(label),
+      'amountCents': serializer.toJson<int>(amountCents),
+      'frequency': serializer.toJson<int>(
+        $SalaryItemsTable.$converterfrequency.toJson(frequency),
+      ),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+    };
+  }
+
+  SalaryItemEntity copyWith({
+    int? id,
+    int? profileId,
+    SalaryItemKind? kind,
+    String? label,
+    int? amountCents,
+    SalaryItemFrequency? frequency,
+    int? sortOrder,
+  }) => SalaryItemEntity(
+    id: id ?? this.id,
+    profileId: profileId ?? this.profileId,
+    kind: kind ?? this.kind,
+    label: label ?? this.label,
+    amountCents: amountCents ?? this.amountCents,
+    frequency: frequency ?? this.frequency,
+    sortOrder: sortOrder ?? this.sortOrder,
+  );
+  SalaryItemEntity copyWithCompanion(SalaryItemsCompanion data) {
+    return SalaryItemEntity(
+      id: data.id.present ? data.id.value : this.id,
+      profileId: data.profileId.present ? data.profileId.value : this.profileId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      label: data.label.present ? data.label.value : this.label,
+      amountCents: data.amountCents.present
+          ? data.amountCents.value
+          : this.amountCents,
+      frequency: data.frequency.present ? data.frequency.value : this.frequency,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SalaryItemEntity(')
+          ..write('id: $id, ')
+          ..write('profileId: $profileId, ')
+          ..write('kind: $kind, ')
+          ..write('label: $label, ')
+          ..write('amountCents: $amountCents, ')
+          ..write('frequency: $frequency, ')
+          ..write('sortOrder: $sortOrder')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    profileId,
+    kind,
+    label,
+    amountCents,
+    frequency,
+    sortOrder,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SalaryItemEntity &&
+          other.id == this.id &&
+          other.profileId == this.profileId &&
+          other.kind == this.kind &&
+          other.label == this.label &&
+          other.amountCents == this.amountCents &&
+          other.frequency == this.frequency &&
+          other.sortOrder == this.sortOrder);
+}
+
+class SalaryItemsCompanion extends UpdateCompanion<SalaryItemEntity> {
+  final Value<int> id;
+  final Value<int> profileId;
+  final Value<SalaryItemKind> kind;
+  final Value<String> label;
+  final Value<int> amountCents;
+  final Value<SalaryItemFrequency> frequency;
+  final Value<int> sortOrder;
+  const SalaryItemsCompanion({
+    this.id = const Value.absent(),
+    this.profileId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.label = const Value.absent(),
+    this.amountCents = const Value.absent(),
+    this.frequency = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+  });
+  SalaryItemsCompanion.insert({
+    this.id = const Value.absent(),
+    required int profileId,
+    required SalaryItemKind kind,
+    this.label = const Value.absent(),
+    required int amountCents,
+    required SalaryItemFrequency frequency,
+    this.sortOrder = const Value.absent(),
+  }) : profileId = Value(profileId),
+       kind = Value(kind),
+       amountCents = Value(amountCents),
+       frequency = Value(frequency);
+  static Insertable<SalaryItemEntity> custom({
+    Expression<int>? id,
+    Expression<int>? profileId,
+    Expression<int>? kind,
+    Expression<String>? label,
+    Expression<int>? amountCents,
+    Expression<int>? frequency,
+    Expression<int>? sortOrder,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (profileId != null) 'profile_id': profileId,
+      if (kind != null) 'kind': kind,
+      if (label != null) 'label': label,
+      if (amountCents != null) 'amount_cents': amountCents,
+      if (frequency != null) 'frequency': frequency,
+      if (sortOrder != null) 'sort_order': sortOrder,
+    });
+  }
+
+  SalaryItemsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? profileId,
+    Value<SalaryItemKind>? kind,
+    Value<String>? label,
+    Value<int>? amountCents,
+    Value<SalaryItemFrequency>? frequency,
+    Value<int>? sortOrder,
+  }) {
+    return SalaryItemsCompanion(
+      id: id ?? this.id,
+      profileId: profileId ?? this.profileId,
+      kind: kind ?? this.kind,
+      label: label ?? this.label,
+      amountCents: amountCents ?? this.amountCents,
+      frequency: frequency ?? this.frequency,
+      sortOrder: sortOrder ?? this.sortOrder,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (profileId.present) {
+      map['profile_id'] = Variable<int>(profileId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<int>(
+        $SalaryItemsTable.$converterkind.toSql(kind.value),
+      );
+    }
+    if (label.present) {
+      map['label'] = Variable<String>(label.value);
+    }
+    if (amountCents.present) {
+      map['amount_cents'] = Variable<int>(amountCents.value);
+    }
+    if (frequency.present) {
+      map['frequency'] = Variable<int>(
+        $SalaryItemsTable.$converterfrequency.toSql(frequency.value),
+      );
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SalaryItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('profileId: $profileId, ')
+          ..write('kind: $kind, ')
+          ..write('label: $label, ')
+          ..write('amountCents: $amountCents, ')
+          ..write('frequency: $frequency, ')
+          ..write('sortOrder: $sortOrder')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -5443,6 +6632,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     this,
   );
   late final $AttachmentsTable attachments = $AttachmentsTable(this);
+  late final $SalaryProfilesTable salaryProfiles = $SalaryProfilesTable(this);
+  late final $SalaryItemsTable salaryItems = $SalaryItemsTable(this);
   late final Index transactionsDateIdx = Index(
     'transactions_date_idx',
     'CREATE INDEX transactions_date_idx ON transactions (date)',
@@ -5463,6 +6654,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'attachments_transaction_idx',
     'CREATE INDEX attachments_transaction_idx ON attachments (transaction_id)',
   );
+  late final Index salaryItemsProfileIdx = Index(
+    'salary_items_profile_idx',
+    'CREATE INDEX salary_items_profile_idx ON salary_items (profile_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -5479,11 +6674,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     tags,
     transactionTags,
     attachments,
+    salaryProfiles,
+    salaryItems,
     transactionsDateIdx,
     transactionsAccountIdx,
     transfersDateIdx,
     transactionTagsTagIdx,
     attachmentsTransactionIdx,
+    salaryItemsProfileIdx,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -5507,6 +6705,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('attachments', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'salary_profiles',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('salary_items', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -10825,6 +12030,808 @@ typedef $$AttachmentsTableProcessedTableManager =
       AttachmentEntity,
       PrefetchHooks Function({bool transactionId})
     >;
+typedef $$SalaryProfilesTableCreateCompanionBuilder =
+    SalaryProfilesCompanion Function({
+      Value<int> id,
+      Value<String> employer,
+      Value<String> ccnl,
+      Value<String> level,
+      Value<ContractType> contractType,
+      Value<int> monthlyPayments,
+      Value<int> partTimePercent,
+      Value<int?> weeklyHours,
+      Value<DateTime?> hireDate,
+      required DateTime validFrom,
+      Value<String> note,
+      Value<DateTime> createdAt,
+    });
+typedef $$SalaryProfilesTableUpdateCompanionBuilder =
+    SalaryProfilesCompanion Function({
+      Value<int> id,
+      Value<String> employer,
+      Value<String> ccnl,
+      Value<String> level,
+      Value<ContractType> contractType,
+      Value<int> monthlyPayments,
+      Value<int> partTimePercent,
+      Value<int?> weeklyHours,
+      Value<DateTime?> hireDate,
+      Value<DateTime> validFrom,
+      Value<String> note,
+      Value<DateTime> createdAt,
+    });
+
+final class $$SalaryProfilesTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $SalaryProfilesTable,
+          SalaryProfileEntity
+        > {
+  $$SalaryProfilesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static MultiTypedResultKey<$SalaryItemsTable, List<SalaryItemEntity>>
+  _salaryItemsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.salaryItems,
+    aliasName: 'salary_profiles__id__salary_items__profile_id',
+  );
+
+  $$SalaryItemsTableProcessedTableManager get salaryItemsRefs {
+    final manager = $$SalaryItemsTableTableManager(
+      $_db,
+      $_db.salaryItems,
+    ).filter((f) => f.profileId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_salaryItemsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$SalaryProfilesTableFilterComposer
+    extends Composer<_$AppDatabase, $SalaryProfilesTable> {
+  $$SalaryProfilesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get employer => $composableBuilder(
+    column: $table.employer,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ccnl => $composableBuilder(
+    column: $table.ccnl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get level => $composableBuilder(
+    column: $table.level,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<ContractType, ContractType, int>
+  get contractType => $composableBuilder(
+    column: $table.contractType,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<int> get monthlyPayments => $composableBuilder(
+    column: $table.monthlyPayments,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get partTimePercent => $composableBuilder(
+    column: $table.partTimePercent,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get weeklyHours => $composableBuilder(
+    column: $table.weeklyHours,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get hireDate => $composableBuilder(
+    column: $table.hireDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get validFrom => $composableBuilder(
+    column: $table.validFrom,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> salaryItemsRefs(
+    Expression<bool> Function($$SalaryItemsTableFilterComposer f) f,
+  ) {
+    final $$SalaryItemsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.salaryItems,
+      getReferencedColumn: (t) => t.profileId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SalaryItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.salaryItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$SalaryProfilesTableOrderingComposer
+    extends Composer<_$AppDatabase, $SalaryProfilesTable> {
+  $$SalaryProfilesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get employer => $composableBuilder(
+    column: $table.employer,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ccnl => $composableBuilder(
+    column: $table.ccnl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get level => $composableBuilder(
+    column: $table.level,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get contractType => $composableBuilder(
+    column: $table.contractType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get monthlyPayments => $composableBuilder(
+    column: $table.monthlyPayments,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get partTimePercent => $composableBuilder(
+    column: $table.partTimePercent,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get weeklyHours => $composableBuilder(
+    column: $table.weeklyHours,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get hireDate => $composableBuilder(
+    column: $table.hireDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get validFrom => $composableBuilder(
+    column: $table.validFrom,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SalaryProfilesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SalaryProfilesTable> {
+  $$SalaryProfilesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get employer =>
+      $composableBuilder(column: $table.employer, builder: (column) => column);
+
+  GeneratedColumn<String> get ccnl =>
+      $composableBuilder(column: $table.ccnl, builder: (column) => column);
+
+  GeneratedColumn<String> get level =>
+      $composableBuilder(column: $table.level, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<ContractType, int> get contractType =>
+      $composableBuilder(
+        column: $table.contractType,
+        builder: (column) => column,
+      );
+
+  GeneratedColumn<int> get monthlyPayments => $composableBuilder(
+    column: $table.monthlyPayments,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get partTimePercent => $composableBuilder(
+    column: $table.partTimePercent,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get weeklyHours => $composableBuilder(
+    column: $table.weeklyHours,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get hireDate =>
+      $composableBuilder(column: $table.hireDate, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get validFrom =>
+      $composableBuilder(column: $table.validFrom, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  Expression<T> salaryItemsRefs<T extends Object>(
+    Expression<T> Function($$SalaryItemsTableAnnotationComposer a) f,
+  ) {
+    final $$SalaryItemsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.salaryItems,
+      getReferencedColumn: (t) => t.profileId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SalaryItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.salaryItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$SalaryProfilesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SalaryProfilesTable,
+          SalaryProfileEntity,
+          $$SalaryProfilesTableFilterComposer,
+          $$SalaryProfilesTableOrderingComposer,
+          $$SalaryProfilesTableAnnotationComposer,
+          $$SalaryProfilesTableCreateCompanionBuilder,
+          $$SalaryProfilesTableUpdateCompanionBuilder,
+          (SalaryProfileEntity, $$SalaryProfilesTableReferences),
+          SalaryProfileEntity,
+          PrefetchHooks Function({bool salaryItemsRefs})
+        > {
+  $$SalaryProfilesTableTableManager(
+    _$AppDatabase db,
+    $SalaryProfilesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SalaryProfilesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SalaryProfilesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SalaryProfilesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> employer = const Value.absent(),
+                Value<String> ccnl = const Value.absent(),
+                Value<String> level = const Value.absent(),
+                Value<ContractType> contractType = const Value.absent(),
+                Value<int> monthlyPayments = const Value.absent(),
+                Value<int> partTimePercent = const Value.absent(),
+                Value<int?> weeklyHours = const Value.absent(),
+                Value<DateTime?> hireDate = const Value.absent(),
+                Value<DateTime> validFrom = const Value.absent(),
+                Value<String> note = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => SalaryProfilesCompanion(
+                id: id,
+                employer: employer,
+                ccnl: ccnl,
+                level: level,
+                contractType: contractType,
+                monthlyPayments: monthlyPayments,
+                partTimePercent: partTimePercent,
+                weeklyHours: weeklyHours,
+                hireDate: hireDate,
+                validFrom: validFrom,
+                note: note,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> employer = const Value.absent(),
+                Value<String> ccnl = const Value.absent(),
+                Value<String> level = const Value.absent(),
+                Value<ContractType> contractType = const Value.absent(),
+                Value<int> monthlyPayments = const Value.absent(),
+                Value<int> partTimePercent = const Value.absent(),
+                Value<int?> weeklyHours = const Value.absent(),
+                Value<DateTime?> hireDate = const Value.absent(),
+                required DateTime validFrom,
+                Value<String> note = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => SalaryProfilesCompanion.insert(
+                id: id,
+                employer: employer,
+                ccnl: ccnl,
+                level: level,
+                contractType: contractType,
+                monthlyPayments: monthlyPayments,
+                partTimePercent: partTimePercent,
+                weeklyHours: weeklyHours,
+                hireDate: hireDate,
+                validFrom: validFrom,
+                note: note,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SalaryProfilesTable, SalaryProfileEntity>(table),
+                  $$SalaryProfilesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({salaryItemsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (salaryItemsRefs) db.salaryItems],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (salaryItemsRefs)
+                    await $_getPrefetchedDataByColumns<
+                      SalaryProfileEntity,
+                      $SalaryProfilesTable,
+                      SalaryItemEntity,
+                      $SalaryItemsTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$SalaryProfilesTableReferences
+                          ._salaryItemsRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$SalaryProfilesTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).salaryItemsRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'profile_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$SalaryProfilesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SalaryProfilesTable,
+      SalaryProfileEntity,
+      $$SalaryProfilesTableFilterComposer,
+      $$SalaryProfilesTableOrderingComposer,
+      $$SalaryProfilesTableAnnotationComposer,
+      $$SalaryProfilesTableCreateCompanionBuilder,
+      $$SalaryProfilesTableUpdateCompanionBuilder,
+      (SalaryProfileEntity, $$SalaryProfilesTableReferences),
+      SalaryProfileEntity,
+      PrefetchHooks Function({bool salaryItemsRefs})
+    >;
+typedef $$SalaryItemsTableCreateCompanionBuilder =
+    SalaryItemsCompanion Function({
+      Value<int> id,
+      required int profileId,
+      required SalaryItemKind kind,
+      Value<String> label,
+      required int amountCents,
+      required SalaryItemFrequency frequency,
+      Value<int> sortOrder,
+    });
+typedef $$SalaryItemsTableUpdateCompanionBuilder =
+    SalaryItemsCompanion Function({
+      Value<int> id,
+      Value<int> profileId,
+      Value<SalaryItemKind> kind,
+      Value<String> label,
+      Value<int> amountCents,
+      Value<SalaryItemFrequency> frequency,
+      Value<int> sortOrder,
+    });
+
+final class $$SalaryItemsTableReferences
+    extends BaseReferences<_$AppDatabase, $SalaryItemsTable, SalaryItemEntity> {
+  $$SalaryItemsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $SalaryProfilesTable _profileIdTable(_$AppDatabase db) => db
+      .salaryProfiles
+      .createAlias('salary_items__profile_id__salary_profiles__id');
+
+  $$SalaryProfilesTableProcessedTableManager get profileId {
+    final $_column = $_itemColumn<int>('profile_id')!;
+
+    final manager = $$SalaryProfilesTableTableManager(
+      $_db,
+      $_db.salaryProfiles,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_profileIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$SalaryItemsTableFilterComposer
+    extends Composer<_$AppDatabase, $SalaryItemsTable> {
+  $$SalaryItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<SalaryItemKind, SalaryItemKind, int>
+  get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountCents => $composableBuilder(
+    column: $table.amountCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<SalaryItemFrequency, SalaryItemFrequency, int>
+  get frequency => $composableBuilder(
+    column: $table.frequency,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$SalaryProfilesTableFilterComposer get profileId {
+    final $$SalaryProfilesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.profileId,
+      referencedTable: $db.salaryProfiles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SalaryProfilesTableFilterComposer(
+            $db: $db,
+            $table: $db.salaryProfiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SalaryItemsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SalaryItemsTable> {
+  $$SalaryItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountCents => $composableBuilder(
+    column: $table.amountCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get frequency => $composableBuilder(
+    column: $table.frequency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$SalaryProfilesTableOrderingComposer get profileId {
+    final $$SalaryProfilesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.profileId,
+      referencedTable: $db.salaryProfiles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SalaryProfilesTableOrderingComposer(
+            $db: $db,
+            $table: $db.salaryProfiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SalaryItemsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SalaryItemsTable> {
+  $$SalaryItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<SalaryItemKind, int> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get label =>
+      $composableBuilder(column: $table.label, builder: (column) => column);
+
+  GeneratedColumn<int> get amountCents => $composableBuilder(
+    column: $table.amountCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<SalaryItemFrequency, int> get frequency =>
+      $composableBuilder(column: $table.frequency, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  $$SalaryProfilesTableAnnotationComposer get profileId {
+    final $$SalaryProfilesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.profileId,
+      referencedTable: $db.salaryProfiles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SalaryProfilesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.salaryProfiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SalaryItemsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SalaryItemsTable,
+          SalaryItemEntity,
+          $$SalaryItemsTableFilterComposer,
+          $$SalaryItemsTableOrderingComposer,
+          $$SalaryItemsTableAnnotationComposer,
+          $$SalaryItemsTableCreateCompanionBuilder,
+          $$SalaryItemsTableUpdateCompanionBuilder,
+          (SalaryItemEntity, $$SalaryItemsTableReferences),
+          SalaryItemEntity,
+          PrefetchHooks Function({bool profileId})
+        > {
+  $$SalaryItemsTableTableManager(_$AppDatabase db, $SalaryItemsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SalaryItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SalaryItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SalaryItemsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> profileId = const Value.absent(),
+                Value<SalaryItemKind> kind = const Value.absent(),
+                Value<String> label = const Value.absent(),
+                Value<int> amountCents = const Value.absent(),
+                Value<SalaryItemFrequency> frequency = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+              }) => SalaryItemsCompanion(
+                id: id,
+                profileId: profileId,
+                kind: kind,
+                label: label,
+                amountCents: amountCents,
+                frequency: frequency,
+                sortOrder: sortOrder,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int profileId,
+                required SalaryItemKind kind,
+                Value<String> label = const Value.absent(),
+                required int amountCents,
+                required SalaryItemFrequency frequency,
+                Value<int> sortOrder = const Value.absent(),
+              }) => SalaryItemsCompanion.insert(
+                id: id,
+                profileId: profileId,
+                kind: kind,
+                label: label,
+                amountCents: amountCents,
+                frequency: frequency,
+                sortOrder: sortOrder,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SalaryItemsTable, SalaryItemEntity>(table),
+                  $$SalaryItemsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({profileId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (profileId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.profileId,
+                        referencedTable: $$SalaryItemsTableReferences
+                            ._profileIdTable(db),
+                        referencedColumn: $$SalaryItemsTableReferences
+                            ._profileIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$SalaryItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SalaryItemsTable,
+      SalaryItemEntity,
+      $$SalaryItemsTableFilterComposer,
+      $$SalaryItemsTableOrderingComposer,
+      $$SalaryItemsTableAnnotationComposer,
+      $$SalaryItemsTableCreateCompanionBuilder,
+      $$SalaryItemsTableUpdateCompanionBuilder,
+      (SalaryItemEntity, $$SalaryItemsTableReferences),
+      SalaryItemEntity,
+      PrefetchHooks Function({bool profileId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -10850,4 +12857,8 @@ class $AppDatabaseManager {
       $$TransactionTagsTableTableManager(_db, _db.transactionTags);
   $$AttachmentsTableTableManager get attachments =>
       $$AttachmentsTableTableManager(_db, _db.attachments);
+  $$SalaryProfilesTableTableManager get salaryProfiles =>
+      $$SalaryProfilesTableTableManager(_db, _db.salaryProfiles);
+  $$SalaryItemsTableTableManager get salaryItems =>
+      $$SalaryItemsTableTableManager(_db, _db.salaryItems);
 }

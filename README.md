@@ -147,6 +147,18 @@ Un traguardo per il saldo di un conto, con scadenza facoltativa. Financee
 calcola quanto manca, quanto serve al mese, il ritmo degli ultimi 3 mesi e
 ti dice se sei in linea, in ritardo o fermo, con la data stimata di arrivo.
 
+### 💼 Stipendio: RAL e RAT
+Nelle **Impostazioni → Lavoro** inserisci il contratto (datore di lavoro,
+CCNL, livello, tipo, mensilità, part-time, assunzione) e le voci della busta
+paga. Financee calcola la **RAL** (paga base, contingenza, superminimo,
+scatti e altre voci fisse, per le mensilità) e la **RAT**, che aggiunge
+bonus, premio di risultato, buoni pasto (anche dai buoni ricevuti negli
+ultimi 12 mesi), welfare, fringe benefit, auto aziendale, fondo pensione,
+assicurazioni e straordinari medi. Mostra il lordo mensile, la RAL a tempo
+pieno per i part-time, l'anzianità e un grafico della composizione della
+RAT. Ogni aumento o cambio di lavoro è un nuovo profilo, che parte da quello
+attuale: lo **storico** mostra RAL e RAT nel tempo e le variazioni.
+
 ### 🔮 Previsione del saldo
 Quanto avrai a fine mese e tra 3, 6 e 12 mesi, in totale e per conto. Le
 spese ricorrenti e i movimenti con data futura cadono nel loro giorno (le

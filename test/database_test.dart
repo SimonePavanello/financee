@@ -1113,6 +1113,8 @@ void main() {
     );
     await fresh.close();
     final raw = sqlite3.open(file.path);
+    raw.execute('DROP TABLE salary_items');
+    raw.execute('DROP TABLE salary_profiles');
     raw.execute('DROP TABLE attachments');
     raw.execute('PRAGMA user_version = 10');
     raw.close();
@@ -1153,6 +1155,8 @@ void main() {
     await fresh.close();
     // Uno schema v9: la tabella delle spese ricorrenti senza il debito.
     final raw = sqlite3.open(file.path);
+    raw.execute('DROP TABLE salary_items');
+    raw.execute('DROP TABLE salary_profiles');
     raw.execute('DROP TABLE attachments');
     _dropRecurringDebtColumn(raw);
     raw.execute('PRAGMA user_version = 9');
@@ -1197,6 +1201,8 @@ void main() {
     );
     await fresh.close();
     final raw = sqlite3.open(file.path);
+    raw.execute('DROP TABLE salary_items');
+    raw.execute('DROP TABLE salary_profiles');
     raw.execute('DROP TABLE attachments');
     _dropRecurringDebtColumn(raw);
     raw.execute('DROP TABLE transaction_tags');

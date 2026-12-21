@@ -256,6 +256,8 @@ extension BackupDatabase on AppDatabase {
     tags,
     transactionTags,
     attachments,
+    salaryProfiles,
+    salaryItems,
   ];
 
   /// Copia di tutti i dati, letta in un'unica transazione (un'istantanea
