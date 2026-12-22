@@ -1,5 +1,6 @@
 import '../data/app_database.dart';
 import '../data/models.dart';
+import '../l10n/l10n.dart';
 import 'recurring_expenses.dart';
 
 /// Mesi interi, prima di quello in corso, su cui si calcolano le medie di
@@ -387,7 +388,7 @@ class BalanceForecast {
 
 /// "a fine mese", "tra 3 mesi"…
 String forecastHorizonLabel(int offset) => switch (offset) {
-  0 => 'A fine mese',
-  1 => 'Tra 1 mese',
-  _ => 'Tra $offset mesi',
+  0 => l10n.endOfMonth,
+  1 => l10n.inOneMonth,
+  _ => l10n.inMonths(offset),
 };

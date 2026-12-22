@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../data/app_database.dart';
+import '../l10n/l10n.dart';
 import 'salary.dart';
 
 /// Stima del netto in busta paga di un lavoratore dipendente del settore
@@ -58,24 +59,24 @@ extension ItalianRegionInfo on ItalianRegion {
   String get label => switch (this) {
     ItalianRegion.abruzzo => 'Abruzzo',
     ItalianRegion.basilicata => 'Basilicata',
-    ItalianRegion.bolzano => 'Provincia di Bolzano',
+    ItalianRegion.bolzano => l10n.regionBolzano,
     ItalianRegion.calabria => 'Calabria',
     ItalianRegion.campania => 'Campania',
     ItalianRegion.emiliaRomagna => 'Emilia-Romagna',
     ItalianRegion.friuliVeneziaGiulia => 'Friuli-Venezia Giulia',
     ItalianRegion.lazio => 'Lazio',
     ItalianRegion.liguria => 'Liguria',
-    ItalianRegion.lombardia => 'Lombardia',
+    ItalianRegion.lombardia => l10n.regionLombardia,
     ItalianRegion.marche => 'Marche',
     ItalianRegion.molise => 'Molise',
-    ItalianRegion.piemonte => 'Piemonte',
-    ItalianRegion.puglia => 'Puglia',
-    ItalianRegion.sardegna => 'Sardegna',
-    ItalianRegion.sicilia => 'Sicilia',
-    ItalianRegion.toscana => 'Toscana',
-    ItalianRegion.trento => 'Provincia di Trento',
+    ItalianRegion.piemonte => l10n.regionPiemonte,
+    ItalianRegion.puglia => l10n.regionPuglia,
+    ItalianRegion.sardegna => l10n.regionSardegna,
+    ItalianRegion.sicilia => l10n.regionSicilia,
+    ItalianRegion.toscana => l10n.regionToscana,
+    ItalianRegion.trento => l10n.regionTrento,
     ItalianRegion.umbria => 'Umbria',
-    ItalianRegion.valleAosta => 'Valle d\'Aosta',
+    ItalianRegion.valleAosta => l10n.regionAosta,
     ItalianRegion.veneto => 'Veneto',
   };
 }
@@ -234,17 +235,25 @@ int defaultInpsRate(ContractType type) => type == ContractType.apprenticeship
 
 /// Una riga della stima, dal lordo al netto.
 enum NetLine {
-  gross('Lordo in denaro'),
-  inps('Contributi INPS'),
-  irpef('IRPEF'),
-  regional('Addizionale regionale'),
-  municipal('Addizionale comunale'),
-  substitute('Imposta sul premio di risultato'),
-  cuneo('Taglio del cuneo fiscale'),
-  integrativo('Trattamento integrativo');
+  gross,
+  inps,
+  irpef,
+  regional,
+  municipal,
+  substitute,
+  cuneo,
+  integrativo;
 
-  const NetLine(this.label);
-  final String label;
+  String get label => switch (this) {
+    NetLine.gross => l10n.netGross,
+    NetLine.inps => l10n.netInps,
+    NetLine.irpef => l10n.netIrpef,
+    NetLine.regional => l10n.netRegional,
+    NetLine.municipal => l10n.netMunicipal,
+    NetLine.substitute => l10n.netSubstitute,
+    NetLine.cuneo => l10n.netCuneo,
+    NetLine.integrativo => l10n.netIntegrativo,
+  };
 }
 
 /// Risultato della stima, in centesimi all'anno.

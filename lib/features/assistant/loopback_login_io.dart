@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 
+import '../../l10n/l10n.dart';
 import 'openai_client.dart';
 
 const bool kLoopbackLoginSupported = true;
@@ -55,8 +56,8 @@ Future<Map<String, String>> runLoopbackLogin({
         '<!doctype html><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width">'
         '<body style="font-family:sans-serif;text-align:center;padding:48px">'
-        '<p>Accesso completato.</p>'
-        '<p><a href="$back">Torna a Financee</a></p></body>',
+        '<p>${l10n.signInCompleted}</p>'
+'<p><a href="$back">${l10n.backToFinancee}</a></p></body>',
       );
     await req.response.close();
   });
@@ -89,17 +90,17 @@ Future<Map<String, String>> runLoopbackLogin({
       onError: (Object e) {
         if (result.isCompleted) return result.future;
         if (e is PlatformException && e.code == 'CANCELED') {
-          throw const OpenAiException('Accesso annullato.');
+          throw OpenAiException(l10n.signInCancelled);
         }
-        throw OpenAiException('Accesso non riuscito: $e');
+        throw OpenAiException(l10n.signInFailedWith(e));
       },
     );
     return await Future.any([result.future, closed]).timeout(
       const Duration(minutes: 10),
-      onTimeout: () => throw const OpenAiException('Accesso scaduto. Riprova.'),
+      onTimeout: () => throw OpenAiException(l10n.signInTimedOut),
     );
   } on TimeoutException {
-    throw const OpenAiException('Accesso non completato. Riprova.');
+    throw OpenAiException(l10n.signInNotCompleted);
   } finally {
     await sub.cancel();
     await server.close(force: true);

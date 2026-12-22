@@ -1,58 +1,59 @@
 import '../data/app_database.dart';
 import '../data/models.dart';
+import '../l10n/l10n.dart';
 
 extension ContractTypeInfo on ContractType {
   String get label => switch (this) {
-    ContractType.permanent => 'Tempo indeterminato',
-    ContractType.fixedTerm => 'Tempo determinato',
-    ContractType.apprenticeship => 'Apprendistato',
-    ContractType.other => 'Altro',
+    ContractType.permanent => l10n.contractPermanent,
+    ContractType.fixedTerm => l10n.contractFixedTerm,
+    ContractType.apprenticeship => l10n.contractApprenticeship,
+    ContractType.other => l10n.other,
   };
 }
 
 extension SalaryItemKindInfo on SalaryItemKind {
   /// Nome della voce.
   String get label => switch (this) {
-    SalaryItemKind.basePay => 'Paga base',
-    SalaryItemKind.contingency => 'Contingenza',
-    SalaryItemKind.superminimum => 'Superminimo',
-    SalaryItemKind.seniority => 'Scatti di anzianità',
-    SalaryItemKind.otherFixed => 'Altra voce fissa',
-    SalaryItemKind.bonus => 'Bonus',
-    SalaryItemKind.performanceBonus => 'Premio di risultato',
-    SalaryItemKind.mealVouchers => 'Buoni pasto',
-    SalaryItemKind.welfare => 'Welfare aziendale',
-    SalaryItemKind.fringeBenefit => 'Fringe benefit',
-    SalaryItemKind.companyCar => 'Auto aziendale',
-    SalaryItemKind.pensionFund => 'Fondo pensione (azienda)',
-    SalaryItemKind.insurance => 'Assicurazioni',
-    SalaryItemKind.overtime => 'Straordinari medi',
-    SalaryItemKind.otherBenefit => 'Altro',
+    SalaryItemKind.basePay => l10n.itemBasePay,
+    SalaryItemKind.contingency => l10n.itemContingency,
+    SalaryItemKind.superminimum => l10n.itemSuperminimum,
+    SalaryItemKind.seniority => l10n.itemSeniority,
+    SalaryItemKind.otherFixed => l10n.itemOtherFixed,
+    SalaryItemKind.bonus => l10n.itemBonus,
+    SalaryItemKind.performanceBonus => l10n.itemPerformanceBonus,
+    SalaryItemKind.mealVouchers => l10n.mealVouchers,
+    SalaryItemKind.welfare => l10n.itemWelfare,
+    SalaryItemKind.fringeBenefit => l10n.itemFringeBenefit,
+    SalaryItemKind.companyCar => l10n.itemCompanyCar,
+    SalaryItemKind.pensionFund => l10n.itemPensionFund,
+    SalaryItemKind.insurance => l10n.itemInsurance,
+    SalaryItemKind.overtime => l10n.itemOvertime,
+    SalaryItemKind.otherBenefit => l10n.other,
   };
 
   /// Spiegazione breve, mostrata scegliendo la voce.
   String get hint => switch (this) {
-    SalaryItemKind.basePay => 'Minimo tabellare del CCNL per il tuo livello.',
-    SalaryItemKind.contingency => 'Indennità di contingenza ed EDR.',
+    SalaryItemKind.basePay => l10n.hintBasePay,
+    SalaryItemKind.contingency => l10n.hintContingency,
     SalaryItemKind.superminimum =>
-      'Parte concordata con l\'azienda oltre il minimo del contratto.',
-    SalaryItemKind.seniority => 'Gli aumenti maturati con l\'anzianità.',
+      l10n.hintSuperminimum,
+    SalaryItemKind.seniority => l10n.hintSeniority,
     SalaryItemKind.otherFixed =>
-      'Altre voci fisse in busta paga (indennità di funzione…).',
-    SalaryItemKind.bonus => 'Bonus e una tantum, al lordo.',
+      l10n.hintOtherFixed,
+    SalaryItemKind.bonus => l10n.hintBonus,
     SalaryItemKind.performanceBonus =>
-      'Premio di produttività, spesso detassato.',
+      l10n.hintPerformanceBonus,
     SalaryItemKind.mealVouchers =>
-      'Valore dei buoni pasto ricevuti in un anno.',
+      l10n.hintMealVouchers,
     SalaryItemKind.welfare =>
-      'Credito welfare da spendere in servizi e rimborsi.',
+      l10n.hintWelfare,
     SalaryItemKind.fringeBenefit =>
-      'Beni e servizi pagati dall\'azienda (bollette, affitto…).',
-    SalaryItemKind.companyCar => 'Valore dell\'auto aziendale a uso promiscuo.',
-    SalaryItemKind.pensionFund => 'Contributo dell\'azienda al fondo pensione.',
-    SalaryItemKind.insurance => 'Polizze sanitarie, vita o infortuni.',
-    SalaryItemKind.overtime => 'Quanto prendi in media di straordinari.',
-    SalaryItemKind.otherBenefit => 'Qualsiasi altro beneficio.',
+      l10n.hintFringeBenefit,
+    SalaryItemKind.companyCar => l10n.hintCompanyCar,
+    SalaryItemKind.pensionFund => l10n.hintPensionFund,
+    SalaryItemKind.insurance => l10n.hintInsurance,
+    SalaryItemKind.overtime => l10n.hintOvertime,
+    SalaryItemKind.otherBenefit => l10n.hintOtherBenefit,
   };
 
   /// `true` per le voci fisse che formano la RAL; le altre si aggiungono
@@ -69,16 +70,16 @@ extension SalaryItemKindInfo on SalaryItemKind {
 
 extension SalaryItemFrequencyInfo on SalaryItemFrequency {
   String get label => switch (this) {
-    SalaryItemFrequency.perPayment => 'A mensilità',
-    SalaryItemFrequency.monthly => 'Al mese',
-    SalaryItemFrequency.yearly => 'All\'anno',
+    SalaryItemFrequency.perPayment => l10n.perPaymentLabel,
+    SalaryItemFrequency.monthly => l10n.perMonth,
+    SalaryItemFrequency.yearly => l10n.perYearLabel,
   };
 
-  /// Suffisso per l'importo: "a mensilità", "al mese", "all'anno".
+  /// Suffisso per l'importo: "a mensilità", "al mese", l10n.perYearSuffix.
   String get suffix => switch (this) {
-    SalaryItemFrequency.perPayment => 'a mensilità',
-    SalaryItemFrequency.monthly => 'al mese',
-    SalaryItemFrequency.yearly => 'all\'anno',
+    SalaryItemFrequency.perPayment => l10n.perPaymentSuffix,
+    SalaryItemFrequency.monthly => l10n.perMonthSuffix,
+    SalaryItemFrequency.yearly => l10n.perYearSuffix,
   };
 }
 
@@ -176,10 +177,10 @@ class SalarySummary {
     final employer = profile.employer.trim();
     if (employer.isNotEmpty) return employer;
     final parts = [
-      if (profile.ccnl.trim().isNotEmpty) 'CCNL ${profile.ccnl.trim()}',
-      if (profile.level.trim().isNotEmpty) 'livello ${profile.level.trim()}',
+      if (profile.ccnl.trim().isNotEmpty) l10n.ccnlNamed(profile.ccnl.trim()),
+      if (profile.level.trim().isNotEmpty) l10n.levelNamed(profile.level.trim()),
     ];
-    return parts.isEmpty ? 'Il mio contratto' : parts.join(', ');
+    return parts.isEmpty ? l10n.myContract : parts.join(', ');
   }
 
   List<SalaryItemTotal> _totals(bool fixed) {
@@ -272,7 +273,10 @@ bool isSalaryCategory(CategoryEntity c) {
   final name = c.name.toLowerCase();
   return name.contains('stipend') ||
       name.contains('salari') ||
-      name.contains('busta paga');
+      name.contains('busta paga') ||
+      name.contains('salary') ||
+      name.contains('payroll') ||
+      name.contains('wage');
 }
 
 /// Stipendi registrati in un mese.

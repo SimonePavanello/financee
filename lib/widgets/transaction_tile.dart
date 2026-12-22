@@ -5,6 +5,7 @@ import '../core/utils/formatters.dart';
 import '../data/app_database.dart';
 import '../data/models.dart';
 import '../features/tags/tag_widgets.dart';
+import '../l10n/l10n.dart';
 import 'category_widgets.dart';
 
 /// Riga della lista per qualsiasi movimento (entrata, uscita, trasferimento).
@@ -82,19 +83,19 @@ class TransactionTile extends StatelessWidget {
     } else if (!partial) {
       split = showAccount
           ? item.accountLabel
-          : '${formatMoney(item.voucherCents)} in buoni';
+          : l10n.inVouchers(formatMoney(item.voucherCents));
     } else if (accountFilter == item.voucherAccount!.id) {
-      split = 'in buoni, su ${formatMoney(tx.amountCents)}';
+      split = l10n.inVouchersOf(formatMoney(tx.amountCents));
     } else {
-      split = '+ ${formatMoney(item.voucherCents)} in buoni';
+      split = l10n.plusInVouchers(formatMoney(item.voucherCents));
     }
     final parts = [
       if (hasNote) item.category.name,
       if (!hasNote && !showAccount && split == null)
-        item.isIncome ? 'Entrata' : 'Uscita',
+        item.isIncome ? l10n.income : l10n.expense,
       if (showAccount && split == null) item.account.name,
       ?split,
-      if (debt != null) 'Debito: ${debt.name}',
+      if (debt != null) l10n.debtLabel(debt.name),
       if (showDate) formatShortDate(tx.date),
     ];
     return _TileLayout(
@@ -107,16 +108,16 @@ class TransactionTile extends StatelessWidget {
         if (item.usesVouchers)
           (
             Icons.confirmation_number_rounded,
-            'Pagato in parte con i buoni pasto',
+            l10n.paidPartlyWithVouchers,
           ),
         if (debt != null)
-          (Icons.request_quote_rounded, 'Pagamento di un debito'),
+          (Icons.request_quote_rounded, l10n.debtPayment),
         if (item.attachmentCount > 0)
           (
             Icons.attach_file_rounded,
             item.attachmentCount == 1
-                ? 'Un allegato'
-                : '${item.attachmentCount} allegati',
+                ? l10n.oneAttachment
+                : l10n.attachmentsCount(item.attachmentCount),
           ),
       ],
       tags: item.tags,

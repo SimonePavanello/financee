@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../domain/budgets.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 import '../../widgets/app_logo.dart';
 import '../accounts/accounts_screen.dart';
@@ -58,6 +59,8 @@ class _HomeShellState extends ConsumerState<HomeShell>
     ref.listenManual(siriSummarySyncProvider, (_, _) {});
     // Widget della schermata Home: si aggiornano quando cambiano i dati.
     ref.listenManual(homeWidgetSyncProvider, (_, _) {});
+    // Nomi predefiniti di categorie e conti nella lingua dell'app.
+    ref.listenManual(defaultNamesSyncProvider, (_, _) {});
     _links = ref.read(appLinksProvider).listen(
           _openLink,
           onError: (Object _) {},
@@ -88,7 +91,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
           content: Text(capitalize(result.message)),
           duration: const Duration(seconds: 8),
           action: SnackBarAction(
-            label: 'Rivedi',
+            label: l10n.review,
             onPressed: () => showImportedExpensesSheet(context, result),
           ),
         ),
@@ -114,7 +117,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
         if (saved == true) {
           messenger
             ..hideCurrentSnackBar()
-            ..showSnackBar(const SnackBar(content: Text('Movimento salvato')));
+            ..showSnackBar(SnackBar(content: Text(l10n.transactionSaved)));
         }
     }
   }
@@ -172,8 +175,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
     final over = rises.any((s) => s.level == BudgetLevel.over);
     final text = rises.length == 1
         ? budgetAlertMessage(rises.single)
-        : '${rises.length} budget hanno raggiunto la soglia: '
-              '${rises.map((s) => s.category.name).join(', ')}.';
+        : l10n.budgetsReachedThreshold(rises.length, rises.map((s) => s.category.name).join(', '));
     _bannerTimer?.cancel();
     messenger
       ..hideCurrentMaterialBanner()
@@ -187,14 +189,14 @@ class _HomeShellState extends ConsumerState<HomeShell>
           actions: [
             TextButton(
               onPressed: messenger.hideCurrentMaterialBanner,
-              child: const Text('Chiudi'),
+              child: Text(l10n.close),
             ),
             TextButton(
               onPressed: () {
                 messenger.hideCurrentMaterialBanner();
                 openBudgetsAndCategories(context);
               },
-              child: const Text('Vedi budget'),
+              child: Text(l10n.viewBudgets),
             ),
           ],
         ),
@@ -217,7 +219,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
     if (saved == true) {
       messenger
         ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('Movimento salvato')));
+        ..showSnackBar(SnackBar(content: Text(l10n.transactionSaved)));
     }
   }
 
@@ -259,12 +261,12 @@ class _HomeShellState extends ConsumerState<HomeShell>
                             elevation: 0,
                             onPressed: _addTransaction,
                             icon: const Icon(Icons.add_rounded),
-                            label: const Text('Nuovo movimento'),
+                            label: Text(l10n.newTransaction),
                           )
                         : FloatingActionButton(
                             heroTag: 'add-rail',
                             elevation: 0,
-                            tooltip: 'Nuovo movimento',
+                            tooltip: l10n.newTransaction,
                             onPressed: _addTransaction,
                             child: const Icon(Icons.add_rounded),
                           ),

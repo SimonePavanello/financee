@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 import 'app_database.dart';
 
 /// Una voce della lista movimenti: un'entrata/uscita oppure un trasferimento.
@@ -99,7 +100,7 @@ final class TransferWithAccounts implements Movement {
   int get amountCents => transfer.amountCents;
 
   String get title =>
-      transfer.note.trim().isEmpty ? 'Trasferimento' : transfer.note.trim();
+      transfer.note.trim().isEmpty ? l10n.transfer : transfer.note.trim();
 
   /// Effetto sul saldo di [accountId]: negativo se esce, positivo se entra,
   /// zero se il conto non è coinvolto.

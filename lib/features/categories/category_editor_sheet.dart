@@ -5,6 +5,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/category_style.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/app_database.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 import '../../widgets/category_widgets.dart';
 import '../../widgets/common.dart';
@@ -95,7 +96,7 @@ class _CategoryEditorSheetState extends ConsumerState<CategoryEditorSheet> {
   Future<void> _save() async {
     final name = _name.text.trim();
     if (name.isEmpty) {
-      setState(() => _error = 'Dai un nome alla categoria');
+      setState(() => _error = l10n.nameTheCategory);
       return;
     }
     final all = ref.read(categoriesProvider).asData?.value ?? const [];
@@ -106,7 +107,7 @@ class _CategoryEditorSheetState extends ConsumerState<CategoryEditorSheet> {
           c.name.toLowerCase() == name.toLowerCase(),
     );
     if (duplicate) {
-      setState(() => _error = 'Esiste già una categoria con questo nome');
+      setState(() => _error = l10n.categoryNameExists);
       return;
     }
     final budgetText = _budget.text.trim();
@@ -116,7 +117,7 @@ class _CategoryEditorSheetState extends ConsumerState<CategoryEditorSheet> {
     if (_type == TxType.expense &&
         budgetText.isNotEmpty &&
         (budgetCents == null || budgetCents <= 0)) {
-      setState(() => _budgetError = 'Importo non valido');
+      setState(() => _budgetError = l10n.invalidAmount);
       return;
     }
 
@@ -168,7 +169,7 @@ class _CategoryEditorSheetState extends ConsumerState<CategoryEditorSheet> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              _isNew ? 'Nuova categoria' : 'Modifica categoria',
+              _isNew ? l10n.newCategory : l10n.editCategory,
               style: theme.textTheme.titleLarge
                   ?.copyWith(fontWeight: FontWeight.w800),
             ),
@@ -183,7 +184,7 @@ class _CategoryEditorSheetState extends ConsumerState<CategoryEditorSheet> {
                   ValueListenableBuilder(
                     valueListenable: _name,
                     builder: (context, value, _) => Text(
-                      value.text.trim().isEmpty ? 'Anteprima' : value.text.trim(),
+                      value.text.trim().isEmpty ? l10n.preview : value.text.trim(),
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w700,
                         color: value.text.trim().isEmpty
@@ -197,14 +198,14 @@ class _CategoryEditorSheetState extends ConsumerState<CategoryEditorSheet> {
             ),
             const SizedBox(height: 20),
 
-            const _Label('Nome'),
+            _Label(l10n.name),
             TextField(
               controller: _name,
               autofocus: _isNew,
               maxLength: 40,
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
-                hintText: 'Es. Palestra',
+                hintText: l10n.categoryNameHint,
                 errorText: _error,
                 counterText: '',
               ),
@@ -217,15 +218,15 @@ class _CategoryEditorSheetState extends ConsumerState<CategoryEditorSheet> {
 
             if (_isNew) ...[
               SegmentedButton<TxType>(
-                segments: const [
+                segments: [
                   ButtonSegment(
                     value: TxType.expense,
-                    label: Text('Spesa'),
+                    label: Text(l10n.expenseKind),
                     icon: Icon(Icons.arrow_downward_rounded),
                   ),
                   ButtonSegment(
                     value: TxType.income,
-                    label: Text('Entrata'),
+                    label: Text(l10n.income),
                     icon: Icon(Icons.arrow_upward_rounded),
                   ),
                 ],
@@ -236,7 +237,7 @@ class _CategoryEditorSheetState extends ConsumerState<CategoryEditorSheet> {
             ],
 
             if (_type == TxType.expense) ...[
-              const _Label('Budget mensile (facoltativo)'),
+              _Label(l10n.monthlyBudgetOptional),
               TextField(
                 controller: _budget,
                 keyboardType: const TextInputType.numberWithOptions(
@@ -244,10 +245,10 @@ class _CategoryEditorSheetState extends ConsumerState<CategoryEditorSheet> {
                 ),
                 inputFormatters: [budgetAmountFormatter],
                 decoration: InputDecoration(
-                  hintText: 'Nessun limite',
+                  hintText: l10n.noLimit,
                   prefixText: '$currencySymbol ',
                   errorText: _budgetError,
-                  helperText: 'Ti avviso quando ti avvicini al limite.',
+                  helperText: l10n.budgetHelper,
                 ),
                 onChanged: (_) {
                   if (_budgetError != null) {
@@ -258,7 +259,7 @@ class _CategoryEditorSheetState extends ConsumerState<CategoryEditorSheet> {
               const SizedBox(height: 20),
             ],
 
-            _Label('Colore'),
+            _Label(l10n.color),
             Wrap(
               spacing: 10,
               runSpacing: 10,
@@ -273,7 +274,7 @@ class _CategoryEditorSheetState extends ConsumerState<CategoryEditorSheet> {
             ),
             const SizedBox(height: 20),
 
-            _Label('Icona'),
+            _Label(l10n.icon),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -290,7 +291,7 @@ class _CategoryEditorSheetState extends ConsumerState<CategoryEditorSheet> {
             const SizedBox(height: 28),
 
             GradientButton(
-              label: _isNew ? 'Crea categoria' : 'Salva modifiche',
+              label: _isNew ? l10n.createCategory : l10n.saveChanges,
               icon: Icons.check_rounded,
               loading: _saving,
               onPressed: _save,
@@ -301,7 +302,7 @@ class _CategoryEditorSheetState extends ConsumerState<CategoryEditorSheet> {
                 onPressed: _delete,
                 style: TextButton.styleFrom(foregroundColor: AppColors.expense),
                 icon: const Icon(Icons.delete_outline_rounded),
-                label: const Text('Elimina categoria'),
+                label: Text(l10n.deleteCategory),
               ),
             ],
           ],

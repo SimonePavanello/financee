@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/app_database.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 import '../../widgets/category_widgets.dart';
 
@@ -25,15 +26,14 @@ Future<bool> deleteAccountFlow(
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Impossibile eliminare'),
-        content: const Text(
-          'Serve almeno un conto su cui registrare i movimenti. '
-          'Puoi rinominare questo conto invece di eliminarlo.',
+        title: Text(l10n.cannotDelete),
+        content: Text(
+          l10n.needOneAccount,
         ),
         actions: [
           FilledButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Ho capito'),
+            child: Text(l10n.gotIt),
           ),
         ],
       ),
@@ -45,17 +45,17 @@ Future<bool> deleteAccountFlow(
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Eliminare "${account.name}"?'),
-        content: const Text('Il conto non ha movimenti e il saldo è zero.'),
+        title: Text(l10n.deleteNamedQ(account.name)),
+        content: Text(l10n.accountEmptyZero),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Annulla'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.expense),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Elimina'),
+            child: Text(l10n.delete),
           ),
         ],
       ),
@@ -103,11 +103,11 @@ class _MergeDialogState extends State<_MergeDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final parts = [
-      if (widget.usage > 0) plural(widget.usage, 'movimento', 'movimenti'),
-      if (widget.balance != 0) 'il saldo di ${formatMoney(widget.balance)}',
+      if (widget.usage > 0) plural(widget.usage, l10n.transactionOne, l10n.transactionMany),
+      if (widget.balance != 0) l10n.theBalanceOf(formatMoney(widget.balance)),
     ];
     return AlertDialog(
-      title: Text('Eliminare "${widget.account.name}"?'),
+      title: Text(l10n.deleteNamedQ(widget.account.name)),
       content: SizedBox(
         width: 420,
         child: Column(
@@ -115,9 +115,7 @@ class _MergeDialogState extends State<_MergeDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '${capitalize(parts.join(' e '))} verranno uniti al conto che '
-              'scegli. Gli eventuali trasferimenti tra i due conti verranno '
-              'eliminati perché diventerebbero interni.',
+              l10n.mergeIntoAccount(capitalize(parts.join(l10n.andSeparator))),
               style: theme.textTheme.bodyMedium,
             ),
             const SizedBox(height: 12),
@@ -146,13 +144,13 @@ class _MergeDialogState extends State<_MergeDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Annulla'),
+          child: Text(l10n.cancel),
         ),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: AppColors.expense),
           onPressed:
               _selected == null ? null : () => Navigator.pop(context, _selected),
-          child: const Text('Unisci ed elimina'),
+          child: Text(l10n.mergeAndDelete),
         ),
       ],
     );

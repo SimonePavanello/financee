@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:web/web.dart' as web;
 
+import '../../../l10n/l10n.dart';
 import 'file_export_stub.dart' show ExportResult;
 
 Future<ExportResult> saveFile(
@@ -24,5 +25,5 @@ Future<ExportResult> saveFile(
   anchor.remove();
   // Lascia al browser il tempo di avviare il download prima di liberare l'URL.
   Future<void>.delayed(const Duration(seconds: 2), () => web.URL.revokeObjectURL(url));
-  return (saved: true, message: 'Download avviato: $fileName');
+  return (saved: true, message: l10n.downloadStarted(fileName));
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
+import '../l10n/l10n.dart';
 import 'privacy.dart';
 
 /// Contenitore che limita la larghezza del contenuto sugli schermi larghi.
@@ -230,7 +231,7 @@ class PeriodNavigator extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           IconButton(
-            tooltip: 'Precedente',
+            tooltip: l10n.previous,
             onPressed: onPrevious,
             icon: const Icon(Icons.chevron_left_rounded),
           ),
@@ -251,7 +252,7 @@ class PeriodNavigator extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: 'Successivo',
+            tooltip: l10n.next,
             onPressed: onNext,
             icon: const Icon(Icons.chevron_right_rounded),
           ),
@@ -338,7 +339,7 @@ class ErrorView extends StatelessWidget {
   Widget build(BuildContext context) => Center(
         child: EmptyState(
           icon: Icons.error_outline_rounded,
-          title: 'Qualcosa è andato storto',
+          title: l10n.somethingWentWrong,
           message: '$error',
         ),
       );

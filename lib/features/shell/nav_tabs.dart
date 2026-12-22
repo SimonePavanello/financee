@@ -1,33 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 
 /// Schede della barra di navigazione. L'ordine lo sceglie l'utente (tenendo
 /// premuta una scheda e trascinandola), la scheda selezionata è condivisa
 /// così anche le card della Home possono aprirne una.
 enum AppTab {
-  home('Home', Icons.space_dashboard_outlined, Icons.space_dashboard_rounded),
-  movements(
-    'Movimenti',
-    Icons.receipt_long_outlined,
-    Icons.receipt_long_rounded,
-  ),
+  home(Icons.space_dashboard_outlined, Icons.space_dashboard_rounded),
+  movements(Icons.receipt_long_outlined, Icons.receipt_long_rounded),
   accounts(
-    'Conti',
     Icons.account_balance_wallet_outlined,
     Icons.account_balance_wallet_rounded,
   ),
-  reports('Report', Icons.insights_outlined, Icons.insights_rounded),
-  recurring(
-    'Ricorrenti',
-    Icons.calendar_month_outlined,
-    Icons.calendar_month_rounded,
-  );
+  reports(Icons.insights_outlined, Icons.insights_rounded),
+  recurring(Icons.calendar_month_outlined, Icons.calendar_month_rounded);
 
-  const AppTab(this.label, this.icon, this.selectedIcon);
+  const AppTab(this.icon, this.selectedIcon);
 
-  final String label;
+  String get label => switch (this) {
+    AppTab.home => l10n.tabHome,
+    AppTab.movements => l10n.tabMovements,
+    AppTab.accounts => l10n.tabAccounts,
+    AppTab.reports => l10n.tabReports,
+    AppTab.recurring => l10n.tabRecurring,
+  };
+
   final IconData icon;
   final IconData selectedIcon;
 }

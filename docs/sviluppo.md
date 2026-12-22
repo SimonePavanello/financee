@@ -76,9 +76,36 @@ secondi dal 1970), più la versione dello schema da cui è stato creato.
 Formato e ripristino sono in `lib/data/backup/backup.dart`; si ripristinano
 anche i backup creati quando l'app si chiamava Financiee.
 
+## Lingue
+
+I testi sono nei file ARB `lib/l10n/app_it.arb` (il modello) e
+`lib/l10n/app_en.arb`; `flutter gen-l10n` (anche da solo a ogni build) li
+trasforma in `lib/l10n/gen/`. Nel codice si usa il getter globale `l10n`
+(`lib/l10n/l10n.dart`), disponibile anche senza `BuildContext`: l'app lo
+imposta con `setAppLanguage` prima di costruire le schermate e, quando la
+lingua cambia, ricostruisce tutto senza perdere lo stato. Nei test resta
+l'italiano.
+
+- Ogni testo nuovo va in **tutti e due** i file ARB (un test controlla che
+  abbiano le stesse chiavi e gli stessi segnaposto).
+- I segnaposto si dichiarano in `app_it.arb` nell'ordine in cui compaiono
+  nel testo italiano: è l'ordine dei parametri del metodo generato.
+- Date e numeri seguono la lingua (`it_IT`, `en_GB`); i CSV in inglese usano
+  la virgola come separatore e il punto per i decimali.
+- I nomi predefiniti di categorie e conti (`lib/data/default_categories.dart`)
+  hanno un nome per lingua: `defaultNamesSyncProvider` li traduce quando la
+  lingua cambia, se l'utente non li ha rinominati.
+- I prompt dell'assistente restano in italiano e chiedono la risposta nella
+  lingua dell'app.
+- Nativi: widget Android e scorciatoie in `res/values` (inglese) e
+  `res/values-it`; su iOS il widget riceve le etichette dall'app, le frasi
+  di Siri inglesi sono in `ios/Runner/en.lproj/AppShortcuts.strings`, titoli
+  e permessi in `Localizable.xcstrings` e `InfoPlist.xcstrings`.
+
 ## Export CSV
 
-Separatore `;`, decimali con la virgola, date `gg/mm/aaaa`, UTF-8 con BOM
+In italiano separatore `;` e decimali con la virgola (in inglese `,` e il
+punto), date `gg/mm/aaaa`, UTF-8 con BOM
 (accenti ed € corretti in Excel), protezione dalle formule nei testi. Nel
 formato "solo movimenti" ogni trasferimento diventa due righe (uscita dal
 conto di origine, entrata in quello di destinazione), e così una spesa
@@ -105,8 +132,9 @@ da Android 13, quella monocromatica per le icone a tema.
 lib/
   main.dart, app.dart, providers.dart   avvio, MaterialApp, provider Riverpod
   core/theme/                           colori e tema
-  core/utils/                           formattazione italiana, periodi, icone/colori categorie
+  core/utils/                           formattazione di date e importi, periodi, icone/colori categorie
   data/                                 database Drift, categorie predefinite, dati di esempio
+  l10n/                                 testi in italiano e inglese (ARB) e codice generato
   data/backup/                          formato del backup, esportazione e ripristino
   domain/                               calcoli: riepiloghi, debiti, obiettivi, buoni pasto, previsione del saldo, RAL e RAT, netto in busta paga
   features/

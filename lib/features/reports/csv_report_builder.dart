@@ -4,10 +4,12 @@ import '../../core/utils/formatters.dart';
 import '../../core/utils/period.dart';
 import '../../data/models.dart';
 import '../../domain/analytics.dart';
+import '../../l10n/l10n.dart';
 
 /// Costruisce CSV "parlanti", pensati per essere aperti in Excel/Numbers/
-/// Google Sheets con impostazioni italiane:
-/// - separatore `;` (la virgola è il separatore decimale);
+/// Google Sheets con le impostazioni della lingua dell'app:
+/// - in italiano separatore `;` (la virgola è il separatore decimale), in
+///   inglese `,` con il punto decimale;
 /// - importi senza separatore delle migliaia (`1240,50`), così restano numeri;
 /// - date `gg/mm/aaaa`;
 /// - righe CRLF. Il BOM UTF-8 viene aggiunto al salvataggio del file.
@@ -17,10 +19,10 @@ class CsvReportBuilder {
 
   final DateTime generatedAt;
 
-  static const separator = ';';
+  static String get separator => appLanguage == AppLanguage.it ? ';' : ',';
   static const _eol = '\r\n';
 
-  final _amount = NumberFormat('0.00', 'it_IT');
+  final _amount = NumberFormat('0.00', appLanguage.intlLocale);
 
   /// Report completo: intestazione, riepilogo, conti, categorie, andamento
   /// mensile, trasferimenti e dettaglio dei movimenti con saldo progressivo.
@@ -34,67 +36,66 @@ class CsvReportBuilder {
 
     // Intestazione
     rows
-      ..add(['REPORT FINANZE PERSONALI'])
-      ..add(['Periodo', data.period.label])
-      ..add(['Dal', formatDate(data.period.start), 'Al', formatDate(data.period.lastDay)])
-      ..add(['Generato il', DateFormat('dd/MM/yyyy HH:mm').format(generatedAt)])
+      ..add([l10n.csvTitle])
+      ..add([l10n.csvPeriod, data.period.label])
+      ..add([l10n.csvFrom, formatDate(data.period.start), l10n.csvTo, formatDate(data.period.lastDay)])
+      ..add([l10n.csvGeneratedOn, DateFormat('dd/MM/yyyy HH:mm').format(generatedAt)])
       ..add([]);
 
     // Riepilogo
     rows
-      ..add(['RIEPILOGO'])
-      ..add(['Voce', 'Valore', 'Spiegazione'])
+      ..add([l10n.csvSummary])
+      ..add([l10n.csvItem, l10n.csvValue, l10n.csvExplanation])
       ..add([
-        'Entrate totali ($currencySymbol)',
+        l10n.csvTotalIncome(currencySymbol),
         _money(s.incomeCents),
-        plural(s.incomeCount, 'entrata', 'entrate'),
+        plural(s.incomeCount, l10n.incomeOne, l10n.incomeMany),
       ])
       ..add([
-        'Uscite totali ($currencySymbol)',
+        l10n.csvTotalExpenses(currencySymbol),
         _money(s.expenseCents),
-        plural(s.expenseCount, 'uscita', 'uscite'),
+        plural(s.expenseCount, l10n.expenseOne, l10n.expenseMany),
       ])
       ..add([
-        'Saldo del periodo ($currencySymbol)',
+        l10n.csvPeriodBalance(currencySymbol),
         _money(s.balanceCents),
         s.balanceCents >= 0
-            ? 'Hai messo da parte ${formatMoney(s.balanceCents)}'
-            : 'Hai speso ${formatMoney(-s.balanceCents)} più di quanto hai incassato',
+            ? l10n.csvYouSaved(formatMoney(s.balanceCents))
+            : l10n.csvYouOverspent(formatMoney(-s.balanceCents)),
       ])
       ..add([
-        'Tasso di risparmio',
-        s.savingsRate == null ? 'n.d.' : formatPercent(s.savingsRate!),
+        l10n.savingsRateLabel,
+        s.savingsRate == null ? l10n.notAvailable : formatPercent(s.savingsRate!),
         s.savingsRate == null
-            ? 'Nessuna entrata nel periodo'
-            : 'Quota delle entrate non spesa',
+            ? l10n.csvNoIncomeInPeriod
+            : l10n.csvShareNotSpent,
       ])
       ..add([
-        'Spesa media giornaliera ($currencySymbol)',
+        l10n.csvDailyAverage(currencySymbol),
         _money(data.dailyAverageExpense),
-        'Uscite divise per ${plural(data.averageDays, 'giorno', 'giorni')}',
+        l10n.csvExpensesDividedBy(plural(data.averageDays, l10n.dayOne, l10n.dayMany)),
       ]);
     final biggest = s.biggestExpense;
     if (biggest != null) {
       rows.add([
-        'Spesa più alta ($currencySymbol)',
+        l10n.csvBiggestExpense(currencySymbol),
         _money(biggest.tx.amountCents),
-        '${biggest.title} (${biggest.category.name}, ${biggest.accountLabel}) del ${formatDate(biggest.tx.date)}',
+        l10n.csvBiggestDetail(biggest.title, biggest.category.name, biggest.accountLabel, formatDate(biggest.tx.date)),
       ]);
     }
     final top = s.expenseByCategory.firstOrNull;
     if (top != null) {
       rows.add([
-        'Categoria di spesa principale',
+        l10n.csvTopCategory,
         top.category.name,
-        '${formatPercent(top.share)} delle uscite (${formatMoney(top.totalCents)})',
+        l10n.csvTopShare(formatPercent(top.share), formatMoney(top.totalCents)),
       ]);
     }
     if (data.transfers.isNotEmpty) {
       rows.add([
-        'Trasferimenti tra conti ($currencySymbol)',
+        l10n.csvTransfersBetween(currencySymbol),
         _money(transfersTotal),
-        '${plural(data.transfers.length, 'trasferimento', 'trasferimenti')}: '
-            'spostano denaro tra i tuoi conti, non sono né entrate né uscite',
+        l10n.csvTransfersExplanation(plural(data.transfers.length, l10n.transferOne, l10n.transferMany)),
       ]);
     }
     rows.add([]);
@@ -102,15 +103,15 @@ class CsvReportBuilder {
     // Conti
     if (data.accounts.isNotEmpty) {
       rows
-        ..add(['CONTI'])
+        ..add([l10n.csvAccounts])
         ..add([
-          'Conto',
-          'Saldo a inizio periodo ($currencySymbol)',
-          'Entrate ($currencySymbol)',
-          'Uscite ($currencySymbol)',
-          'Trasferimenti netti ($currencySymbol)',
-          'Saldo a fine periodo ($currencySymbol)',
-          'Variazione ($currencySymbol)',
+          l10n.account,
+          l10n.csvStartBalance(currencySymbol),
+          l10n.csvIncome(currencySymbol),
+          l10n.csvExpenses(currencySymbol),
+          l10n.csvNetTransfers(currencySymbol),
+          l10n.csvEndBalance(currencySymbol),
+          l10n.csvChange(currencySymbol),
         ]);
       for (final a in data.accounts) {
         rows.add([
@@ -127,7 +128,7 @@ class CsvReportBuilder {
           data.accounts.fold(0, (s, a) => s + f(a));
       rows
         ..add([
-          'TOTALE (patrimonio)',
+          l10n.csvTotalNetWorth,
           _money(sum((a) => a.startCents)),
           _money(sum((a) => a.incomeCents)),
           _money(sum((a) => a.expenseCents)),
@@ -139,21 +140,21 @@ class CsvReportBuilder {
     }
 
     // Categorie
-    _addCategorySection(rows, 'USCITE PER CATEGORIA', s.expenseByCategory,
-        s.expenseCents, 'uscite');
-    _addCategorySection(rows, 'ENTRATE PER CATEGORIA', s.incomeByCategory,
-        s.incomeCents, 'entrate');
+    _addCategorySection(rows, l10n.csvExpensesByCategory, s.expenseByCategory,
+        s.expenseCents, l10n.expensesWordCsv);
+    _addCategorySection(rows, l10n.csvIncomeByCategory, s.incomeByCategory,
+        s.incomeCents, l10n.incomeWord);
 
     // Etichette
     if (data.tags.isNotEmpty) {
       rows
-        ..add(['PER ETICHETTA'])
+        ..add([l10n.csvByTag])
         ..add([
-          'Etichetta',
-          'Uscite ($currencySymbol)',
-          'Entrate ($currencySymbol)',
-          'N. movimenti',
-          'Categorie principali',
+          l10n.csvTag,
+          l10n.csvExpenses(currencySymbol),
+          l10n.csvIncome(currencySymbol),
+          l10n.csvTransactionCount,
+          l10n.csvMainCategories,
         ]);
       for (final t in data.tags) {
         rows.add([
@@ -170,20 +171,20 @@ class CsvReportBuilder {
         ]);
       }
       rows
-        ..add(['Un movimento con più etichette conta in ognuna'])
+        ..add([l10n.multiTagCountsInEach])
         ..add([]);
     }
 
     // Andamento mensile
     if (data.months.length > 1) {
       rows
-        ..add(['ANDAMENTO MENSILE'])
+        ..add([l10n.csvMonthlyTrend])
         ..add([
-          'Mese',
-          'Entrate ($currencySymbol)',
-          'Uscite ($currencySymbol)',
-          'Saldo del mese ($currencySymbol)',
-          'Saldo cumulato ($currencySymbol)',
+          l10n.month,
+          l10n.csvIncome(currencySymbol),
+          l10n.csvExpenses(currencySymbol),
+          l10n.csvMonthBalance(currencySymbol),
+          l10n.csvCumulativeBalance(currencySymbol),
         ]);
       var cumulative = 0;
       for (final m in data.months) {
@@ -202,8 +203,8 @@ class CsvReportBuilder {
     // Trasferimenti
     if (transfersAsc.isNotEmpty) {
       rows
-        ..add(['TRASFERIMENTI TRA CONTI'])
-        ..add(['Data', 'Giorno', 'Da', 'A', 'Descrizione', 'Importo ($currencySymbol)']);
+        ..add([l10n.csvTransfersSection])
+        ..add([l10n.date, l10n.csvDay, l10n.from, l10n.csvToAccount, l10n.description, l10n.csvAmount(currencySymbol)]);
       for (final t in transfersAsc) {
         rows.add([
           formatDate(t.date),
@@ -215,27 +216,27 @@ class CsvReportBuilder {
         ]);
       }
       rows
-        ..add(['TOTALE', '', '', '', '', _money(transfersTotal)])
+        ..add([l10n.csvTotal, '', '', '', '', _money(transfersTotal)])
         ..add([]);
     }
 
     // Dettaglio movimenti
     rows
-      ..add(['DETTAGLIO MOVIMENTI'])
+      ..add([l10n.csvTransactionDetail])
       ..add([
-        'Data',
-        'Giorno',
-        'Tipo',
-        'Categoria',
-        'Conto',
-        'Descrizione',
-        'Entrata ($currencySymbol)',
-        'Uscita ($currencySymbol)',
-        'Saldo progressivo ($currencySymbol)',
-        'Etichette',
+        l10n.date,
+        l10n.csvDay,
+        l10n.csvType,
+        l10n.category,
+        l10n.account,
+        l10n.description,
+        l10n.csvIncomeOne(currencySymbol),
+        l10n.csvExpenseOne(currencySymbol),
+        l10n.csvRunningBalance(currencySymbol),
+        l10n.tags,
       ]);
     if (ascending.isEmpty) {
-      rows.add(['Nessun movimento nel periodo']);
+      rows.add([l10n.csvNoTransactionsInPeriod]);
     }
     var running = 0;
     for (final t in ascending) {
@@ -243,7 +244,7 @@ class CsvReportBuilder {
       rows.add([
         formatDate(t.tx.date),
         formatWeekday(t.tx.date),
-        t.isIncome ? 'Entrata' : 'Uscita',
+        t.isIncome ? l10n.income : l10n.expense,
         _text(t.category.name),
         _text(_accountWithShares(t)),
         _text(t.tx.note),
@@ -255,7 +256,7 @@ class CsvReportBuilder {
     }
     if (ascending.isNotEmpty) {
       rows.add([
-        'TOTALE',
+        l10n.csvTotal,
         '',
         '',
         '',
@@ -279,13 +280,13 @@ class CsvReportBuilder {
   String buildTransactionsTable(ReportData data) {
     final rows = <List<Object?>>[
       [
-        'Data',
-        'Tipo',
-        'Categoria',
-        'Conto',
-        'Descrizione',
-        'Importo ($currencySymbol)',
-        'Etichette',
+        l10n.date,
+        l10n.csvType,
+        l10n.category,
+        l10n.account,
+        l10n.description,
+        l10n.csvAmount(currencySymbol),
+        l10n.tags,
       ],
     ];
     final movements = mergeMovements(data.transactions, data.transfers).reversed;
@@ -297,7 +298,7 @@ class CsvReportBuilder {
             if (cents == 0 && account != t.account) continue;
             rows.add([
               formatDate(t.tx.date),
-              t.isIncome ? 'Entrata' : 'Uscita',
+              t.isIncome ? l10n.income : l10n.expense,
               _text(t.category.name),
               _text(account.name),
               _text(t.tx.note),
@@ -312,16 +313,16 @@ class CsvReportBuilder {
           rows
             ..add([
               formatDate(t.date),
-              'Trasferimento in uscita',
-              'Trasferimento',
+              l10n.csvTransferOut,
+              l10n.transfer,
               _text(t.from.name),
               _text(note),
               _money(-t.amountCents),
             ])
             ..add([
               formatDate(t.date),
-              'Trasferimento in entrata',
-              'Trasferimento',
+              l10n.csvTransferIn,
+              l10n.transfer,
               _text(t.to.name),
               _text(note),
               _money(t.amountCents),
@@ -341,14 +342,14 @@ class CsvReportBuilder {
     rows
       ..add([title])
       ..add([
-        'Categoria',
-        'Totale ($currencySymbol)',
-        '% sulle $noun',
-        'N. movimenti',
-        'Importo medio ($currencySymbol)',
+        l10n.category,
+        l10n.csvTotalSymbol(currencySymbol),
+        l10n.csvShareOf(noun),
+        l10n.csvTransactionCount,
+        l10n.csvAverageAmount(currencySymbol),
       ]);
     if (totals.isEmpty) {
-      rows.add(['Nessun movimento']);
+      rows.add([l10n.noTransactions]);
     }
     for (final t in totals) {
       rows.add([
@@ -361,7 +362,7 @@ class CsvReportBuilder {
     }
     if (totals.isNotEmpty) {
       rows.add([
-        'TOTALE',
+        l10n.csvTotal,
         _money(total),
         '100%',
         totals.fold<int>(0, (s, t) => s + t.count),
@@ -414,4 +415,4 @@ class CsvReportBuilder {
 
 /// Nome file suggerito, es. `report_finanze_2026-11.csv`.
 String reportFileName(Period period, {required bool full}) =>
-    '${full ? 'report_finanze' : 'movimenti'}_${period.fileSlug}.csv';
+    '${full ? l10n.reportFileName : l10n.transactionsFileName}_${period.fileSlug}.csv';

@@ -6,6 +6,7 @@ import '../../core/utils/formatters.dart';
 import '../../data/app_database.dart';
 import '../../domain/meal_vouchers.dart';
 import '../../domain/savings_goals.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 import '../../widgets/category_widgets.dart';
 import '../../widgets/common.dart';
@@ -35,14 +36,14 @@ class AccountsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Conti'),
+        title: Text(l10n.tabAccounts),
         actions: const [PrivacyToggleButton(), SizedBox(width: 8)],
       ),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'add-account',
         onPressed: () => showAccountEditor(context),
         icon: const Icon(Icons.add_rounded),
-        label: const Text('Nuovo conto'),
+        label: Text(l10n.newAccount),
       ),
       body: accounts.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -62,9 +63,9 @@ class AccountsScreen extends ConsumerWidget {
                       onTransfer: () => openTransferForm(context),
                     ),
                     const SizedBox(height: 24),
-                    const SectionHeader(
-                      title: 'I tuoi conti',
-                      subtitle: 'Tocca un conto per vederne i movimenti',
+                    SectionHeader(
+                      title: l10n.yourAccounts,
+                      subtitle: l10n.tapAccountToSeeTransactions,
                     ),
                     const SizedBox(height: 12),
                     LayoutBuilder(
@@ -151,7 +152,7 @@ class _NetWorthCard extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'Patrimonio totale',
+                l10n.totalNetWorth,
                 style: theme.textTheme.titleSmall?.copyWith(
                   color: Colors.white.withValues(alpha: 0.85),
                   fontWeight: FontWeight.w600,
@@ -166,7 +167,7 @@ class _NetWorthCard extends StatelessWidget {
                 ),
               ),
               Text(
-                'Somma dei saldi di ${plural(accountCount, 'conto', 'conti')}',
+                l10n.sumOfBalances(plural(accountCount, l10n.accountOne, l10n.accountMany)),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: Colors.white.withValues(alpha: 0.8),
                 ),
@@ -183,7 +184,7 @@ class _NetWorthCard extends StatelessWidget {
             ),
             icon: const Icon(Icons.swap_horiz_rounded),
             label: Text(
-              accountCount < 2 ? 'Crea un altro conto per trasferire' : 'Trasferisci',
+              accountCount < 2 ? l10n.createAnotherAccountToTransfer : l10n.transferAction,
             ),
           ),
         ],
@@ -220,8 +221,8 @@ class _AccountCard extends StatelessWidget {
     final muted = theme.colorScheme.onSurfaceVariant;
     final voucherValue = voucherValueCents;
     final details = usage == 0
-        ? 'Nessun movimento'
-        : plural(usage, 'movimento', 'movimenti');
+        ? l10n.noTransactions
+        : plural(usage, l10n.transactionOne, l10n.transactionMany);
     return AppCard(
       padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
       onTap: onTap,
@@ -257,7 +258,7 @@ class _AccountCard extends StatelessWidget {
                   SensitiveText(
                     visibleText:
                         '${formatVoucherCount(balance, voucherValue)} · $details',
-                    hiddenText: 'Buoni pasto · $details',
+                    hiddenText: l10n.mealVouchersDetails(details),
                     style: theme.textTheme.labelSmall?.copyWith(color: muted),
                   ),
                 if (goal case final g?)
@@ -281,7 +282,7 @@ class _AccountCard extends StatelessWidget {
                           Flexible(
                             child: Text(
                               g.isReached
-                                  ? '${g.goal.name}: raggiunto'
+                                  ? l10n.goalReached(g.goal.name)
                                   : '${g.goal.name}: ${formatPercent(g.progress)}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -300,12 +301,12 @@ class _AccountCard extends StatelessWidget {
           ),
           if (voucherValue != null)
             IconButton(
-              tooltip: 'Aggiungi buoni ricevuti',
+              tooltip: l10n.addReceivedVouchers,
               onPressed: () => showAddVouchersSheet(context),
               icon: Icon(Icons.add_circle_outline_rounded, size: 22, color: muted),
             ),
           IconButton(
-            tooltip: 'Modifica conto',
+            tooltip: l10n.editAccount,
             onPressed: () => showAccountEditor(context, existing: account),
             icon: Icon(Icons.edit_rounded, size: 20, color: muted),
           ),

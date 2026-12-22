@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../domain/debts.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 import '../../widgets/category_widgets.dart';
 import '../../widgets/charts.dart';
@@ -34,22 +35,21 @@ class DebtDetailScreen extends ConsumerWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Eliminare "${summary.debt.name}"?'),
+        title: Text(l10n.deleteNamedQ(summary.debt.name)),
         content: Text(
           n == 0
-              ? 'Il debito non ha pagamenti collegati.'
-              : '${n == 1 ? 'Il pagamento collegato resta' : 'I $n pagamenti collegati restano'} '
-                    'tra i movimenti, senza debito.',
+              ? l10n.debtHasNoPayments
+              : (n == 1 ? l10n.linkedPaymentStays : l10n.linkedPaymentsStay(n)),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Annulla'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.expense),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Elimina'),
+            child: Text(l10n.delete),
           ),
         ],
       ),
@@ -71,11 +71,11 @@ class DebtDetailScreen extends ConsumerWidget {
         appBar: AppBar(),
         body: debts.isLoading
             ? const Center(child: CircularProgressIndicator())
-            : const Center(
+            : Center(
                 child: EmptyState(
                   icon: Icons.search_off_rounded,
-                  title: 'Debito non trovato',
-                  message: 'Forse è stato eliminato.',
+                  title: l10n.debtNotFound,
+                  message: l10n.maybeDeleted,
                 ),
               ),
       );
@@ -95,12 +95,12 @@ class DebtDetailScreen extends ConsumerWidget {
         actions: [
           const PrivacyToggleButton(),
           IconButton(
-            tooltip: 'Modifica debito',
+            tooltip: l10n.editDebt,
             onPressed: () => showDebtEditor(context, existing: summary.debt),
             icon: const Icon(Icons.edit_rounded),
           ),
           IconButton(
-            tooltip: 'Elimina debito',
+            tooltip: l10n.deleteDebt,
             onPressed: () => _delete(context, ref, summary),
             icon: const Icon(Icons.delete_outline_rounded),
           ),
@@ -113,7 +113,7 @@ class DebtDetailScreen extends ConsumerWidget {
               heroTag: 'debt-payment',
               onPressed: () => openTransactionForm(context, debtId: debtId),
               icon: const Icon(Icons.add_rounded),
-              label: const Text('Registra un pagamento'),
+              label: Text(l10n.recordPayment),
             ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 110),
@@ -127,13 +127,13 @@ class DebtDetailScreen extends ConsumerWidget {
                 if (recurring.isNotEmpty) ...[
                   const SizedBox(height: 24),
                   SectionHeader(
-                    title: 'Spesa ricorrente',
+                    title: l10n.recurringExpense,
                     subtitle: switch (recurring.first.debtPayoffDate) {
                       _ when summary.isPaidOff =>
-                        'Debito saldato: le scadenze si sono fermate',
+                        l10n.debtPaidOffDuesStopped,
                       final date? =>
-                        'Saldato il ${formatDate(date)} pagando ogni scadenza',
-                      null => 'Ogni scadenza registrata è un pagamento',
+                        l10n.paidOffOnDate(formatDate(date)),
+                      null => l10n.eachDueIsPayment,
                     },
                   ),
                   const SizedBox(height: 12),
@@ -185,9 +185,9 @@ class DebtDetailScreen extends ConsumerWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              const SectionHeader(
-                                title: 'Andamento',
-                                subtitle: 'Quanto restava dopo ogni pagamento',
+                              SectionHeader(
+                                title: l10n.trend,
+                                subtitle: l10n.remainingAfterEachPayment,
                               ),
                               const SizedBox(height: 16),
                               _DebtChart(
@@ -202,22 +202,19 @@ class DebtDetailScreen extends ConsumerWidget {
                       ],
                       const SizedBox(height: 24),
                       SectionHeader(
-                        title: 'Pagamenti',
+                        title: l10n.payments,
                         subtitle: items.isEmpty
-                            ? 'Nessun pagamento collegato'
-                            : '${plural(items.length, 'pagamento', 'pagamenti')} · '
-                                  'ultimo il ${formatDate(items.first.tx.date)}',
+                            ? l10n.noLinkedPayments
+                            : l10n.paymentsLastOn(plural(items.length, l10n.paymentOne, l10n.paymentMany), formatDate(items.first.tx.date)),
                       ),
                       const SizedBox(height: 12),
                       if (items.isEmpty)
-                        const AppCard(
+                        AppCard(
                           child: EmptyState(
                             icon: Icons.receipt_long_rounded,
-                            title: 'Nessun pagamento',
+                            title: l10n.noPayments,
                             message:
-                                'Registra un pagamento da qui oppure, '
-                                'quando inserisci una spesa, scegli questo '
-                                'debito.',
+                                l10n.noPaymentsMessage,
                           ),
                         )
                       else
@@ -303,7 +300,7 @@ class _DebtHeroCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      paidOff ? 'Debito estinto' : 'Restano',
+                      paidOff ? l10n.debtPaidOffTitle : l10n.remainingLabel,
                       style: theme.textTheme.labelLarge?.copyWith(
                         color: paidOff ? AppColors.income : muted,
                         fontWeight: FontWeight.w700,
@@ -319,7 +316,7 @@ class _DebtHeroCard extends StatelessWidget {
                           const SizedBox(width: 8),
                           Flexible(
                             child: Text(
-                              'Tutto restituito',
+                              l10n.allRepaid,
                               style: theme.textTheme.headlineSmall?.copyWith(
                                 fontWeight: FontWeight.w800,
                                 color: AppColors.income,
@@ -355,24 +352,23 @@ class _DebtHeroCard extends StatelessWidget {
             spacing: 32,
             runSpacing: 12,
             children: [
-              figure('Restituiti', summary.repaidCents),
-              figure('Totale del debito', summary.amountCents),
+              figure(l10n.repaid, summary.repaidCents),
+              figure(l10n.debtTotal, summary.amountCents),
               if (summary.isInstallments) ...[
-                figure('Rata', summary.installmentCents),
+                figure(l10n.installment, summary.installmentCents),
                 plain(
-                  'Rate pagate',
-                  '${summary.paidInstallments} di ${summary.installmentCount}',
+                  l10n.installmentsPaid,
+                  l10n.countOfTotal(summary.paidInstallments, summary.installmentCount),
                 ),
               ],
-              plain('Pagamenti registrati', '${summary.paymentCount}'),
+              plain(l10n.recordedPayments, '${summary.paymentCount}'),
             ],
           ),
           if (summary.isInstallments && summary.debt.paidInstallments > 0)
             Padding(
               padding: const EdgeInsets.only(top: 12),
               child: Text(
-                '${plural(summary.debt.paidInstallments, 'rata pagata', 'rate pagate')} '
-                'prima di registrare i pagamenti qui.',
+                l10n.paidBeforeRecording(plural(summary.debt.paidInstallments, l10n.paidInstallmentOne, l10n.paidInstallmentMany)),
                 style: theme.textTheme.bodySmall?.copyWith(color: muted),
               ),
             ),
@@ -381,9 +377,8 @@ class _DebtHeroCard extends StatelessWidget {
               padding: const EdgeInsets.only(top: 12),
               child: SensitiveText(
                 visibleText:
-                    'Hai pagato ${formatMoney(summary.overpaidCents)} '
-                    'più del totale del debito.',
-                hiddenText: 'Hai pagato più del totale del debito.',
+                    l10n.overpaidBy(formatMoney(summary.overpaidCents)),
+                hiddenText: l10n.overpaid,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: AppColors.warning,
                 ),
@@ -501,7 +496,7 @@ class _DebtChart extends ConsumerWidget {
                     children: [
                       TextSpan(
                         text:
-                            'Restano ${hidden ? kHiddenAmount : formatMoney(shown[s.spotIndex].remainingCents)}',
+                            l10n.remaining(hidden ? kHiddenAmount : formatMoney(shown[s.spotIndex].remainingCents)),
                         style: TextStyle(
                           color: scheme.onInverseSurface,
                           fontWeight: FontWeight.w500,

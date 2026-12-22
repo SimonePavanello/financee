@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/utils/formatters.dart';
+import '../../l10n/l10n.dart';
 import 'assistant_providers.dart';
 import 'openai_client.dart';
 
@@ -50,13 +51,13 @@ class ReceiptData {
     final start = text.indexOf('{');
     final end = text.lastIndexOf('}');
     if (start < 0 || end <= start) {
-      throw const OpenAiException('Non sono riuscito a leggere lo scontrino.');
+      throw OpenAiException(l10n.cannotReadReceipt);
     }
     final Map<Object?, Object?> json;
     try {
       json = jsonDecode(text.substring(start, end + 1)) as Map;
     } catch (_) {
-      throw const OpenAiException('Non sono riuscito a leggere lo scontrino.');
+      throw OpenAiException(l10n.cannotReadReceipt);
     }
 
     String? str(Object? v) {
@@ -126,7 +127,7 @@ class ReceiptScanner {
       '- "merchant": nome del negozio, null se non leggibile\n'
       '- "category": la categoria più adatta scelta ESATTAMENTE tra: '
       '${categories.join(', ')}; null se nessuna va bene\n'
-      '- "description": descrizione breve in italiano (max 6 parole), per '
+      '- "description": descrizione breve in ${l10n.aiLanguageName} (max 6 parole), per '
       'esempio "Spesa Esselunga" o "Cena Pizzeria Da Mario"\n'
       'Se la foto non è uno scontrino, restituisci tutti i valori null.';
 
@@ -137,8 +138,8 @@ class ReceiptScanner {
   }) async {
     final connection = await _ref.read(assistantConnectionProvider.future);
     if (connection == null) {
-      throw const OpenAiException(
-        'Collega prima l\'assistente AI nelle impostazioni.',
+      throw OpenAiException(
+        l10n.connectAssistantFirst,
       );
     }
     final today = DateTime.now();
@@ -200,9 +201,8 @@ class ReceiptScanner {
 
     final data = ReceiptData.parse(text, categories: categories, today: today);
     if (data.isEmpty) {
-      throw const OpenAiException(
-        'Non ho trovato uno scontrino leggibile nella foto. Riprova con '
-        'una foto più nitida e dritta.',
+      throw OpenAiException(
+        l10n.noReadableReceipt,
       );
     }
     return data;

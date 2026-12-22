@@ -1,17 +1,21 @@
 import '../core/utils/currency.dart';
 import '../core/utils/formatters.dart';
 import '../data/app_database.dart';
+import '../data/default_categories.dart';
+import '../l10n/l10n.dart';
 
 /// Da dove arriva una spesa in coda.
 enum ExpenseSource {
-  siri('da Siri'),
-  google('dall\'assistente Google'),
-  link('da un collegamento');
-
-  const ExpenseSource(this.label);
+  siri,
+  google,
+  link;
 
   /// "da Siri", per i messaggi ("2 spese aggiunte da Siri").
-  final String label;
+  String get label => switch (this) {
+    ExpenseSource.siri => l10n.fromSiri,
+    ExpenseSource.google => l10n.fromGoogleAssistant,
+    ExpenseSource.link => l10n.fromLink,
+  };
 
   static ExpenseSource parse(Object? v) => switch (v) {
     'siri' || 'shortcuts' => ExpenseSource.siri,
@@ -176,7 +180,7 @@ class QuickExpenseParser {
     '(?:(?<![\\p{L}])(?<pre>$_currency)\\s*)?'
     '(?<![\\d.,])(?<num>\\d+(?:[.,]\\d{1,2})?)'
     '(?:\\s*(?<post>$_currency)(?![\\p{L}]))?'
-    '(?:\\s+e\\s+(?<cents>\\d{1,2})(?:\\s*(?:centesimi|centesimo|cent|pence|penny))?(?![\\p{L}\\d]))?',
+    '(?:\\s+(?:e|and)\\s+(?<cents>\\d{1,2})(?:\\s*(?:centesimi|centesimo|cents|cent|pence|penny))?(?![\\p{L}\\d]))?',
     caseSensitive: false,
     unicode: true,
   );
@@ -194,12 +198,19 @@ class QuickExpenseParser {
     'venerdi': DateTime.friday,
     'sabato': DateTime.saturday,
     'domenica': DateTime.sunday,
+    'monday': DateTime.monday,
+    'tuesday': DateTime.tuesday,
+    'wednesday': DateTime.wednesday,
+    'thursday': DateTime.thursday,
+    'friday': DateTime.friday,
+    'saturday': DateTime.saturday,
+    'sunday': DateTime.sunday,
   };
 
-  /// Parole che rimandano a una categoria predefinita (se esiste ancora con
-  /// questo nome).
+  /// Parole (italiane e inglesi) che rimandano a una categoria predefinita
+  /// (se esiste ancora con uno dei suoi nomi).
   static const keywords = {
-    'Ristoranti e bar': [
+    kRestaurantsCategory: [
       'pizza',
       'pizzeria',
       'ristorante',
@@ -216,8 +227,16 @@ class QuickExpenseParser {
       'gelato',
       'trattoria',
       'osteria',
+      'restaurant',
+      'coffee',
+      'dinner',
+      'lunch',
+      'breakfast',
+      'beer',
+      'sandwich',
+      'pub',
     ],
-    'Spesa': [
+    kGroceriesCategory: [
       'spesa',
       'supermercato',
       'esselunga',
@@ -229,8 +248,11 @@ class QuickExpenseParser {
       'alimentari',
       'frutta',
       'pane',
+      'groceries',
+      'supermarket',
+      'grocery',
     ],
-    'Trasporti': [
+    kTransportCategory: [
       'benzina',
       'carburante',
       'diesel',
@@ -244,6 +266,12 @@ class QuickExpenseParser {
       'autostrada',
       'pedaggio',
       'biglietto',
+      'petrol',
+      'fuel',
+      'train',
+      'parking',
+      'toll',
+      'ticket',
     ],
   };
 
@@ -252,7 +280,10 @@ class QuickExpenseParser {
     r"\b(ho speso|ho pagato|spesi|speso|pagato|aggiungi|registra|una spesa|"
     r"spesa di|euro|eur|di|per|al|allo|alla|ai|agli|alle|il|lo|la|i|gli|le|"
     r"un|uno|una|oggi|ieri|l'altro ieri|altroieri|stamattina|stasera|"
-    r"centesimi|cent|e)\b",
+    r"centesimi|cent|e|"
+    r"i spent|i paid|spent|paid|add|record|an expense|expense of|euros|"
+    r"dollars|for|at|the|a|an|on|today|yesterday|the day before yesterday|"
+    r"this morning|tonight|cents|and)\b",
     caseSensitive: false,
   );
 
@@ -300,9 +331,11 @@ class QuickExpenseParser {
     // Data.
     final day = DateTime(today.year, today.month, today.day);
     DateTime? date;
-    if (lower.contains("l'altro ieri") || lower.contains('altroieri')) {
+    if (lower.contains("l'altro ieri") ||
+        lower.contains('altroieri') ||
+        lower.contains('day before yesterday')) {
       date = day.subtract(const Duration(days: 2));
-    } else if (RegExp(r'\bieri\b').hasMatch(lower)) {
+    } else if (RegExp(r'\b(ieri|yesterday)\b').hasMatch(lower)) {
       date = day.subtract(const Duration(days: 1));
     } else {
       for (final MapEntry(:key, :value) in _weekdays.entries) {
@@ -324,9 +357,7 @@ class QuickExpenseParser {
       unicode: true,
     ).allMatches(lower).map((w) => w.group(0)!).toSet();
     for (final MapEntry(:key, :value) in keywords.entries) {
-      final name = categories
-          .where((c) => c.toLowerCase() == key.toLowerCase())
-          .firstOrNull;
+      final name = categories.where(key.matches).firstOrNull;
       if (name != null && value.any(words.contains)) {
         category = name;
         break;
@@ -374,7 +405,7 @@ CategoryEntity? pickExpenseCategory(
         .toList();
     if (partial.length == 1) return partial.single;
   }
-  return expense.where((c) => c.name == 'Altre spese').firstOrNull ??
+  return expense.where((c) => kOtherExpensesCategory.matches(c.name)).firstOrNull ??
       expense.firstOrNull;
 }
 

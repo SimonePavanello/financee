@@ -8,6 +8,7 @@ import '../../core/utils/formatters.dart';
 import '../../data/app_database.dart';
 import '../../domain/net_salary.dart';
 import '../../domain/salary.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 import '../../widgets/common.dart';
 import 'salary_item_sheet.dart';
@@ -193,7 +194,7 @@ class _SalaryProfileEditorScreenState
       initialDate: initial,
       firstDate: DateTime(1960),
       lastDate: DateTime(now.year + 5, 12, 31),
-      helpText: hire ? 'Quando sei stato assunto?' : 'Da quando vale?',
+      helpText: hire ? l10n.whenHired : l10n.validFromWhen,
     );
     if (picked == null) return;
     setState(() => hire ? _hireDate = picked : _validFrom = picked);
@@ -224,12 +225,12 @@ class _SalaryProfileEditorScreenState
         _inpsRate.text.trim().isNotEmpty && (inps == null || inps > 1500);
     setState(() {
       _partTimeError = partTime == null || partTime < 1 || partTime > 100
-          ? 'Tra 1 e 100'
+          ? l10n.between1And100
           : null;
       _municipalError = municipal < 0 || municipal > 100
-          ? 'Tra 0 e 1%'
+          ? l10n.between0And1Percent
           : null;
-      _inpsError = inpsInvalid ? 'Tra 0 e 15%' : null;
+      _inpsError = inpsInvalid ? l10n.between0And15Percent : null;
     });
     if (_partTimeError != null ||
         _municipalError != null ||
@@ -284,22 +285,22 @@ class _SalaryProfileEditorScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SectionHeader(
-            title: 'Dati fiscali',
-            subtitle: 'Per stimare il netto in busta paga',
+          SectionHeader(
+            title: l10n.taxData,
+            subtitle: l10n.toEstimateNet,
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<ItalianRegion?>(
             initialValue: _region,
             isExpanded: true,
-            decoration: const InputDecoration(
-              labelText: 'Regione di residenza',
-              helperText: 'Per l\'addizionale regionale',
+            decoration: InputDecoration(
+              labelText: l10n.regionOfResidence,
+              helperText: l10n.forRegionalSurtax,
             ),
             items: [
-              const DropdownMenuItem(
+              DropdownMenuItem(
                 value: null,
-                child: Text('Non indicata (aliquota base 1,23%)'),
+                child: Text(l10n.regionNotSetBaseRate),
               ),
               for (final r in sortedRegions)
                 DropdownMenuItem(value: r, child: Text(r.label)),
@@ -318,8 +319,8 @@ class _SalaryProfileEditorScreenState
                   ),
                   onChanged: refresh,
                   decoration: InputDecoration(
-                    labelText: 'Addizionale comunale',
-                    helperText: 'Di solito tra 0 e 0,8%',
+                    labelText: l10n.netMunicipal,
+                    helperText: l10n.usuallyBetween,
                     suffixText: '%',
                     errorText: _municipalError,
                   ),
@@ -333,9 +334,9 @@ class _SalaryProfileEditorScreenState
                     decimal: true,
                   ),
                   onChanged: refresh,
-                  decoration: const InputDecoration(
-                    labelText: 'Esenzione fino a',
-                    helperText: 'Facoltativa',
+                  decoration: InputDecoration(
+                    labelText: l10n.exemptionUpTo,
+                    helperText: l10n.optionalFeminine,
                     suffixText: '€',
                   ),
                 ),
@@ -348,54 +349,50 @@ class _SalaryProfileEditorScreenState
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             onChanged: refresh,
             decoration: InputDecoration(
-              labelText: 'Contributi INPS a tuo carico',
+              labelText: l10n.employeeInps,
               hintText: centsToInput(defaultInpsRate(_contract)),
               helperText:
-                  'Vuoto = ${centsToInput(defaultInpsRate(_contract))}% '
-                  '(${_contract == ContractType.apprenticeship ? 'apprendisti' : 'la maggior parte dei contratti'})',
+                  l10n.inpsDefaultHelp(centsToInput(defaultInpsRate(_contract)), _contract == ContractType.apprenticeship ? l10n.apprentices : l10n.mostContracts),
               suffixText: '%',
               errorText: _inpsError,
             ),
           ),
           gap,
-          Text('Familiari a carico', style: theme.textTheme.labelLarge),
+          Text(l10n.dependants, style: theme.textTheme.labelLarge),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Coniuge a carico'),
+            title: Text(l10n.dependentSpouse),
             value: _spouse,
             onChanged: (v) => setState(() => _spouse = v),
           ),
           _CounterRow(
-            label: 'Figli sotto i 21 anni',
-            hint: 'Niente detrazione (c\'è l\'assegno unico), ma alzano la '
-                'soglia dei fringe benefit',
+            label: l10n.childrenUnder21,
+            hint: l10n.childrenUnder21Hint,
             value: _childrenUnder21,
             onChanged: (v) => setState(() => _childrenUnder21 = v),
           ),
           _CounterRow(
-            label: 'Figli dai 21 ai 29 anni',
+            label: l10n.children21To29,
             value: _childrenOver21,
             onChanged: (v) => setState(() => _childrenOver21 = v),
           ),
           _CounterRow(
-            label: 'Altri familiari',
-            hint: 'Genitori o nonni conviventi',
+            label: l10n.otherDependants,
+            hint: l10n.parentsGrandparents,
             value: _otherDependents,
             onChanged: (v) => setState(() => _otherDependents = v),
           ),
           const SizedBox(height: 6),
           Text(
-            'A carico: reddito fino a 2.840,51 € all\'anno (4.000 € per i '
-            'figli fino a 24 anni).',
+            l10n.dependantIncomeLimit,
             style: muted,
           ),
           if (_items.any((i) => i.kind == SalaryItemKind.performanceBonus))
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Premio di risultato detassato'),
-              subtitle: const Text(
-                'Imposta sostitutiva dell\'1% fino a 5.000 €, se c\'è '
-                'l\'accordo aziendale',
+              title: Text(l10n.detaxedPerformanceBonus),
+              subtitle: Text(
+                l10n.detaxedPerformanceBonusHelp,
               ),
               value: _premiumSubstitute,
               onChanged: (v) => setState(() => _premiumSubstitute = v),
@@ -438,7 +435,7 @@ class _SalaryProfileEditorScreenState
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            fixed ? 'Voci fisse (RAL)' : 'Variabili e benefit',
+            fixed ? l10n.fixedItemsRal : l10n.variablesAndBenefits,
             style: theme.textTheme.titleSmall?.copyWith(
               fontWeight: FontWeight.w700,
             ),
@@ -448,8 +445,8 @@ class _SalaryProfileEditorScreenState
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Text(
                 fixed
-                    ? 'Aggiungi paga base, contingenza, superminimo…'
-                    : 'Bonus, premi, buoni pasto, welfare, benefit…',
+                    ? l10n.addFixedItemsHint
+                    : l10n.addExtrasHint,
                 style: muted,
               ),
             ),
@@ -459,11 +456,11 @@ class _SalaryProfileEditorScreenState
               title: Text(item.title),
               subtitle: Text(
                 '${formatMoney(item.amountCents)} ${item.frequency.suffix}'
-                '${item.frequency == SalaryItemFrequency.yearly ? '' : ' · ${formatMoney(item.annualCents(_payments))} all\'anno'}',
+                '${item.frequency == SalaryItemFrequency.yearly ? '' : l10n.amountPerYearSuffix(formatMoney(item.annualCents(_payments)))}',
               ),
               onTap: () => _editItem(i),
               trailing: IconButton(
-                tooltip: 'Elimina voce',
+                tooltip: l10n.deleteItem,
                 icon: const Icon(Icons.delete_outline_rounded),
                 onPressed: () => setState(() => _items.removeAt(i)),
               ),
@@ -474,11 +471,11 @@ class _SalaryProfileEditorScreenState
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isNew ? 'Nuovo profilo contrattuale' : 'Modifica profilo'),
+        title: Text(_isNew ? l10n.newContractProfile : l10n.editProfile),
         actions: [
           TextButton(
             onPressed: _saving ? null : _save,
-            child: const Text('Salva'),
+            child: Text(l10n.save),
           ),
           const SizedBox(width: 8),
         ],
@@ -487,7 +484,7 @@ class _SalaryProfileEditorScreenState
         heroTag: 'salary-item-add',
         onPressed: () => _editItem(),
         icon: const Icon(Icons.add_rounded),
-        label: const Text('Aggiungi voce'),
+        label: Text(l10n.addItem),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
@@ -502,13 +499,13 @@ class _SalaryProfileEditorScreenState
                   child: Row(
                     children: [
                       Expanded(
-                        child: _Total(label: 'RAL', cents: _ralCents),
+                        child: _Total(label: l10n.ralShort, cents: _ralCents),
                       ),
                       Expanded(
-                        child: _Total(label: 'RAT', cents: _ratCents),
+                        child: _Total(label: l10n.ratShort, cents: _ratCents),
                       ),
                       Expanded(
-                        child: _Total(label: 'Netto/anno', cents: _netCents),
+                        child: _Total(label: l10n.netPerYearShort, cents: _netCents),
                       ),
                     ],
                   ),
@@ -518,29 +515,29 @@ class _SalaryProfileEditorScreenState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const SectionHeader(title: 'Contratto'),
+                      SectionHeader(title: l10n.contract),
                       const SizedBox(height: 12),
                       field(
                         _employer,
-                        'Datore di lavoro',
-                        hint: 'Es. Rossi S.p.A.',
+                        l10n.employer,
+                        hint: l10n.employerHint,
                       ),
                       gap,
                       field(
                         _ccnl,
-                        'CCNL',
-                        hint: 'Es. Commercio, Metalmeccanici',
+                        l10n.ccnlLabel,
+                        hint: l10n.ccnlHint,
                       ),
                       gap,
                       field(
                         _level,
-                        'Livello',
-                        hint: 'Es. 3°, C2, Quadro',
+                        l10n.level,
+                        hint: l10n.levelHint,
                         maxLength: 30,
                       ),
                       gap,
                       Text(
-                        'Tipo di contratto',
+                        l10n.contractType,
                         style: theme.textTheme.labelLarge,
                       ),
                       const SizedBox(height: 8),
@@ -557,7 +554,7 @@ class _SalaryProfileEditorScreenState
                         ],
                       ),
                       gap,
-                      Text('Mensilità', style: theme.textTheme.labelLarge),
+                      Text(l10n.monthlyPayments, style: theme.textTheme.labelLarge),
                       const SizedBox(height: 8),
                       Wrap(
                         spacing: 8,
@@ -573,8 +570,7 @@ class _SalaryProfileEditorScreenState
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        '13 con la tredicesima, 14 con anche la '
-                        'quattordicesima.',
+                        l10n.monthlyPaymentsHelp,
                         style: muted,
                       ),
                       gap,
@@ -589,8 +585,8 @@ class _SalaryProfileEditorScreenState
                                 FilteringTextInputFormatter.digitsOnly,
                               ],
                               decoration: InputDecoration(
-                                labelText: 'Orario (%)',
-                                helperText: '100 = tempo pieno',
+                                labelText: l10n.workingTimePercent,
+                                helperText: l10n.fullTimeHelp,
                                 suffixText: '%',
                                 errorText: _partTimeError,
                               ),
@@ -604,9 +600,9 @@ class _SalaryProfileEditorScreenState
                               inputFormatters: [
                                 FilteringTextInputFormatter.digitsOnly,
                               ],
-                              decoration: const InputDecoration(
-                                labelText: 'Ore a settimana',
-                                helperText: 'Facoltativo',
+                              decoration: InputDecoration(
+                                labelText: l10n.hoursPerWeekLabel,
+                                helperText: l10n.optionalMasculine,
                               ),
                             ),
                           ),
@@ -617,7 +613,7 @@ class _SalaryProfileEditorScreenState
                         children: [
                           Expanded(
                             child: _DateButton(
-                              label: 'In vigore dal',
+                              label: l10n.validFromLabel,
                               value: formatDate(_validFrom),
                               onTap: () => _pickDate(hire: false),
                             ),
@@ -625,9 +621,9 @@ class _SalaryProfileEditorScreenState
                           const SizedBox(width: 12),
                           Expanded(
                             child: _DateButton(
-                              label: 'Assunzione',
+                              label: l10n.hireDate,
                               value: _hireDate == null
-                                  ? 'Nessuna'
+                                  ? l10n.noneFeminine
                                   : formatDate(_hireDate!),
                               onTap: () => _pickDate(hire: true),
                               onClear: _hireDate == null
@@ -638,7 +634,7 @@ class _SalaryProfileEditorScreenState
                         ],
                       ),
                       gap,
-                      field(_note, 'Note', hint: 'Es. Passaggio al 2° livello'),
+                      field(_note, l10n.notes, hint: l10n.notesHint),
                     ],
                   ),
                 ),
@@ -650,10 +646,10 @@ class _SalaryProfileEditorScreenState
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       SectionHeader(
-                        title: 'Voci della retribuzione',
-                        subtitle: 'Importi lordi, come in busta paga',
+                        title: l10n.payItems,
+                        subtitle: l10n.grossAsOnPayslip,
                         trailing: IconButton(
-                          tooltip: 'Aggiungi voce',
+                          tooltip: l10n.addItem,
                           onPressed: () => _editItem(),
                           icon: const Icon(Icons.add_circle_outline_rounded),
                         ),
@@ -740,7 +736,7 @@ class _DateButton extends StatelessWidget {
             ),
             if (onClear != null)
               IconButton(
-                tooltip: 'Togli la data',
+                tooltip: l10n.removeDate,
                 onPressed: onClear,
                 icon: const Icon(Icons.close_rounded),
               ),
@@ -787,7 +783,7 @@ class _CounterRow extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: 'Togli',
+            tooltip: l10n.remove,
             onPressed: value == 0 ? null : () => onChanged(value - 1),
             icon: const Icon(Icons.remove_circle_outline_rounded),
           ),
@@ -802,7 +798,7 @@ class _CounterRow extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: 'Aggiungi',
+            tooltip: l10n.add,
             onPressed: value >= 10 ? null : () => onChanged(value + 1),
             icon: const Icon(Icons.add_circle_outline_rounded),
           ),

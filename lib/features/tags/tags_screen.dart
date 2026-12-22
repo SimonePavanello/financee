@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/utils/formatters.dart';
 import '../../domain/movements_filter.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 import '../../widgets/common.dart';
 import '../transactions/transactions_screen.dart';
@@ -21,24 +22,22 @@ class TagsScreen extends ConsumerWidget {
     final tags = ref.watch(tagsProvider);
     final usage = ref.watch(tagUsageProvider).asData?.value ?? const {};
     return Scaffold(
-      appBar: AppBar(title: const Text('Etichette')),
+      appBar: AppBar(title: Text(l10n.tags)),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'add-tag',
         onPressed: () => showTagEditor(context),
         icon: const Icon(Icons.add_rounded),
-        label: const Text('Nuova etichetta'),
+        label: Text(l10n.newTag),
       ),
       body: tags.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => ErrorView(error: e),
         data: (all) => all.isEmpty
-            ? const Center(
+            ? Center(
                 child: EmptyState(
                   icon: Icons.sell_outlined,
-                  title: 'Nessuna etichetta',
-                  message: 'Le etichette raggruppano movimenti di categorie '
-                      'diverse, come "Vacanza Sardegna" o "Lavori casa". '
-                      'Creane una qui o direttamente da un movimento.',
+                  title: l10n.noTags,
+                  message: l10n.tagsEmptyMessage,
                 ),
               )
             : ListView(
@@ -59,10 +58,10 @@ class TagsScreen extends ConsumerWidget {
                               ),
                               title: Text(t.name),
                               subtitle: Text(
-                                plural(usage[t.id] ?? 0, 'movimento', 'movimenti'),
+                                plural(usage[t.id] ?? 0, l10n.transactionOne, l10n.transactionMany),
                               ),
                               trailing: IconButton(
-                                tooltip: 'Modifica',
+                                tooltip: l10n.edit,
                                 icon: const Icon(Icons.edit_outlined),
                                 onPressed: () =>
                                     showTagEditor(context, existing: t),

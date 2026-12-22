@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../domain/recurring_expenses.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 import '../../widgets/category_widgets.dart';
 import '../../widgets/common.dart';
@@ -41,7 +42,7 @@ Future<void> recordOccurrence(
   messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(
-      SnackBar(content: Text('${o.item.expense.name}: spesa registrata')),
+      SnackBar(content: Text(l10n.expenseRecorded(o.item.expense.name))),
     );
 }
 
@@ -60,11 +61,10 @@ Future<void> skipOccurrence(
     ..showSnackBar(
       SnackBar(
         content: Text(
-          '${o.item.expense.name}: scadenza del ${formatShortDate(o.date)} '
-          'saltata',
+          l10n.dueSkipped(o.item.expense.name, formatShortDate(o.date)),
         ),
         action: SnackBarAction(
-          label: 'Annulla',
+          label: l10n.undo,
           onPressed: () async {
             final e = await db.getRecurringExpense(o.item.id);
             if (e == null) return;
@@ -124,7 +124,7 @@ class _ConfirmOccurrenceSheetState
   Future<void> _record() async {
     final cents = parseAmountToCents(_amount.text);
     if (cents == null || cents <= 0) {
-      setState(() => _error = 'Inserisci un importo maggiore di zero');
+      setState(() => _error = l10n.enterAmountAboveZero);
       return;
     }
     setState(() => _saving = true);
@@ -167,11 +167,8 @@ class _ConfirmOccurrenceSheetState
                         ),
                       ),
                       Text(
-                        'Scadenza di ${formatWeekday(o.date).toLowerCase()} '
-                        '${formatDate(o.date)} · ${item.account.name}'
-                        '${item.debt == null ? '' : '\nPagamento di '
-                                  '${item.debt!.debt.name}: restano '
-                                  '${ref.watch(balancesHiddenProvider) ? kHiddenAmount : formatMoney(item.debt!.remainingCents)}'}',
+                        l10n.dueOnAccount(formatWeekday(o.date).toLowerCase(), formatDate(o.date), item.account.name) +
+                            (item.debt == null ? '' : l10n.debtPaymentRemaining(item.debt!.debt.name, ref.watch(balancesHiddenProvider) ? kHiddenAmount : formatMoney(item.debt!.remainingCents))),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -190,7 +187,7 @@ class _ConfirmOccurrenceSheetState
               ),
               inputFormatters: [_moneyFormatter],
               decoration: InputDecoration(
-                labelText: 'Importo pagato',
+                labelText: l10n.amountPaid,
                 prefixText: '$currencySymbol ',
                 errorText: _error,
               ),
@@ -201,7 +198,7 @@ class _ConfirmOccurrenceSheetState
             ),
             const SizedBox(height: 20),
             GradientButton(
-              label: 'Registra spesa',
+              label: l10n.recordExpense,
               icon: Icons.check_rounded,
               loading: _saving,
               onPressed: _record,
@@ -209,7 +206,7 @@ class _ConfirmOccurrenceSheetState
             const SizedBox(height: 8),
             TextButton(
               onPressed: _saving ? null : _skip,
-              child: const Text('Salta questa scadenza'),
+              child: Text(l10n.skipThisDue),
             ),
           ],
         ),
@@ -224,9 +221,9 @@ class _ConfirmOccurrenceSheetState
   DateTime today,
   ColorScheme scheme,
 ) => switch (o.status) {
-  OccurrenceStatus.recorded => ('Registrata', AppColors.income),
-  OccurrenceStatus.notRecorded => ('Non registrata', scheme.onSurfaceVariant),
-  OccurrenceStatus.pending => ('Da confermare', AppColors.warning),
+  OccurrenceStatus.recorded => (l10n.recorded, AppColors.income),
+  OccurrenceStatus.notRecorded => (l10n.notRecorded, scheme.onSurfaceVariant),
+  OccurrenceStatus.pending => (l10n.toConfirm, AppColors.warning),
   OccurrenceStatus.upcoming => (
     capitalize(dueLabel(o.date, today)),
     scheme.onSurfaceVariant,
@@ -296,7 +293,7 @@ class RecurringOccurrenceTile extends ConsumerWidget {
                               ),
                             TextSpan(
                               text: willAutoRecord
-                                  ? 'Si registra da sola'
+                                  ? l10n.recordsItself
                                   : status,
                               style: TextStyle(
                                 color: statusColor,
@@ -336,15 +333,15 @@ class RecurringOccurrenceTile extends ConsumerWidget {
                     FilledButton.tonalIcon(
                       onPressed: () => recordOccurrence(context, ref, o),
                       icon: const Icon(Icons.check_rounded, size: 18),
-                      label: const Text('Registra'),
+                      label: Text(l10n.record),
                     ),
                     OutlinedButton(
                       onPressed: () => showConfirmOccurrenceSheet(context, o),
-                      child: const Text('Altro importo'),
+                      child: Text(l10n.otherAmount),
                     ),
                     TextButton(
                       onPressed: () => skipOccurrence(context, ref, o),
-                      child: const Text('Salta'),
+                      child: Text(l10n.skip),
                     ),
                   ],
                 ),
@@ -382,15 +379,14 @@ class RecurringOverviewCard extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Spese ricorrenti',
+                    l10n.recurringExpenses,
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Affitto, bollette, abbonamenti: aggiungili una volta e '
-                    'si registrano alle scadenze, con un promemoria.',
+                    l10n.recurringCardEmpty,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -417,12 +413,12 @@ class RecurringOverviewCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SectionHeader(
-            title: 'Spese ricorrenti',
-            subtitle: 'Circa ${formatMoney(monthly)} al mese',
-            hiddenSubtitle: 'Circa $kHiddenAmount al mese',
+            title: l10n.recurringExpenses,
+            subtitle: l10n.aboutPerMonth(formatMoney(monthly)),
+            hiddenSubtitle: l10n.aboutPerMonth(kHiddenAmount),
             trailing: TextButton(
               onPressed: () => openRecurringExpenses(ref),
-              child: const Text('Vedi tutte'),
+              child: Text(l10n.viewAllFeminine),
             ),
           ),
           const SizedBox(height: 4),
@@ -434,7 +430,7 @@ class RecurringOverviewCard extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.only(left: 4, bottom: 8),
               child: Text(
-                'e altre ${pending.length - 3} da confermare',
+                l10n.andMoreToConfirm(pending.length - 3),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: AppColors.warning,
                   fontWeight: FontWeight.w700,
@@ -451,7 +447,7 @@ class RecurringOverviewCard extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 8, 4, 12),
               child: Text(
-                'Nessuna scadenza nei prossimi 14 giorni.',
+                l10n.noDuesNext14Days,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),

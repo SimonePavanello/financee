@@ -2,27 +2,28 @@ import 'dart:math' as math;
 
 import '../core/utils/formatters.dart';
 import '../data/app_database.dart';
+import '../l10n/l10n.dart';
 import 'debts.dart';
 
 extension RecurrenceFrequencyInfo on RecurrenceFrequency {
   /// Etichetta per l'elenco delle scelte ("Ogni mese").
   String get label => switch (this) {
-    RecurrenceFrequency.weekly => 'Ogni settimana',
-    RecurrenceFrequency.monthly => 'Ogni mese',
-    RecurrenceFrequency.bimonthly => 'Ogni 2 mesi',
-    RecurrenceFrequency.quarterly => 'Ogni 3 mesi',
-    RecurrenceFrequency.semiannual => 'Ogni 6 mesi',
-    RecurrenceFrequency.yearly => 'Ogni anno',
+    RecurrenceFrequency.weekly => l10n.everyWeek,
+    RecurrenceFrequency.monthly => l10n.everyMonth,
+    RecurrenceFrequency.bimonthly => l10n.every2Months,
+    RecurrenceFrequency.quarterly => l10n.every3Months,
+    RecurrenceFrequency.semiannual => l10n.every6Months,
+    RecurrenceFrequency.yearly => l10n.everyYear,
   };
 
   /// Etichetta breve ("Mensile").
   String get shortLabel => switch (this) {
-    RecurrenceFrequency.weekly => 'Settimanale',
-    RecurrenceFrequency.monthly => 'Mensile',
-    RecurrenceFrequency.bimonthly => 'Bimestrale',
-    RecurrenceFrequency.quarterly => 'Trimestrale',
-    RecurrenceFrequency.semiannual => 'Semestrale',
-    RecurrenceFrequency.yearly => 'Annuale',
+    RecurrenceFrequency.weekly => l10n.weekly,
+    RecurrenceFrequency.monthly => l10n.monthly,
+    RecurrenceFrequency.bimonthly => l10n.bimonthly,
+    RecurrenceFrequency.quarterly => l10n.quarterly,
+    RecurrenceFrequency.semiannual => l10n.semiannual,
+    RecurrenceFrequency.yearly => l10n.yearly,
   };
 
   /// Mesi tra due scadenze (0 per la frequenza settimanale).
@@ -45,10 +46,10 @@ const kReminderOptions = [0, 1, 3, 7];
 
 /// "Il giorno stesso", "1 giorno prima", "Una settimana prima"…
 String reminderLabel(int daysBefore) => switch (daysBefore) {
-  0 => 'Il giorno stesso',
-  1 => '1 giorno prima',
-  7 => 'Una settimana prima',
-  _ => '$daysBefore giorni prima',
+  0 => l10n.sameDay,
+  1 => l10n.oneDayBefore,
+  7 => l10n.oneWeekBefore,
+  _ => l10n.daysBefore(daysBefore),
 };
 
 DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
@@ -431,11 +432,11 @@ String dueLabel(DateTime date, DateTime today) {
     date.day,
   ).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
   return switch (days) {
-    0 => 'oggi',
-    1 => 'domani',
-    -1 => 'ieri',
-    > 1 => 'tra $days giorni',
-    _ => '${-days} giorni fa',
+    0 => l10n.todayLower,
+    1 => l10n.tomorrowLower,
+    -1 => l10n.yesterdayLower,
+    > 1 => l10n.inDays(days),
+    _ => l10n.daysAgo(-days),
   };
 }
 
@@ -471,9 +472,9 @@ class PlannedReminder {
 /// telefono bloccato).
 String reminderMessage(String name, DateTime dueDate, int daysBefore) {
   final when = switch (daysBefore) {
-    0 => 'scade oggi',
-    1 => 'scade domani',
-    _ => 'scade tra $daysBefore giorni',
+    0 => l10n.dueToday,
+    1 => l10n.dueTomorrow,
+    _ => l10n.dueInDays(daysBefore),
   };
   return '$name: $when (${formatWeekday(dueDate)} ${formatShortDate(dueDate)}).';
 }
@@ -509,7 +510,7 @@ List<PlannedReminder> planReminders(
           id: kReminderIdBase + i.id * 10 + k,
           when: when,
           dueDate: d,
-          title: 'Spesa ricorrente in arrivo',
+          title: l10n.recurringExpenseComing,
           body: reminderMessage(i.expense.name, d, daysBefore),
         ),
       );

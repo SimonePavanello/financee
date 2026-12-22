@@ -1,0 +1,12 @@
+/* Frasi di Siri in inglese (le italiane sono in ExpenseIntents.swift). */
+"Aggiungi una spesa su ${applicationName}" = "Add an expense in ${applicationName}";
+"Registra una spesa su ${applicationName}" = "Record an expense in ${applicationName}";
+"Nuova spesa su ${applicationName}" = "New expense in ${applicationName}";
+"Aggiungi una spesa a ${applicationName}" = "Add an expense to ${applicationName}";
+"Detta una spesa su ${applicationName}" = "Dictate an expense in ${applicationName}";
+"Segna una spesa su ${applicationName}" = "Log an expense in ${applicationName}";
+"Quali sono le spese previste su ${applicationName}" = "What are my upcoming expenses in ${applicationName}";
+"Spese previste su ${applicationName}" = "Upcoming expenses in ${applicationName}";
+"Cosa devo pagare questo mese su ${applicationName}" = "What do I have to pay this month in ${applicationName}";
+"Quali spese ho questo mese su ${applicationName}" = "What expenses do I have this month in ${applicationName}";
+"Spese previste del mese su ${applicationName}" = "This month's upcoming expenses in ${applicationName}";

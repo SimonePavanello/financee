@@ -1,0 +1,46 @@
+{
+  "sourceLanguage": "it",
+  "strings": {
+    "NSCameraUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Financee uses the camera to photograph receipts and fill in expenses."
+          }
+        }
+      }
+    },
+    "NSMicrophoneUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Financee uses the microphone so you can ask the assistant questions by voice."
+          }
+        }
+      }
+    },
+    "NSSpeechRecognitionUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Financee transcribes your voice to ask the assistant questions."
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Financee opens the photos you choose to read receipts and fill in expenses."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

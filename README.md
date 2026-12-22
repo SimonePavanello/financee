@@ -15,7 +15,7 @@ Se vuoi, un assistente AI risponde alle tue domande, anche a voce.
 ![Piattaforme](https://img.shields.io/badge/piattaforme-Android%20·%20iOS%20·%20Web-6E3FF3)
 ![Offline](https://img.shields.io/badge/offline-first-2BB673)
 ![Assistente AI](https://img.shields.io/badge/assistente%20AI-facoltativo-10A37F)
-![Lingua](https://img.shields.io/badge/lingua-italiano-009246)
+![Lingue](https://img.shields.io/badge/lingue-italiano%20·%20inglese-009246)
 
 <br />
 
@@ -31,9 +31,11 @@ Se vuoi, un assistente AI risponde alle tue domande, anche a voce.
   I dati vivono in un database SQLite sul dispositivo (o nel browser) e
   all'apertura gli importi sono nascosti finché non tocchi l'occhio.
   L'assistente AI è spento finché non lo colleghi tu.
-- 🇮🇹 **Pensata in italiano**: categorie, date, importi (`1.234,56 €`) ed
-  export CSV pronti per Excel, Numbers e Google Sheets. La valuta la scegli
-  tu al primo avvio: euro, dollaro, sterlina, franco svizzero e altre.
+- 🇮🇹 **Pensata in italiano, anche in inglese**: categorie, date, importi
+  (`1.234,56 €`) ed export CSV pronti per Excel, Numbers e Google Sheets.
+  La lingua segue quella del telefono e si cambia dalle impostazioni; la
+  valuta la scegli tu al primo avvio: euro, dollaro, sterlina, franco
+  svizzero e altre.
 - 🧾 **Fatta per la vita reale**: affitto e abbonamenti che si registrano
   da soli, buoni pasto usati in parte su una spesa, acquisti in 3 rate,
   finanziamenti, trasferimenti tra conti.
@@ -263,6 +265,16 @@ gli importi coperti da ••••.
 Le spese dettate arrivano in Financee all'apertura, con un riepilogo da
 rivedere.
 
+### 🌍 Lingua
+Italiano o inglese: all'inizio Financee usa la lingua del telefono
+(l'italiano se è italiano, altrimenti l'inglese) e nelle **Impostazioni →
+Lingua** puoi sceglierla. Cambiano testi, date, numeri (`1.234,56 €` /
+`€1,234.56`), il formato dei CSV e la lingua delle risposte
+dell'assistente. Le categorie e i conti predefiniti si traducono (anche
+dopo, cambiando lingua), quelli creati o rinominati da te restano come li
+hai scritti. Tradotti anche i widget, le notifiche, le scorciatoie e le
+frasi di Siri; le spese dette a voce si capiscono in tutte e due le lingue.
+
 ### 🔒 Privacy e valuta
 All'apertura saldi e patrimonio sono coperti da •••• finché non tocchi
 l'occhio (si può spegnere nelle Impostazioni). La valuta si sceglie al
@@ -320,7 +332,8 @@ l'app con sei mesi di movimenti.
 
 ```
 lib/
-  core/       tema e formattazione italiana
+  core/       tema e formattazione di date e importi
+  l10n/       testi in italiano e inglese (file ARB)
   data/       database Drift, backup, dati di esempio
   domain/     calcoli: riepiloghi, debiti, obiettivi, buoni pasto,
               contesto e strumenti dell'assistente

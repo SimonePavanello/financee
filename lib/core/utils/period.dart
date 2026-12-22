@@ -1,3 +1,4 @@
+import '../../l10n/l10n.dart';
 import 'formatters.dart';
 
 enum PeriodKind { month, year, custom }
@@ -57,7 +58,7 @@ class Period {
 
   String get label => switch (kind) {
         PeriodKind.month => formatMonthYear(start),
-        PeriodKind.year => 'Anno ${start.year}',
+        PeriodKind.year => l10n.yearLabel(start.year),
         PeriodKind.custom => '${formatDate(start)} – ${formatDate(lastDay)}',
       };
 

@@ -6,6 +6,7 @@ import '../../core/utils/formatters.dart';
 import '../../data/app_database.dart';
 import '../../data/models.dart';
 import '../../domain/movements_filter.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 import '../../widgets/category_widgets.dart';
 import '../../widgets/common.dart';
@@ -142,9 +143,9 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text('"$label" eliminato'),
+          content: Text(l10n.itemDeleted(label)),
           action: SnackBarAction(
-            label: 'Annulla',
+            label: l10n.undo,
             onPressed: () async {
               switch (m) {
                 case TransactionWithCategory t:
@@ -189,7 +190,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         .toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Movimenti')),
+      appBar: AppBar(title: Text(l10n.tabMovements)),
       body: Column(
         children: [
           PageContainer(
@@ -223,13 +224,13 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                     controller: _search,
                     decoration: InputDecoration(
                       hintText: tags.isEmpty
-                          ? 'Cerca per descrizione, categoria, conto o debito'
-                          : 'Cerca per descrizione, categoria, conto, etichetta…',
+                          ? l10n.searchHintNoTags
+                          : l10n.searchHint,
                       prefixIcon: const Icon(Icons.search_rounded),
                       suffixIcon: _query.isEmpty
                           ? null
                           : IconButton(
-                              tooltip: 'Cancella ricerca',
+                              tooltip: l10n.clearSearch,
                               icon: const Icon(Icons.close_rounded),
                               onPressed: () {
                                 _search.clear();
@@ -243,10 +244,10 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                   _ChipRow(
                     children: [
                       for (final (label, f) in [
-                        ('Tutti', _TypeFilter.all),
-                        ('Uscite', _TypeFilter.expense),
-                        ('Entrate', _TypeFilter.income),
-                        ('Trasferimenti', _TypeFilter.transfer),
+                        (l10n.all, _TypeFilter.all),
+                        (l10n.expensesPlural, _TypeFilter.expense),
+                        (l10n.incomePlural, _TypeFilter.income),
+                        (l10n.transfers, _TypeFilter.transfer),
                       ])
                         ChoiceChip(
                           label: Text(label),
@@ -261,7 +262,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                       children: [
                         ChoiceChip(
                           avatar: const Icon(Icons.account_balance_wallet_outlined, size: 18),
-                          label: const Text('Tutti i conti'),
+                          label: Text(l10n.allAccounts),
                           selected: accountId == null,
                           onSelected: (_) => setAccount(null),
                         ),
@@ -281,7 +282,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                       children: [
                         ChoiceChip(
                           avatar: const Icon(Icons.sell_outlined, size: 18),
-                          label: const Text('Tutte le etichette'),
+                          label: Text(l10n.allTags),
                           selected: _tagId == null,
                           onSelected: (_) => setState(() => _tagId = null),
                         ),
@@ -360,13 +361,13 @@ class _ScopeHeader extends StatelessWidget {
           .where((t) => t.isIncome == income)
           .fold<int>(0, (s, t) => s + t.centsFor(accountId));
       final total = switch (type) {
-        _TypeFilter.expense => 'Uscite ${formatMoney(sum(false))}',
-        _TypeFilter.income => 'Entrate ${formatMoney(sum(true))}',
-        _ => 'Totale ${formatMoney(
+        _TypeFilter.expense => l10n.expensesTotal(formatMoney(sum(false))),
+        _TypeFilter.income => l10n.incomeTotal(formatMoney(sum(true))),
+        _ => l10n.totalAmount(formatMoney(
             list.fold<int>(0, (s, m) => s + _netOf(m, accountId)),
-          )}',
+          )),
       };
-      summary = '${plural(list.length, 'movimento', 'movimenti')} · $total';
+      summary = '${plural(list.length, l10n.transactionOne, l10n.transactionMany)} · $total';
     }
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 8, 4, 8),
@@ -409,7 +410,7 @@ class _ScopeHeader extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: 'Rimuovi filtro',
+            tooltip: l10n.removeFilter,
             onPressed: onClear,
             icon: const Icon(Icons.close_rounded),
           ),
@@ -460,10 +461,10 @@ class _MovementList extends StatelessWidget {
       return Center(
         child: EmptyState(
           icon: filtered ? Icons.search_off_rounded : Icons.receipt_long_rounded,
-          title: filtered ? 'Nessun risultato' : 'Nessun movimento',
+          title: filtered ? l10n.noResults : l10n.noTransactions,
           message: filtered
-              ? 'Prova a cambiare i filtri, il conto o il testo di ricerca.'
-              : 'Non ci sono movimenti in questo mese. Tocca + per aggiungerne uno.',
+              ? l10n.tryChangingFilters
+              : l10n.noTransactionsThisMonthTapPlus,
         ),
       );
     }
@@ -564,8 +565,8 @@ class _SummaryStrip extends StatelessWidget {
         );
 
     final caption = [
-      if (account != null) 'Conto: ${account!.name}',
-      if (isFiltered) plural(items.length, 'voce filtrata', 'voci filtrate'),
+      if (account != null) l10n.accountLabel(account!.name),
+      if (isFiltered) plural(items.length, l10n.filteredItemOne, l10n.filteredItemMany),
     ].join(' · ');
 
     return Padding(
@@ -587,16 +588,16 @@ class _SummaryStrip extends StatelessWidget {
               ),
             Row(
               children: [
-                cell('Entrate', formatMoney(income), AppColors.income),
-                cell('Uscite', formatMoney(expense), AppColors.expense),
+                cell(l10n.incomePlural, formatMoney(income), AppColors.income),
+                cell(l10n.expensesPlural, formatMoney(expense), AppColors.expense),
                 if (hasTransfers)
                   cell(
-                    'Trasferimenti',
+                    l10n.transfers,
                     formatSignedMoney(transfersNet, isIncome: transfersNet >= 0),
                     AppColors.transfer,
                   ),
                 cell(
-                  account == null ? 'Saldo' : 'Variazione',
+                  account == null ? l10n.balance : l10n.change,
                   formatMoney(income - expense + transfersNet),
                   null,
                 ),

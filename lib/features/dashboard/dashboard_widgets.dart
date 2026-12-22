@@ -5,6 +5,7 @@ import '../../core/utils/formatters.dart';
 import '../../data/app_database.dart';
 import '../../data/models.dart';
 import '../../domain/analytics.dart';
+import '../../l10n/l10n.dart';
 import '../../widgets/category_widgets.dart';
 import '../../widgets/charts.dart';
 import '../../widgets/common.dart';
@@ -64,7 +65,7 @@ class BalanceCard extends StatelessWidget {
                                   fit: BoxFit.scaleDown,
                                   alignment: Alignment.centerLeft,
                                   child: Text(
-                                    'Saldo di $monthName',
+                                    l10n.balanceOfMonth(monthName),
                                     maxLines: 1,
                                     style: theme.textTheme.titleSmall?.copyWith(
                                       color: Colors.white.withValues(
@@ -90,7 +91,7 @@ class BalanceCard extends StatelessWidget {
                             // lo spazio va all'etichetta del saldo.
                             text: constraints.maxWidth < 300
                                 ? formatPercent(rate.clamp(-9.99, 1))
-                                : 'Risparmio ${formatPercent(rate.clamp(-9.99, 1))}',
+                                : l10n.savingsRate(formatPercent(rate.clamp(-9.99, 1))),
                           ),
                       ],
                     ),
@@ -113,7 +114,7 @@ class BalanceCard extends StatelessWidget {
                     children: [
                       Expanded(
                         child: _FlowTile(
-                          label: 'Entrate',
+                          label: l10n.incomePlural,
                           cents: s.incomeCents,
                           icon: Icons.arrow_upward_rounded,
                           color: AppColors.income,
@@ -122,7 +123,7 @@ class BalanceCard extends StatelessWidget {
                       const SizedBox(width: 12),
                       Expanded(
                         child: _FlowTile(
-                          label: 'Uscite',
+                          label: l10n.expensesPlural,
                           cents: s.expenseCents,
                           icon: Icons.arrow_downward_rounded,
                           color: AppColors.expense,
@@ -145,8 +146,8 @@ class BalanceCard extends StatelessWidget {
                         Expanded(
                           child: Text(
                             change == 0
-                                ? 'Spese uguali a $prevName'
-                                : 'Spese ${change > 0 ? '+' : '−'}${formatPercent(change.abs())} rispetto a $prevName',
+                                ? l10n.expensesSameAs(prevName)
+                                : l10n.expensesChangeVs('${change > 0 ? '+' : '−'}${formatPercent(change.abs())}', prevName),
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: Colors.white.withValues(alpha: 0.85),
                             ),
@@ -319,31 +320,31 @@ class QuickStats extends StatelessWidget {
       StatTile(
         icon: Icons.calendar_today_rounded,
         color: AppColors.indigo,
-        label: 'Media giornaliera',
+        label: l10n.dailyAverage,
         value: formatMoney(data.dailyAverageExpense),
-        caption: 'su ${plural(data.averageDays, 'giorno', 'giorni')}',
+        caption: l10n.overDays(plural(data.averageDays, l10n.dayOne, l10n.dayMany)),
       ),
       StatTile(
         icon: Icons.receipt_long_rounded,
         color: const Color(0xFF0EA5E9),
-        label: 'Movimenti',
+        label: l10n.tabMovements,
         value: '${s.count}',
         caption:
-            '${plural(s.incomeCount, 'entrata', 'entrate')} · ${plural(s.expenseCount, 'uscita', 'uscite')}',
+            '${plural(s.incomeCount, l10n.incomeOne, l10n.incomeMany)} · ${plural(s.expenseCount, l10n.expenseOne, l10n.expenseMany)}',
       ),
       StatTile(
         icon: Icons.local_fire_department_rounded,
         color: AppColors.expense,
-        label: 'Spesa più alta',
+        label: l10n.biggestExpense,
         value: biggest == null ? '—' : formatMoney(biggest.tx.amountCents),
-        caption: biggest?.title ?? 'Nessuna spesa',
+        caption: biggest?.title ?? l10n.noExpenses,
       ),
       StatTile(
         icon: Icons.donut_large_rounded,
         color: AppColors.violet,
-        label: 'Categoria top',
+        label: l10n.topCategory,
         value: top?.category.name ?? '—',
-        caption: top == null ? 'Nessuna spesa' : '${formatPercent(top.share)} delle uscite',
+        caption: top == null ? l10n.noExpenses : l10n.shareOfExpenses(formatPercent(top.share)),
       ),
     ];
     return LayoutBuilder(
@@ -445,7 +446,7 @@ class _CategoryBreakdownCardState extends State<CategoryBreakdownCard> {
     final donut = CategoryDonut(
       totals: totals,
       totalCents: total,
-      centerLabel: isExpense ? 'Uscite' : 'Entrate',
+      centerLabel: isExpense ? l10n.expensesPlural : l10n.incomePlural,
       touchedIndex: _touched,
       onTouched: (i) => setState(() => _touched = i == _touched ? null : i),
       size: 190,
@@ -456,8 +457,8 @@ class _CategoryBreakdownCardState extends State<CategoryBreakdownCard> {
             padding: const EdgeInsets.symmetric(vertical: 16),
             child: Text(
               isExpense
-                  ? 'Nessuna spesa registrata in questo mese.'
-                  : 'Nessuna entrata registrata in questo mese.',
+                  ? l10n.noExpensesThisMonth
+                  : l10n.noIncomeThisMonth,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -483,9 +484,9 @@ class _CategoryBreakdownCardState extends State<CategoryBreakdownCard> {
         visualDensity: VisualDensity.compact,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
-      segments: const [
-        ButtonSegment(value: TxType.expense, label: Text('Uscite')),
-        ButtonSegment(value: TxType.income, label: Text('Entrate')),
+      segments: [
+        ButtonSegment(value: TxType.expense, label: Text(l10n.expensesPlural)),
+        ButtonSegment(value: TxType.income, label: Text(l10n.incomePlural)),
       ],
       selected: {_type},
       onSelectionChanged: (s) => setState(() {
@@ -493,9 +494,9 @@ class _CategoryBreakdownCardState extends State<CategoryBreakdownCard> {
         _touched = null;
       }),
     );
-    const header = SectionHeader(
-      title: 'Dove vanno i tuoi soldi',
-      subtitle: 'Ripartizione per categoria',
+    final header = SectionHeader(
+      title: l10n.whereYourMoneyGoes,
+      subtitle: l10n.byCategory,
     );
 
     return AppCard(
@@ -509,7 +510,7 @@ class _CategoryBreakdownCardState extends State<CategoryBreakdownCard> {
                     children: [header, const SizedBox(height: 12), toggle],
                   )
                 : Row(
-                    children: [const Expanded(child: header), toggle],
+                    children: [Expanded(child: header), toggle],
                   ),
           ),
           const SizedBox(height: 20),
@@ -541,13 +542,16 @@ class TrendCard extends StatelessWidget {
   const TrendCard({
     super.key,
     required this.buckets,
-    this.title = 'Andamento',
-    this.subtitle = 'Ultimi 6 mesi',
-  });
+    String? title,
+    String? subtitle,
+  }) : title = title ?? '',
+       subtitle = subtitle ?? '',
+       _defaultTexts = title == null && subtitle == null;
 
   final List<MonthBucket> buckets;
   final String title;
   final String subtitle;
+  final bool _defaultTexts;
 
   @override
   Widget build(BuildContext context) {
@@ -562,13 +566,13 @@ class TrendCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SectionHeader(
-            title: title,
-            subtitle: subtitle,
-            trailing: const Wrap(
+            title: _defaultTexts ? l10n.trend : title,
+            subtitle: _defaultTexts ? l10n.last6Months : subtitle,
+            trailing: Wrap(
               spacing: 12,
               children: [
-                LegendDot(color: AppColors.income, label: 'Entrate'),
-                LegendDot(color: AppColors.expense, label: 'Uscite'),
+                LegendDot(color: AppColors.income, label: l10n.incomePlural),
+                LegendDot(color: AppColors.expense, label: l10n.expensesPlural),
               ],
             ),
           ),
@@ -579,7 +583,7 @@ class TrendCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _AverageChip(
-                  label: 'Media entrate / mese',
+                  label: l10n.avgIncomePerMonth,
                   value: formatMoney(avgIncome),
                   color: AppColors.income,
                 ),
@@ -587,7 +591,7 @@ class TrendCard extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: _AverageChip(
-                  label: 'Media uscite / mese',
+                  label: l10n.avgExpensesPerMonth,
                   value: formatMoney(avgExpense),
                   color: AppColors.expense,
                 ),
@@ -598,7 +602,7 @@ class TrendCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(
-                'Il grafico si riempirà man mano che registri movimenti.',
+                l10n.chartWillFill,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall
                     ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
@@ -676,10 +680,10 @@ class RecentTransactionsCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: SectionHeader(
-              title: 'Ultimi movimenti',
+              title: l10n.latestTransactions,
               trailing: TextButton(
                 onPressed: onSeeAll,
-                child: const Text('Vedi tutti'),
+                child: Text(l10n.viewAll),
               ),
             ),
           ),
@@ -688,7 +692,7 @@ class RecentTransactionsCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 20),
               child: Text(
-                'Nessun movimento in questo mese.',
+                l10n.noTransactionsThisMonth,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium
                     ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
@@ -740,16 +744,16 @@ class AccountsOverviewCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: SectionHeader(
-              title: 'I tuoi conti',
-              subtitle: 'Patrimonio ${formatMoney(total)}',
-              hiddenSubtitle: 'Patrimonio $kHiddenAmount',
+              title: l10n.yourAccounts,
+              subtitle: l10n.netWorth(formatMoney(total)),
+              hiddenSubtitle: l10n.netWorth(kHiddenAmount),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const PrivacyToggleButton(size: 20),
                   TextButton(
                     onPressed: onManage,
-                    child: const Text('Gestisci'),
+                    child: Text(l10n.manage),
                   ),
                 ],
               ),
@@ -790,7 +794,7 @@ class AccountsOverviewCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(6, 4, 6, 4),
               child: Text(
-                'e ${plural(hidden, 'altro conto', 'altri conti')}',
+                l10n.andMoreAccounts(plural(hidden, l10n.otherAccountOne, l10n.otherAccountMany)),
                 style: theme.textTheme.labelMedium?.copyWith(color: muted),
               ),
             ),

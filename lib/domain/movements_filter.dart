@@ -1,6 +1,7 @@
 import '../core/utils/formatters.dart';
 import '../data/app_database.dart';
 import '../data/models.dart';
+import '../l10n/l10n.dart';
 
 /// Filtro con cui aprire la pagina Movimenti, preparato dall'assistente
 /// ("mostrami i movimenti") o dalle etichette: categorie, intervallo di date,
@@ -76,6 +77,7 @@ class MovementsFilter {
         if (account != null && !t.involves(account!.id)) return false;
         return q.isEmpty ||
             'trasferimento'.contains(q) ||
+          'transfer'.contains(q) ||
             t.transfer.note.toLowerCase().contains(q) ||
             t.from.name.toLowerCase().contains(q) ||
             t.to.name.toLowerCase().contains(q);
@@ -97,27 +99,27 @@ class MovementsFilter {
     if (categories.isEmpty && tag != null && type == null) return tag!.name;
     if (categories.isEmpty) {
       return switch (type) {
-        TxType.expense => 'Tutte le uscite',
-        TxType.income => 'Tutte le entrate',
-        null => 'Tutti i movimenti',
+        TxType.expense => l10n.allExpenses,
+        TxType.income => l10n.allIncome,
+        null => l10n.allTransactions,
       };
     }
     final names = [for (final c in categories) c.name];
     if (names.length <= 3) return names.join(', ');
-    return '${names.take(2).join(', ')} e altre ${names.length - 2}';
+    return l10n.tagsAndOthers(names.take(2).join(', '), names.length - 2);
   }
 
   /// "Novembre 2026", "Anno 2026", "01/11/2026 – 15/11/2026"…
   String get periodLabel {
     final f = from;
     final t = to;
-    if (f == null && t == null) return 'Tutto il periodo';
-    if (f == null) return 'Fino al ${formatDate(t!)}';
-    if (t == null) return 'Dal ${formatDate(f)}';
+    if (f == null && t == null) return l10n.wholePeriod;
+    if (f == null) return l10n.untilDate(formatDate(t!));
+    if (t == null) return l10n.fromDate(formatDate(f));
     final lastOfMonth = DateTime(f.year, f.month + 1, 0);
     if (f.day == 1 && t == lastOfMonth) return formatMonthYear(f);
     if (f == DateTime(f.year) && t == DateTime(f.year, 12, 31)) {
-      return 'Anno ${f.year}';
+      return l10n.yearLabel(f.year);
     }
     if (f == t) return formatDate(f);
     return '${formatDate(f)} – ${formatDate(t)}';

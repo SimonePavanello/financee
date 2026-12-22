@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 
+import '../../l10n/l10n.dart';
 import '../app_database.dart';
 
 /// Identificativo del formato, scritto in ogni file di backup.
@@ -29,17 +30,21 @@ String _two(int n) => n.toString().padLeft(2, '0');
 
 /// Ogni quanto eseguire il backup automatico.
 enum AutoBackupFrequency {
-  daily(1, 'Ogni giorno'),
-  weekly(7, 'Ogni settimana'),
-  monthly(30, 'Ogni mese');
+  daily(1),
+  weekly(7),
+  monthly(30);
 
-  const AutoBackupFrequency(this.days, this.label);
+  const AutoBackupFrequency(this.days);
 
   /// Ogni quanti giorni è dovuto un nuovo backup.
   final int days;
 
   /// Etichetta da mostrare nelle impostazioni.
-  final String label;
+  String get label => switch (this) {
+    AutoBackupFrequency.daily => l10n.everyDay,
+    AutoBackupFrequency.weekly => l10n.everyWeek,
+    AutoBackupFrequency.monthly => l10n.everyMonth,
+  };
 
   static AutoBackupFrequency fromDays(int? days) => AutoBackupFrequency.values
       .firstWhere((f) => f.days == days, orElse: () => AutoBackupFrequency.weekly);
@@ -147,56 +152,55 @@ class BackupFile {
   /// l'utente se il file non è un backup valido o è di una versione più
   /// recente dell'app ([currentSchemaVersion]).
   static BackupFile parse(String text, {required int currentSchemaVersion}) {
-    const notBackup = 'Il file non è un backup di Financee.';
-    const damaged = 'Il backup è incompleto o danneggiato.';
-    const newer =
-        'Il backup è stato creato con una versione più recente di '
-        'Financee: aggiorna l\'app per ripristinarlo.';
+    final notBackup = l10n.backupNotFinancee;
+    final damaged = l10n.backupDamaged;
+    final newer =
+        l10n.backupTooNew;
 
     final Object? json;
     try {
       json = jsonDecode(text);
     } on FormatException {
-      throw const FormatException(notBackup);
+      throw FormatException(notBackup);
     }
     if (json is! Map<String, Object?> ||
         !_readableFormats.contains(json['format'])) {
-      throw const FormatException(notBackup);
+      throw FormatException(notBackup);
     }
     final formatVersion = json['formatVersion'];
     final schema = json['schemaVersion'];
     if (formatVersion is! int || schema is! int) {
-      throw const FormatException(damaged);
+      throw FormatException(damaged);
     }
     if (formatVersion > kBackupFormatVersion || schema > currentSchemaVersion) {
-      throw const FormatException(newer);
+      throw FormatException(newer);
     }
     final createdAt = DateTime.tryParse('${json['createdAt']}');
     final rawTables = json['tables'];
     if (createdAt == null || rawTables is! Map<String, Object?>) {
-      throw const FormatException(damaged);
+      throw FormatException(damaged);
     }
 
     final tables = <String, BackupTable>{};
     for (final MapEntry(:key, :value) in rawTables.entries) {
-      if (value is! Map<String, Object?>) throw const FormatException(damaged);
+      if (value is! Map<String, Object?>) throw FormatException(damaged);
       final columns = value['columns'];
       final rows = value['rows'];
       if (columns is! List || rows is! List) {
-        throw const FormatException(damaged);
+        throw FormatException(damaged);
       }
       final names = columns.whereType<String>().toList();
       if (names.length != columns.length || !names.contains('id')) {
-        throw const FormatException(damaged);
+        throw FormatException(damaged);
       }
       final parsed = <List<Object?>>[];
       for (final row in rows) {
         if (row is! List || row.length != names.length) {
-          throw const FormatException(damaged);
+          throw FormatException(damaged);
         }
         for (final v in row) {
           if (v != null && v is! int && v is! double && v is! String) {
-            throw const FormatException(damaged);
+            throw FormatException(damaged);
           }
         }
         parsed.add(List<Object?>.unmodifiable(row));
@@ -204,10 +208,10 @@ class BackupFile {
       tables[key] = BackupTable(List.unmodifiable(names), parsed);
     }
     if (!tables.containsKey('accounts') || !tables.containsKey('categories')) {
-      throw const FormatException(damaged);
+      throw FormatException(damaged);
     }
     if (tables['accounts']!.rows.isEmpty) {
-      throw const FormatException('Il backup non contiene nessun conto.');
+      throw FormatException(l10n.backupNoAccounts);
     }
 
     final rawSettings = json['settings'];
@@ -237,8 +241,7 @@ class BackupIntegrityException implements Exception {
 
   @override
   String toString() =>
-      'Il backup contiene $violations riferimenti non validi: nessun dato '
-      'è stato modificato.';
+      l10n.backupInvalidRefs(violations);
 }
 
 extension BackupDatabase on AppDatabase {

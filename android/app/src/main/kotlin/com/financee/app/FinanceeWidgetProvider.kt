@@ -42,8 +42,19 @@ class FinanceeWidgetProvider : HomeWidgetProvider() {
             openApp(context, Uri.parse(summary?.optString("add_url") ?: ADD_URL), 1),
         )
         if (summary == null) {
-            views.setTextViewText(R.id.widget_balance, "Apri Financee")
+            views.setTextViewText(R.id.widget_balance, context.getString(R.string.widget_open_app))
             return views
+        }
+
+        // Etichette nella lingua scelta nell'app; senza, quelle del telefono.
+        val labels = summary.optJSONObject("labels")
+        fun label(key: String, fallback: Int): String =
+            labels?.optString(key)?.takeIf { it.isNotEmpty() } ?: context.getString(fallback)
+        views.setTextViewText(R.id.widget_balance_label, label("total_balance", R.string.widget_total_balance))
+        views.setTextViewText(R.id.budgets_title, label("budgets", R.string.widget_budgets))
+        views.setTextViewText(R.id.upcoming_title, label("upcoming", R.string.widget_upcoming))
+        labels?.optString("add")?.takeIf { it.isNotEmpty() }?.let {
+            views.setTextViewText(R.id.widget_add, "+  $it")
         }
 
         views.setTextViewText(R.id.widget_month, summary.optString("month"))
@@ -55,8 +66,14 @@ class FinanceeWidgetProvider : HomeWidgetProvider() {
                 else R.color.widget_text,
             ),
         )
-        views.setTextViewText(R.id.widget_expense, "Uscite " + summary.optString("month_expense"))
-        views.setTextViewText(R.id.widget_income, "Entrate " + summary.optString("month_income"))
+        views.setTextViewText(
+            R.id.widget_expense,
+            label("expenses", R.string.widget_expenses) + " " + summary.optString("month_expense"),
+        )
+        views.setTextViewText(
+            R.id.widget_income,
+            label("income", R.string.widget_income) + " " + summary.optString("month_income"),
+        )
 
         val budgets = summary.optJSONArray("budgets")
         val budgetRows = listOf(

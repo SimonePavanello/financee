@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../core/utils/formatters.dart';
 import '../../data/models.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 import '../reports/export/file_export.dart';
 
@@ -88,18 +89,18 @@ Future<List<AttachmentDraft>> pickAttachments(BuildContext context) async {
         children: [
           ListTile(
             leading: const Icon(Icons.photo_camera_rounded),
-            title: const Text('Scatta una foto'),
+            title: Text(l10n.takePhoto),
             onTap: () => Navigator.pop(context, _Source.camera),
           ),
           ListTile(
             leading: const Icon(Icons.photo_library_rounded),
-            title: const Text('Scegli dalla galleria'),
+            title: Text(l10n.chooseFromGallery),
             onTap: () => Navigator.pop(context, _Source.gallery),
           ),
           ListTile(
             leading: const Icon(Icons.picture_as_pdf_rounded),
-            title: const Text('Allega un PDF'),
-            subtitle: Text('Fino a ${formatFileSize(kMaxAttachmentBytes)}'),
+            title: Text(l10n.attachPdf),
+            subtitle: Text(l10n.upTo(formatFileSize(kMaxAttachmentBytes))),
             onTap: () => Navigator.pop(context, _Source.pdf),
           ),
           const SizedBox(height: 8),
@@ -139,7 +140,7 @@ Future<List<AttachmentDraft>> pickAttachments(BuildContext context) async {
     };
   } catch (e) {
     messenger.showSnackBar(
-      SnackBar(content: Text('Impossibile aprire il file: $e')),
+      SnackBar(content: Text(l10n.cannotOpenFile(e))),
     );
     return const [];
   }
@@ -165,9 +166,7 @@ Future<List<AttachmentDraft>> pickAttachments(BuildContext context) async {
     messenger.showSnackBar(
       SnackBar(
         content: Text(
-          '${tooBig == 1 ? 'Un file supera' : '$tooBig file superano'} '
-          '${formatFileSize(kMaxAttachmentBytes)}: non allegat'
-          '${tooBig == 1 ? 'o' : 'i'}.',
+          (tooBig == 1 ? l10n.fileTooBigOne(formatFileSize(kMaxAttachmentBytes)) : l10n.filesTooBig(tooBig, formatFileSize(kMaxAttachmentBytes))),
         ),
       ),
     );
@@ -246,7 +245,7 @@ class AttachmentThumbnail extends ConsumerWidget {
     }
     return Semantics(
       button: true,
-      label: 'Allegato ${a.name}',
+      label: l10n.attachmentNamed(a.name),
       child: SizedBox.square(
         dimension: _thumbSize,
         child: Stack(
@@ -271,7 +270,7 @@ class AttachmentThumbnail extends ConsumerWidget {
                     customBorder: const CircleBorder(),
                     onTap: onRemove,
                     child: Tooltip(
-                      message: 'Togli allegato',
+                      message: l10n.removeAttachment,
                       child: Padding(
                         padding: const EdgeInsets.all(3),
                         child: Icon(
@@ -350,7 +349,7 @@ class _AddTile extends StatelessWidget {
               Icon(Icons.add_a_photo_rounded, color: scheme.primary),
               const SizedBox(height: 4),
               Text(
-                'Aggiungi',
+                l10n.add,
                 style: Theme.of(
                   context,
                 ).textTheme.labelSmall?.copyWith(color: scheme.primary),
@@ -390,7 +389,7 @@ class AttachmentViewerScreen extends ConsumerWidget {
       messenger.showSnackBar(SnackBar(content: Text(result.message)));
     } catch (e) {
       messenger.showSnackBar(
-        SnackBar(content: Text('Impossibile aprire il file: $e')),
+        SnackBar(content: Text(l10n.cannotOpenFile(e))),
       );
     }
   }
@@ -402,7 +401,7 @@ class AttachmentViewerScreen extends ConsumerWidget {
         ? AsyncValue.data(a.bytes)
         : ref.watch(attachmentDataProvider(a.info!.id));
     final bytes = data.asData?.value;
-    final exportLabel = kIsWeb ? 'Scarica' : 'Condividi';
+    final exportLabel = kIsWeb ? l10n.download : l10n.share;
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -423,20 +422,20 @@ class AttachmentViewerScreen extends ConsumerWidget {
         ],
       ),
       body: switch (data) {
-        AsyncError(:final error) => Center(child: Text('Errore: $error')),
+        AsyncError(:final error) => Center(child: Text(l10n.errorMessage(error))),
         _ when bytes == null && data.isLoading => const Center(
           child: CircularProgressIndicator(),
         ),
-        _ when bytes == null => const Center(
-          child: Text('L\'allegato non c\'è più.'),
+        _ when bytes == null => Center(
+          child: Text(l10n.attachmentGone),
         ),
         _ when a.isImage => InteractiveViewer(
           maxScale: 6,
           child: Center(
             child: Image.memory(
               bytes,
-              errorBuilder: (_, _, _) => const Text(
-                'Anteprima non disponibile',
+              errorBuilder: (_, _, _) => Text(
+                l10n.previewNotAvailable,
                 style: TextStyle(color: Colors.white),
               ),
             ),
@@ -469,7 +468,7 @@ class AttachmentViewerScreen extends ConsumerWidget {
                   icon: Icon(
                     kIsWeb ? Icons.download_rounded : Icons.open_in_new_rounded,
                   ),
-                  label: Text(kIsWeb ? 'Scarica il PDF' : 'Apri il PDF'),
+                  label: Text(kIsWeb ? l10n.downloadPdf : l10n.openPdf),
                 ),
               ],
             ),

@@ -1,4 +1,5 @@
 import '../core/utils/formatters.dart';
+import '../l10n/l10n.dart';
 
 /// Valore predefinito di un buono pasto: 8 €.
 const kDefaultMealVoucherValueCents = 800;
@@ -10,12 +11,12 @@ int wholeVouchers(int cents, int valueCents) =>
 /// "1 buono", "17 buoni" oppure, se l'importo non è un multiplo del valore
 /// (es. dopo averlo cambiato), "17,5 buoni".
 String formatVoucherCount(int cents, int valueCents) {
-  if (valueCents <= 0) return '0 buoni';
+  if (valueCents <= 0) return l10n.vouchersCount(0);
   if (cents % valueCents == 0) {
-    return plural(cents ~/ valueCents, 'buono', 'buoni');
+    return plural(cents ~/ valueCents, l10n.voucherOne, l10n.voucherMany);
   }
-  final n = (cents / valueCents).toStringAsFixed(1).replaceAll('.', ',');
-  return '$n buoni';
+  final n = (cents / valueCents).toStringAsFixed(1);
+  return l10n.vouchersCount(appLanguage == AppLanguage.it ? n.replaceAll('.', ',') : n);
 }
 
 /// Buoni da proporre per una spesa di [amountCents]: il massimo che non

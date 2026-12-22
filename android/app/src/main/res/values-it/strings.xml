@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_add_short">Aggiungi spesa</string>
+    <string name="shortcut_add_long">Aggiungi una spesa</string>
+    <string name="shortcut_voice_short">Assistente</string>
+    <string name="shortcut_voice_long">Detta una spesa all\'assistente</string>
+    <string name="tile_voice_label">Spesa a voce</string>
+    <string name="widget_label">Financee</string>
+    <string name="widget_description">Saldo, spese del mese, budget e prossime spese ricorrenti</string>
+    <string name="widget_add">Aggiungi spesa</string>
+    <string name="widget_add_button">+  Aggiungi spesa</string>
+    <string name="widget_total_balance">Saldo totale</string>
+    <string name="widget_budgets">Budget</string>
+    <string name="widget_upcoming">Prossime spese</string>
+    <string name="widget_expenses">Uscite</string>
+    <string name="widget_income">Entrate</string>
+    <string name="widget_open_app">Apri Financee</string>
+</resources>

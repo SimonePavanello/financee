@@ -9,6 +9,7 @@ import '../../domain/finance_context.dart';
 import '../../domain/salary.dart';
 import '../../domain/movements_filter.dart';
 import '../../domain/savings_goals.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 import 'chatgpt_auth.dart';
 import 'loopback_login.dart';
@@ -192,7 +193,7 @@ class AssistantConnectionNotifier extends AsyncNotifier<AssistantConnection?> {
   Future<String> chatGptAccessToken() async {
     final current = state.asData?.value;
     if (current is! ChatGptConnection) {
-      throw const OpenAiException('Non sei collegato con ChatGPT.');
+      throw OpenAiException(l10n.notConnectedChatGpt);
     }
     if (!current.session.expiresSoon()) return current.session.accessToken;
     final session = await (_refreshing ??= _refresh(current.session)
@@ -324,8 +325,8 @@ class ChatGptModelNotifier extends Notifier<String?> {
     if (current != null) return current;
     final models = await fetchChatGptModels(ref);
     if (models.isEmpty) {
-      throw const OpenAiException(
-        'Nessun modello disponibile con il tuo piano ChatGPT.',
+      throw OpenAiException(
+        l10n.noModelForPlan,
       );
     }
     set(models.first);
@@ -519,7 +520,7 @@ class AssistantChatNotifier extends Notifier<AssistantChatState> {
   ) async {
     final tool = FinanceSnapshot.toolName(name);
     if (tool == 'show_transactions') {
-      _status('Preparo i movimenti…');
+      _status(l10n.preparingTransactions);
       final prepared = snapshot.prepareMovementsFilter(args);
       final filter = prepared.filter;
       if (filter != null && !_links.any((l) => l.label == filter.label)) {
@@ -531,7 +532,7 @@ class AssistantChatNotifier extends Notifier<AssistantChatState> {
       final prepared = snapshot.prepareBudget(args);
       final category = prepared.category;
       if (category == null) return prepared.result;
-      _status('Salvo il budget…');
+      _status(l10n.savingBudget);
       final db = ref.read(databaseProvider);
       final cents = prepared.cents;
       if (cents == null) {
@@ -547,7 +548,7 @@ class AssistantChatNotifier extends Notifier<AssistantChatState> {
     final prepared = snapshot.prepareTransaction(args);
     final tx = prepared.tx;
     if (tx == null) return prepared.error!;
-    _status('Registro il movimento…');
+    _status(l10n.recordingTransaction);
     final id = await ref
         .read(databaseProvider)
         .addTransaction(
@@ -573,7 +574,7 @@ class AssistantChatNotifier extends Notifier<AssistantChatState> {
     state = AssistantChatState(
       messages: history,
       busy: true,
-      status: 'Leggo i tuoi movimenti…',
+      status: l10n.readingYourTransactions,
     );
 
     _added.clear();
@@ -646,7 +647,7 @@ class AssistantChatNotifier extends Notifier<AssistantChatState> {
     ];
     try {
       for (var round = 0; round <= maxToolRounds; round++) {
-        _status(round == 0 ? 'Sto pensando…' : 'Analizzo i tuoi dati…');
+        _status(round == 0 ? l10n.thinking : l10n.analyzingData);
         final reply = await client.chat(
           model: model,
           messages: messages,
@@ -657,7 +658,7 @@ class AssistantChatNotifier extends Notifier<AssistantChatState> {
         if (calls.isEmpty) {
           final content = (reply['content'] as String?)?.trim();
           if (content == null || content.isEmpty) {
-            throw const OpenAiException('OpenAI non ha dato una risposta.');
+            throw OpenAiException(l10n.openAiNoAnswer);
           }
           return content;
         }
@@ -684,7 +685,7 @@ class AssistantChatNotifier extends Notifier<AssistantChatState> {
     } finally {
       client.close();
     }
-    throw const OpenAiException('L\'assistente non è riuscito a rispondere.');
+    throw OpenAiException(l10n.assistantCouldNotAnswer);
   }
 
   /// Piano ChatGPT: Responses API in streaming, strumenti in un namespace.
@@ -703,7 +704,7 @@ class AssistantChatNotifier extends Notifier<AssistantChatState> {
     ];
     try {
       for (var round = 0; round <= maxToolRounds; round++) {
-        _status(round == 0 ? 'Sto pensando…' : 'Analizzo i tuoi dati…');
+        _status(round == 0 ? l10n.thinking : l10n.analyzingData);
         var partial = '';
         final turn = await client.create(
           model: model,
@@ -714,13 +715,13 @@ class AssistantChatNotifier extends Notifier<AssistantChatState> {
               : const [],
           onText: (delta) {
             partial += delta;
-            _status('Scrivo…', partial: partial);
+            _status(l10n.writing, partial: partial);
           },
         );
         if (turn.functionCalls.isEmpty) {
           final text = turn.text.trim();
           if (text.isEmpty) {
-            throw const OpenAiException('OpenAI non ha dato una risposta.');
+            throw OpenAiException(l10n.openAiNoAnswer);
           }
           return text;
         }
@@ -747,7 +748,7 @@ class AssistantChatNotifier extends Notifier<AssistantChatState> {
     } finally {
       client.close();
     }
-    throw const OpenAiException('L\'assistente non è riuscito a rispondere.');
+    throw OpenAiException(l10n.assistantCouldNotAnswer);
   }
 }
 

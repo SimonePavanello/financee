@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../../l10n/l10n.dart';
+
 /// Errore leggibile dall'utente restituito dalle chiamate a OpenAI.
 class OpenAiException implements Exception {
   const OpenAiException(this.message, {this.statusCode});
@@ -69,7 +71,7 @@ class OpenAiClient {
     final json = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, Object?>;
     final choices = json['choices'] as List<Object?>?;
     if (choices == null || choices.isEmpty) {
-      throw const OpenAiException('Risposta vuota da OpenAI.');
+      throw OpenAiException(l10n.openAiEmptyResponse);
     }
     final message = (choices.first! as Map<String, Object?>)['message'];
     return (message as Map).cast<String, Object?>();
@@ -84,7 +86,7 @@ class OpenAiClient {
       rethrow;
     } catch (e) {
       throw OpenAiException(
-        'Impossibile contattare OpenAI. Controlla la connessione e riprova.',
+        l10n.cannotReachOpenAi,
       );
     }
   }
@@ -97,12 +99,12 @@ class OpenAiClient {
       detail = ((json as Map)['error'] as Map?)?['message'] as String?;
     } catch (_) {}
     final message = switch (res.statusCode) {
-      401 => 'Chiave API non valida o revocata.',
-      403 => 'La chiave non ha accesso a questa risorsa o al modello scelto.',
-      404 => 'Modello non trovato: controlla il nome nelle impostazioni.',
-      429 => 'Limite raggiunto o credito esaurito sull\'account OpenAI. Riprova più tardi o controlla la fatturazione.',
-      >= 500 => 'OpenAI non risponde in questo momento. Riprova tra poco.',
-      _ => 'Errore OpenAI (${res.statusCode}).',
+      401 => l10n.invalidApiKey,
+      403 => l10n.keyNoAccess,
+      404 => l10n.modelNotFoundCheck,
+      429 => l10n.openAiLimitOrCredit,
+      >= 500 => l10n.openAiNotResponding,
+      _ => l10n.openAiErrorStatus(res.statusCode),
     };
     throw OpenAiException(
       detail == null || res.statusCode == 401 ? message : '$message\n$detail',

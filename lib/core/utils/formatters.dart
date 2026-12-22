@@ -1,12 +1,26 @@
 import 'package:intl/intl.dart';
 
+import '../../l10n/l10n.dart';
 import 'currency.dart';
 
-const _locale = 'it_IT';
+var _locale = 'it_IT';
 
 var _displayCurrency = kDefaultCurrency;
 var _currency = _currencyFormat(kDefaultCurrency);
-final _percent = NumberFormat('#,##0.0', _locale);
+var _percent = NumberFormat('#,##0.0', _locale);
+
+/// `true` se la lingua usa la virgola per i decimali ("12,50").
+bool get _decimalComma => !_locale.startsWith('en');
+
+/// Locale di `intl` per date e numeri ("it_IT", "en_GB"). La imposta
+/// `setAppLanguage`; nei test resta l'italiano.
+void setFormattingLocale(String locale) {
+  if (locale == _locale) return;
+  _locale = locale;
+  Intl.defaultLocale = locale;
+  _currency = _currencyFormat(_displayCurrency);
+  _percent = NumberFormat('#,##0.0', locale);
+}
 
 NumberFormat _currencyFormat(AppCurrency c) => NumberFormat.currency(
       locale: _locale,
@@ -45,7 +59,8 @@ String formatCompactAmount(double amount) {
 
 String _trim(double v) {
   final s = v.toStringAsFixed(v.abs() >= 10 ? 0 : 1);
-  return s.endsWith('.0') ? s.substring(0, s.length - 2) : s.replaceAll('.', ',');
+  if (s.endsWith('.0')) return s.substring(0, s.length - 2);
+  return _decimalComma ? s.replaceAll('.', ',') : s;
 }
 
 /// 0.443 -> "44,3%"
@@ -82,8 +97,8 @@ String formatWeekday(DateTime d) =>
 String formatDayHeader(DateTime d, {DateTime? now}) {
   final today = _dateOnly(now ?? DateTime.now());
   final day = _dateOnly(d);
-  if (day == today) return 'Oggi';
-  if (day == today.subtract(const Duration(days: 1))) return 'Ieri';
+  if (day == today) return l10n.today;
+  if (day == today.subtract(const Duration(days: 1))) return l10n.yesterday;
   final pattern = day.year == today.year ? 'EEEE d MMMM' : 'EEEE d MMMM yyyy';
   return capitalize(DateFormat(pattern, _locale).format(day));
 }
@@ -91,6 +106,7 @@ String formatDayHeader(DateTime d, {DateTime? now}) {
 DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 
 /// Converte l'input dell'utente ("12,50", "12.5", "1.200,00") in centesimi.
+/// In inglese la virgola separa le migliaia ("1,200.50").
 /// Restituisce `null` se l'input non è un importo valido.
 int? parseAmountToCents(String input) {
   var s = input
@@ -109,7 +125,10 @@ int? parseAmountToCents(String input) {
       s = s.replaceAll(',', '');
     }
   } else if (hasComma) {
-    s = s.replaceAll(',', '.');
+    // "1,200" in inglese sono milleduecento; "12,5" resta 12,50.
+    final thousands =
+        !_decimalComma && RegExp(r'^\d{1,3}(,\d{3})+$').hasMatch(s);
+    s = thousands ? s.replaceAll(',', '') : s.replaceAll(',', '.');
   }
   if ('.'.allMatches(s).length > 1) s = s.replaceAll('.', '');
 
@@ -130,14 +149,17 @@ int? parseSignedAmountToCents(String input) {
   return negative ? -cents : cents;
 }
 
-/// Centesimi -> testo modificabile nel campo importo ("12,50").
-String centsToInput(int cents) =>
-    (cents / 100).toStringAsFixed(2).replaceAll('.', ',');
+/// Centesimi -> testo modificabile nel campo importo ("12,50"; in inglese
+/// "12.50").
+String centsToInput(int cents) {
+  final s = (cents / 100).toStringAsFixed(2);
+  return _decimalComma ? s.replaceAll('.', ',') : s;
+}
 
 /// Dimensione di un file: "820 KB", "2,4 MB".
 String formatFileSize(int bytes) {
-  if (bytes < 1024) return '$bytes byte';
+  if (bytes < 1024) return l10n.fileSizeBytes(bytes);
   if (bytes < 1024 * 1024) return '${(bytes / 1024).round()} KB';
   final mb = bytes / (1024 * 1024);
-  return '${NumberFormat('0.#', 'it_IT').format(mb)} MB';
+  return '${NumberFormat('0.#', _locale).format(mb)} MB';
 }

@@ -5,6 +5,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/category_style.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/app_database.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 import '../../widgets/category_widgets.dart';
 import '../../widgets/common.dart';
@@ -69,7 +70,7 @@ class TagPill extends StatelessWidget {
                   Icons.close_rounded,
                   size: 16,
                   color: textColor,
-                  semanticLabel: 'Togli ${tag.name}',
+                  semanticLabel: l10n.removeNamed(tag.name),
                 ),
               ),
             ),
@@ -102,7 +103,7 @@ class TagField extends ConsumerWidget {
           ),
         ActionChip(
           avatar: const Icon(Icons.add_rounded, size: 18),
-          label: Text(chosen.isEmpty ? 'Aggiungi etichetta' : 'Modifica'),
+          label: Text(chosen.isEmpty ? l10n.addTag : l10n.edit),
           onPressed: () async {
             final picked = await showTagPicker(context, selected: selected);
             if (picked != null) onChanged(picked);
@@ -185,7 +186,7 @@ class _TagPickerSheetState extends ConsumerState<_TagPickerSheet> {
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
             child: Text(
-              'Etichette',
+              l10n.tags,
               style: theme.textTheme.titleLarge
                   ?.copyWith(fontWeight: FontWeight.w800),
             ),
@@ -199,8 +200,8 @@ class _TagPickerSheetState extends ConsumerState<_TagPickerSheet> {
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
                 hintText: all.isEmpty
-                    ? 'Es. Vacanza Sardegna'
-                    : 'Cerca o crea un\'etichetta',
+                    ? l10n.tagNameHint
+                    : l10n.searchOrCreateTag,
                 prefixIcon: const Icon(Icons.sell_outlined),
                 counterText: '',
               ),
@@ -226,7 +227,7 @@ class _TagPickerSheetState extends ConsumerState<_TagPickerSheet> {
                 if (canCreate)
                   ListTile(
                     leading: const Icon(Icons.add_circle_outline_rounded),
-                    title: Text('Crea "${_query.trim()}"'),
+                    title: Text(l10n.createNamed(_query.trim())),
                     onTap: () => _create(all),
                   ),
                 for (final t in visible)
@@ -247,8 +248,7 @@ class _TagPickerSheetState extends ConsumerState<_TagPickerSheet> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
                     child: Text(
-                      'Le etichette raggruppano movimenti di categorie '
-                      'diverse: scrivi un nome per creare la prima.',
+                      l10n.tagsPickerEmpty,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -261,8 +261,8 @@ class _TagPickerSheetState extends ConsumerState<_TagPickerSheet> {
             padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
             child: GradientButton(
               label: _selected.isEmpty
-                  ? 'Nessuna etichetta'
-                  : 'Fatto · ${plural(_selected.length, 'etichetta', 'etichette')}',
+                  ? l10n.noTags
+                  : l10n.doneWithTags(plural(_selected.length, l10n.tagOne, l10n.tagMany)),
               icon: Icons.check_rounded,
               onPressed: () => Navigator.pop(context, _selected),
             ),
@@ -312,7 +312,7 @@ class _TagEditorSheetState extends ConsumerState<_TagEditorSheet> {
   Future<void> _save() async {
     final name = _name.text.trim();
     if (name.isEmpty) {
-      setState(() => _error = 'Dai un nome all\'etichetta');
+      setState(() => _error = l10n.nameTheTag);
       return;
     }
     final all = ref.read(tagsProvider).asData?.value ?? const [];
@@ -322,7 +322,7 @@ class _TagEditorSheetState extends ConsumerState<_TagEditorSheet> {
           t.name.trim().toLowerCase() == name.toLowerCase(),
     );
     if (duplicate) {
-      setState(() => _error = 'Esiste già un\'etichetta con questo nome');
+      setState(() => _error = l10n.tagNameExists);
       return;
     }
     setState(() => _saving = true);
@@ -344,23 +344,21 @@ class _TagEditorSheetState extends ConsumerState<_TagEditorSheet> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Eliminare "${tag.name}"?'),
+        title: Text(l10n.deleteNamedQ(tag.name)),
         content: Text(
           used == 0
-              ? 'Nessun movimento usa questa etichetta.'
-              : 'L\'etichetta verrà tolta da '
-                    '${plural(used, 'movimento', 'movimenti')}: i movimenti '
-                    'restano.',
+              ? l10n.noTransactionUsesTag
+              : l10n.tagWillBeRemovedFrom(plural(used, l10n.transactionOne, l10n.transactionMany)),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Annulla'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.expense),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Elimina'),
+            child: Text(l10n.delete),
           ),
         ],
       ),
@@ -383,7 +381,7 @@ class _TagEditorSheetState extends ConsumerState<_TagEditorSheet> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              _isNew ? 'Nuova etichetta' : 'Modifica etichetta',
+              _isNew ? l10n.newTag : l10n.editTag,
               style: theme.textTheme.titleLarge
                   ?.copyWith(fontWeight: FontWeight.w800),
             ),
@@ -395,7 +393,7 @@ class _TagEditorSheetState extends ConsumerState<_TagEditorSheet> {
                   TagEntity(
                     id: 0,
                     name: value.text.trim().isEmpty
-                        ? 'Anteprima'
+                        ? l10n.preview
                         : value.text.trim(),
                     color: _color,
                     createdAt: DateTime(2000),
@@ -410,8 +408,8 @@ class _TagEditorSheetState extends ConsumerState<_TagEditorSheet> {
               maxLength: kTagNameMaxLength,
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
-                labelText: 'Nome',
-                hintText: 'Es. Vacanza Sardegna',
+                labelText: l10n.name,
+                hintText: l10n.tagNameHint,
                 errorText: _error,
                 counterText: '',
               ),
@@ -422,7 +420,7 @@ class _TagEditorSheetState extends ConsumerState<_TagEditorSheet> {
             ),
             const SizedBox(height: 20),
             Text(
-              'Colore',
+              l10n.color,
               style: theme.textTheme.titleSmall
                   ?.copyWith(fontWeight: FontWeight.w700),
             ),
@@ -441,7 +439,7 @@ class _TagEditorSheetState extends ConsumerState<_TagEditorSheet> {
             ),
             const SizedBox(height: 28),
             GradientButton(
-              label: _isNew ? 'Crea etichetta' : 'Salva modifiche',
+              label: _isNew ? l10n.createTag : l10n.saveChanges,
               icon: Icons.check_rounded,
               loading: _saving,
               onPressed: _save,
@@ -452,7 +450,7 @@ class _TagEditorSheetState extends ConsumerState<_TagEditorSheet> {
                 onPressed: _delete,
                 style: TextButton.styleFrom(foregroundColor: AppColors.expense),
                 icon: const Icon(Icons.delete_outline_rounded),
-                label: const Text('Elimina etichetta'),
+                label: Text(l10n.deleteTag),
               ),
             ],
           ],

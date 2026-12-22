@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/utils/formatters.dart';
+import '../l10n/l10n.dart';
 import '../providers.dart';
 
 /// Testo mostrato al posto di un importo nascosto.
@@ -84,7 +85,7 @@ class PrivacyToggleButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final hidden = ref.watch(balancesHiddenProvider);
     return IconButton(
-      tooltip: hidden ? 'Mostra saldi' : 'Nascondi saldi',
+      tooltip: hidden ? l10n.showBalances : l10n.hideBalances,
       visualDensity: VisualDensity.compact,
       onPressed: () => ref.read(balancesHiddenProvider.notifier).toggle(),
       icon: AnimatedSwitcher(

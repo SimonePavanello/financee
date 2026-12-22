@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../core/utils/streams.dart';
+import '../l10n/l10n.dart';
 import 'default_categories.dart';
 import 'models.dart';
 
@@ -696,9 +697,8 @@ class AppDatabase extends _$AppDatabase {
   /// (creandolo se non c'è) e si prepara la categoria per i buoni ricevuti.
   /// Restituisce l'id del conto.
   Future<int> enableMealVouchers() => transaction(() async {
-        final name = kMealVoucherAccount.name.toLowerCase();
         final existing = (await getAccounts())
-            .where((a) => a.name.trim().toLowerCase() == name)
+            .where((a) => kMealVoucherAccount.matches(a.name))
             .firstOrNull;
         final id = existing?.id ??
             await createAccount(
@@ -718,7 +718,10 @@ class AppDatabase extends _$AppDatabase {
           ..where(
             (c) =>
                 c.type.equalsValue(TxType.income) &
-                c.name.lower().equals(kMealVoucherCategory.name.toLowerCase()),
+                c.name.lower().isIn([
+                  for (final l in AppLanguage.values)
+                    kMealVoucherCategory.nameIn(l).toLowerCase(),
+                ]),
           ))
         .get();
     if (existing.isNotEmpty) return existing.first.id;
@@ -728,6 +731,40 @@ class AppDatabase extends _$AppDatabase {
       iconKey: kMealVoucherCategory.iconKey,
       color: kMealVoucherCategory.color,
     );
+  }
+
+  /// Traduce da [from] a [to] i nomi predefiniti di categorie e conti
+  /// ("Spesa" -> "Groceries"), solo se l'utente non li ha cambiati e se il
+  /// nome nuovo non è già usato.
+  Future<void> translateDefaultNames(AppLanguage from, AppLanguage to) async {
+    if (from == to) return;
+    await transaction(() async {
+      final cats = await getCategories();
+      for (final d in [...kDefaultCategories, kMealVoucherCategory]) {
+        final oldName = d.nameIn(from), newName = d.nameIn(to);
+        if (oldName == newName) continue;
+        final sameType = cats.where((c) => c.type == d.type);
+        final match = sameType.where((c) => c.name == oldName).firstOrNull;
+        if (match == null ||
+            sameType.any((c) => c.name.toLowerCase() == newName.toLowerCase())) {
+          continue;
+        }
+        await (update(categories)..where((c) => c.id.equals(match.id)))
+            .write(CategoriesCompanion(name: Value(newName)));
+      }
+      final accs = await getAccounts();
+      for (final d in kDefaultAccounts) {
+        final oldName = d.nameIn(from), newName = d.nameIn(to);
+        if (oldName == newName) continue;
+        final match = accs.where((a) => a.name == oldName).firstOrNull;
+        if (match == null ||
+            accs.any((a) => a.name.toLowerCase() == newName.toLowerCase())) {
+          continue;
+        }
+        await (update(accounts)..where((a) => a.id.equals(match.id)))
+            .write(AccountsCompanion(name: Value(newName)));
+      }
+    });
   }
 
   /// Saldo di ogni conto (id conto -> centesimi), considerando solo i

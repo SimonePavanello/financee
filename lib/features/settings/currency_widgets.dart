@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/utils/currency.dart';
 import '../../core/utils/formatters.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 import '../../widgets/app_logo.dart';
 import '../../widgets/common.dart';
@@ -31,7 +32,7 @@ class CurrencyList extends StatelessWidget {
           for (final c in kCurrencies)
             RadioListTile<AppCurrency>(
               value: c,
-              title: Text(capitalize(c.name)),
+              title: Text(capitalize(c.displayName)),
               subtitle: Text(c.code),
               secondary: Text(
                 c.symbol,
@@ -84,7 +85,7 @@ class _CurrencySetupScreenState extends ConsumerState<CurrencySetupScreen> {
                         const Center(child: AppLogo(size: 64)),
                         const SizedBox(height: 20),
                         Text(
-                          'Benvenuto in Financee',
+                          l10n.welcomeToFinancee,
                           textAlign: TextAlign.center,
                           style: theme.textTheme.headlineSmall?.copyWith(
                             fontWeight: FontWeight.w800,
@@ -92,8 +93,7 @@ class _CurrencySetupScreenState extends ConsumerState<CurrencySetupScreen> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'In che valuta tieni i conti? Potrai cambiarla '
-                          'quando vuoi dalle impostazioni.',
+                          l10n.whichCurrency,
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodyLarge?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
@@ -118,7 +118,7 @@ class _CurrencySetupScreenState extends ConsumerState<CurrencySetupScreen> {
               child: PageContainer(
                 maxWidth: 560,
                 child: GradientButton(
-                  label: 'Inizia con ${selected.code}',
+                  label: l10n.startWithCurrency(selected.code),
                   icon: Icons.arrow_forward_rounded,
                   onPressed: () =>
                       ref.read(currencyProvider.notifier).set(selected),
@@ -150,11 +150,11 @@ class CurrencySettingsCard extends ConsumerWidget {
           controller: controller,
           padding: const EdgeInsets.only(bottom: 24),
           children: [
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(24, 0, 24, 4),
               child: SectionHeader(
-                title: 'Valuta',
-                subtitle: 'Gli importi già salvati non vengono convertiti',
+                title: l10n.currency,
+                subtitle: l10n.savedAmountsNotConverted,
               ),
             ),
             CurrencyList(
@@ -169,7 +169,7 @@ class CurrencySettingsCard extends ConsumerWidget {
     ref.read(currencyProvider.notifier).set(picked);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Valuta impostata: ${picked.name} (${picked.code})'),
+        content: Text(l10n.currencySet(picked.displayName, picked.code)),
       ),
     );
   }
@@ -182,17 +182,17 @@ class CurrencySettingsCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(horizontal: 8),
             child: SectionHeader(
-              title: 'Valuta',
-              subtitle: 'Come vengono mostrati tutti gli importi',
+              title: l10n.currency,
+              subtitle: l10n.howAmountsAreShown,
             ),
           ),
           ListTile(
             leading: const Icon(Icons.currency_exchange_rounded),
-            title: Text('${capitalize(currency.name)} (${currency.code})'),
-            subtitle: Text('Esempio: ${formatMoney(124050)}'),
+            title: Text('${capitalize(currency.displayName)} (${currency.code})'),
+            subtitle: Text(l10n.exampleAmount(formatMoney(124050))),
             trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () => _change(context, ref),
           ),

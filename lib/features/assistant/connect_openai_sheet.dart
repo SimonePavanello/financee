@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/l10n.dart';
 import 'assistant_providers.dart';
 import 'chatgpt_logo.dart';
 import 'openai_client.dart';
@@ -65,7 +66,7 @@ class _ConnectOpenAiSheetState extends ConsumerState<ConnectOpenAiSheet> {
         }
       });
     } catch (e) {
-      if (mounted) setState(() => _error = 'Collegamento non riuscito: $e');
+      if (mounted) setState(() => _error = l10n.connectionFailed(e));
     } finally {
       if (mounted) setState(() => _busy = _Busy.none);
     }
@@ -92,7 +93,7 @@ class _ConnectOpenAiSheetState extends ConsumerState<ConnectOpenAiSheet> {
       _busy == _Busy.apiKey ? _spinner() : const Icon(Icons.key_rounded);
 
   Widget _keyLabel() => Text(
-    _busy == _Busy.apiKey ? 'Verifico la chiave…' : 'Collega con la chiave',
+    _busy == _Busy.apiKey ? l10n.checkingKey : l10n.connectWithKey,
   );
 
   @override
@@ -115,7 +116,7 @@ class _ConnectOpenAiSheetState extends ConsumerState<ConnectOpenAiSheet> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'Collega l\'assistente',
+                  l10n.connectTheAssistant,
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),
@@ -123,12 +124,8 @@ class _ConnectOpenAiSheetState extends ConsumerState<ConnectOpenAiSheet> {
                 const SizedBox(height: 8),
                 Text(
                   chatGptSupported
-                      ? 'Accedi con il tuo account ChatGPT: le domande usano '
-                            'il tuo abbonamento (Go, Plus, Pro o Business), '
-                            'senza costi in più.'
-                      : 'Sul web si usa una chiave API di OpenAI; "Continua '
-                            'con ChatGPT" è disponibile nell\'app per '
-                            'telefono.',
+                      ? l10n.connectChatGptIntro
+                      : l10n.connectWebIntro,
                   style: muted,
                 ),
                 const SizedBox(height: 16),
@@ -140,8 +137,8 @@ class _ConnectOpenAiSheetState extends ConsumerState<ConnectOpenAiSheet> {
                   onChanged: _idle
                       ? (v) => setState(() => _accepted = v ?? false)
                       : null,
-                  title: const Text(
-                    'Accetto che i miei dati finanziari vengano inviati a OpenAI',
+                  title: Text(
+                    l10n.acceptDataSentToOpenAi,
                   ),
                 ),
                 if (chatGptSupported) ...[
@@ -156,8 +153,8 @@ class _ConnectOpenAiSheetState extends ConsumerState<ConnectOpenAiSheet> {
                         : const ChatGptLogo(size: 20),
                     label: Text(
                       _busy == _Busy.chatGpt
-                          ? 'Accesso in corso…'
-                          : 'Continua con ChatGPT',
+                          ? l10n.signingIn
+                          : l10n.continueWithChatGpt,
                     ),
                   ),
                   if (_error != null)
@@ -172,9 +169,7 @@ class _ConnectOpenAiSheetState extends ConsumerState<ConnectOpenAiSheet> {
                     ),
                   const SizedBox(height: 6),
                   Text(
-                    'Si apre la pagina di accesso di OpenAI. Puoi fissare un '
-                    'limite settimanale per Financee in ChatGPT, '
-                    'Impostazioni > Utilizzo.',
+                    l10n.openAiSignInHint,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -184,8 +179,8 @@ class _ConnectOpenAiSheetState extends ConsumerState<ConnectOpenAiSheet> {
                     onPressed: () => setState(() => _showApiKey = !_showApiKey),
                     child: Text(
                       _showApiKey
-                          ? 'Nascondi la chiave API'
-                          : 'Oppure usa una chiave API (a consumo)',
+                          ? l10n.hideApiKey
+                          : l10n.orUseApiKey,
                     ),
                   ),
                 ],
@@ -193,16 +188,16 @@ class _ConnectOpenAiSheetState extends ConsumerState<ConnectOpenAiSheet> {
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
                     icon: const Icon(Icons.copy_rounded, size: 18),
-                    label: const Text(
-                      'Copia l\'indirizzo per creare la chiave',
+                    label: Text(
+                      l10n.copyKeyUrl,
                     ),
                     onPressed: () {
                       Clipboard.setData(
                         const ClipboardData(text: kOpenAiKeysUrl),
                       );
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Copiato: $kOpenAiKeysUrl'),
+                        SnackBar(
+                          content: Text(l10n.copiedUrl(kOpenAiKeysUrl)),
                         ),
                       );
                     },
@@ -214,13 +209,13 @@ class _ConnectOpenAiSheetState extends ConsumerState<ConnectOpenAiSheet> {
                     autocorrect: false,
                     enableSuggestions: false,
                     decoration: InputDecoration(
-                      labelText: 'Chiave API',
+                      labelText: l10n.apiKey,
                       hintText: 'sk-…',
-                      helperText: 'I costi vanno sul tuo account API OpenAI',
+                      helperText: l10n.apiCostsHelp,
                       errorText: _keyError,
                       errorMaxLines: 4,
                       suffixIcon: IconButton(
-                        tooltip: _obscure ? 'Mostra' : 'Nascondi',
+                        tooltip: _obscure ? l10n.show : l10n.hide,
                         icon: Icon(
                           _obscure
                               ? Icons.visibility_rounded
@@ -287,7 +282,7 @@ class _PrivacyBox extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                'Privacy',
+                l10n.privacy,
                 style: theme.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
@@ -296,14 +291,7 @@ class _PrivacyBox extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            '• Quando fai una domanda, i tuoi movimenti (date, importi, '
-            'categorie, descrizioni), conti, obiettivi e debiti vengono '
-            'inviati a OpenAI per rispondere.\n'
-            '• Chiave e accesso restano nel portachiavi di questo dispositivo '
-            'e non finiscono nei backup.\n'
-            '• Le conversazioni non vengono salvate nell\'app e chiediamo a '
-            'OpenAI di non conservarle.\n'
-            '• Puoi scollegare l\'assistente quando vuoi dalle impostazioni.',
+            l10n.assistantPrivacyPoints,
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
               height: 1.45,

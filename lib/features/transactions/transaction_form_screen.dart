@@ -12,6 +12,7 @@ import '../../data/models.dart';
 import '../../domain/debts.dart';
 import '../../domain/meal_vouchers.dart';
 import '../../domain/pending_expenses.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 import '../../widgets/category_widgets.dart';
 import '../../widgets/common.dart';
@@ -271,7 +272,7 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
       initialDate: _date,
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),
-      helpText: 'Data del movimento',
+      helpText: l10n.transactionDate,
     );
     if (picked != null) setState(() => _date = picked);
   }
@@ -296,12 +297,12 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
                 children: [
                   ListTile(
                     leading: const Icon(Icons.photo_camera_rounded),
-                    title: const Text('Scatta una foto'),
+                    title: Text(l10n.takePhoto),
                     onTap: () => Navigator.pop(context, ImageSource.camera),
                   ),
                   ListTile(
                     leading: const Icon(Icons.photo_library_rounded),
-                    title: const Text('Scegli dalla galleria'),
+                    title: Text(l10n.chooseFromGallery),
                     onTap: () => Navigator.pop(context, ImageSource.gallery),
                   ),
                   const SizedBox(height: 8),
@@ -322,7 +323,7 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
       );
     } catch (e) {
       messenger.showSnackBar(
-        SnackBar(content: Text('Impossibile aprire la foto: $e')),
+        SnackBar(content: Text(l10n.cannotOpenPhoto(e))),
       );
       return;
     }
@@ -378,8 +379,8 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
         SnackBar(
           content: Text(
             data.amountCents == null
-                ? 'Non ho letto il totale: inseriscilo tu, il resto è compilato'
-                : 'Compilato dallo scontrino: controlla e salva',
+                ? l10n.receiptNoTotal
+                : l10n.receiptFilled,
           ),
         ),
       );
@@ -387,7 +388,7 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
     } catch (e) {
       messenger.showSnackBar(
-        SnackBar(content: Text('Lettura dello scontrino non riuscita: $e')),
+        SnackBar(content: Text(l10n.receiptReadFailed(e))),
       );
     } finally {
       if (mounted) setState(() => _scanning = false);
@@ -444,19 +445,18 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
     final useVouchers =
         _showVouchers(accountId) && _useVouchers && _voucherCents > 0;
     final voucherError = useVouchers && cents != null && _voucherCents > cents
-        ? 'I buoni (${formatMoney(_voucherCents)}) superano l\'importo della '
-            'spesa: i buoni non danno resto, togline qualcuno.'
+        ? l10n.vouchersExceedAmount(formatMoney(_voucherCents))
         : null;
     String? transferError;
     if (_isTransfer) {
       if (_fromId == null || _toId == null) {
-        transferError = 'Scegli il conto di origine e quello di destinazione';
+        transferError = l10n.chooseFromAndToAccounts;
       } else if (_fromId == _toId) {
-        transferError = 'I due conti devono essere diversi';
+        transferError = l10n.accountsMustDiffer;
       }
     }
     setState(() {
-      _amountError = amountInvalid ? 'Inserisci un importo maggiore di zero' : null;
+      _amountError = amountInvalid ? l10n.enterAmountAboveZero : null;
       _categoryError = !_isTransfer && _categoryId == null;
       _accountError = !_isTransfer && accountId == null;
       _transferError = transferError;
@@ -537,17 +537,17 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(_isTransfer ? 'Eliminare il trasferimento?' : 'Eliminare il movimento?'),
-        content: const Text('L\'operazione non può essere annullata.'),
+        title: Text(_isTransfer ? l10n.deleteTransferQ : l10n.deleteTransactionQ),
+        content: Text(l10n.cannotBeUndone),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Annulla'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.expense),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Elimina'),
+            child: Text(l10n.delete),
           ),
         ],
       ),
@@ -592,7 +592,7 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Con questo pagamento "${debt.debt.name}" è estinto',
+                    l10n.debtPaidOffWithThis(debt.debt.name),
                     style: style?.copyWith(
                       color: AppColors.income,
                       fontWeight: FontWeight.w700,
@@ -603,16 +603,13 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
             )
           : after.isInstallments
           ? SensitiveText(
-              visibleText: 'Dopo questo pagamento: ${installmentsLabel(after)}, '
-                  'restano ${formatMoney(after.remainingCents)}',
-              hiddenText: 'Dopo questo pagamento: ${installmentsLabel(after)}',
+              visibleText: l10n.afterPaymentInstallmentsLeft(installmentsLabel(after), formatMoney(after.remainingCents)),
+              hiddenText: l10n.afterPaymentInstallments(installmentsLabel(after)),
               style: muted,
             )
           : SensitiveText(
-              visibleText: 'Dopo questo pagamento restano '
-                  '${formatMoney(after.remainingCents)} '
-                  'su ${formatMoney(debt.amountCents)}',
-              hiddenText: 'Dopo questo pagamento restano $kHiddenAmount',
+              visibleText: l10n.afterPaymentLeftOf(formatMoney(after.remainingCents), formatMoney(debt.amountCents)),
+              hiddenText: l10n.afterPaymentLeft(kHiddenAmount),
               style: muted,
             ),
     );
@@ -631,9 +628,9 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
   }
 
   String get _title {
-    if (_transfer != null) return 'Modifica trasferimento';
-    if (_tx != null) return 'Modifica movimento';
-    return _isTransfer ? 'Nuovo trasferimento' : 'Nuovo movimento';
+    if (_transfer != null) return l10n.editTransfer;
+    if (_tx != null) return l10n.editTransaction;
+    return _isTransfer ? l10n.newTransfer : l10n.newTransaction;
   }
 
   @override
@@ -675,7 +672,7 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
         actions: [
           if (!_isNew)
             IconButton(
-              tooltip: 'Elimina',
+              tooltip: l10n.delete,
               onPressed: _delete,
               icon: const Icon(Icons.delete_outline_rounded),
             ),
@@ -722,8 +719,8 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
                 else ...[
                   // Conto
                   SectionLabel(
-                    'Conto',
-                    error: _accountError ? 'Scegli il conto' : null,
+                    l10n.account,
+                    error: _accountError ? l10n.chooseAccount : null,
                   ),
                   AccountPicker(
                     accounts: accounts,
@@ -764,8 +761,8 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
 
                   // Categoria
                   SectionLabel(
-                    'Categoria',
-                    error: _categoryError ? 'Scegli una categoria' : null,
+                    l10n.category,
+                    error: _categoryError ? l10n.chooseCategory : null,
                   ),
                   Wrap(
                     spacing: 8,
@@ -780,12 +777,12 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
                             _categoryError = false;
                           }),
                         ),
-                      _NewChoice(label: 'Nuova', onTap: _newCategory),
+                      _NewChoice(label: l10n.newFeminine, onTap: _newCategory),
                     ],
                   ),
                   if (_kind == MovementKind.expense && debts.isNotEmpty) ...[
                     const SizedBox(height: 24),
-                    const SectionLabel('Pagamento di un debito'),
+                    SectionLabel(l10n.debtPayment),
                     DebtPicker(
                       debts: debts,
                       selectedId: _debtId,
@@ -803,13 +800,13 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
                     ?_debtHint(debts),
                   ],
                   const SizedBox(height: 24),
-                  const SectionLabel('Etichette'),
+                  SectionLabel(l10n.tags),
                   TagField(
                     selected: _tagIds,
                     onChanged: (ids) => setState(() => _tagIds = ids),
                   ),
                   const SizedBox(height: 24),
-                  const SectionLabel('Allegati'),
+                  SectionLabel(l10n.attachments),
                   AttachmentsField(
                     items: _attachments,
                     onChanged: (items) => setState(() => _attachments = items),
@@ -818,18 +815,18 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
                 const SizedBox(height: 24),
 
                 // Data
-                const SectionLabel('Data'),
+                SectionLabel(l10n.date),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: [
                     ChoiceChip(
-                      label: const Text('Oggi'),
+                      label: Text(l10n.today),
                       selected: _date == todayDate,
                       onSelected: (_) => setState(() => _date = todayDate),
                     ),
                     ChoiceChip(
-                      label: const Text('Ieri'),
+                      label: Text(l10n.yesterday),
                       selected: _date == yesterday,
                       onSelected: (_) => setState(() => _date = yesterday),
                     ),
@@ -837,7 +834,7 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
                       avatar: const Icon(Icons.calendar_month_rounded, size: 18),
                       label: Text(
                         _date == todayDate || _date == yesterday
-                            ? 'Altra data'
+                            ? l10n.otherDate
                             : '${formatWeekday(_date)} ${formatDate(_date)}',
                       ),
                       onPressed: _pickDate,
@@ -847,16 +844,16 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
                 const SizedBox(height: 24),
 
                 // Nota
-                const SectionLabel('Descrizione'),
+                SectionLabel(l10n.description),
                 TextField(
                   controller: _note,
                   maxLength: 120,
                   textCapitalization: TextCapitalization.sentences,
                   decoration: InputDecoration(
                     hintText: switch (_kind) {
-                      MovementKind.income => 'Es. Stipendio di novembre',
-                      MovementKind.expense => 'Es. Spesa al supermercato',
-                      MovementKind.transfer => 'Es. Accantonamento mensile',
+                      MovementKind.income => l10n.hintIncome,
+                      MovementKind.expense => l10n.hintExpense,
+                      MovementKind.transfer => l10n.hintTransfer,
                     },
                     prefixIcon: const Icon(Icons.notes_rounded),
                     counterText: '',
@@ -867,8 +864,7 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
                   Padding(
                     padding: const EdgeInsets.only(top: 12),
                     child: Text(
-                      'Un trasferimento sposta denaro tra i tuoi conti: non conta '
-                      'né come entrata né come spesa nei report.',
+                      l10n.transferExplanation,
                       style: theme.textTheme.bodySmall
                           ?.copyWith(color: scheme.onSurfaceVariant),
                     ),
@@ -885,8 +881,8 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
             maxWidth: 640,
             child: GradientButton(
               label: _isNew
-                  ? (_isTransfer ? 'Salva trasferimento' : 'Salva movimento')
-                  : 'Salva modifiche',
+                  ? (_isTransfer ? l10n.saveTransfer : l10n.saveTransaction)
+                  : l10n.saveChanges,
               icon: Icons.check_rounded,
               loading: _saving,
               onPressed: () => _save(accounts),
@@ -908,9 +904,8 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
           color: AppColors.transfer.withValues(alpha: 0.06),
           child: EmptyState(
             icon: Icons.swap_horiz_rounded,
-            title: 'Servono almeno due conti',
-            message: 'Per spostare denaro crea un altro conto, ad esempio '
-                '"Contanti" o "Risparmi".',
+            title: l10n.needTwoAccounts,
+            message: l10n.needTwoAccountsMessage,
             actions: [
               FilledButton.icon(
                 onPressed: () async {
@@ -918,7 +913,7 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
                   if (id != null && _fromId != id) setState(() => _toId = id);
                 },
                 icon: const Icon(Icons.add_rounded),
-                label: const Text('Crea un conto'),
+                label: Text(l10n.createAccount),
               ),
             ],
           ),
@@ -942,7 +937,7 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
     final toName = accounts.where((a) => a.id == _toId).firstOrNull?.name;
 
     return [
-      const SectionLabel('Da'),
+      SectionLabel(l10n.from),
       AccountPicker(
         accounts: accounts,
         balances: balances,
@@ -955,7 +950,7 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
           children: [
             const Expanded(child: Divider()),
             IconButton.filledTonal(
-              tooltip: 'Inverti',
+              tooltip: l10n.swap,
               onPressed: () => setState(() {
                 final f = _fromId;
                 _fromId = _toId;
@@ -995,7 +990,7 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Da $fromName a $toName',
+                  l10n.fromTo(fromName, toName),
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: AppColors.transfer,
                     fontWeight: FontWeight.w700,
@@ -1064,7 +1059,7 @@ class _AmountCard extends StatelessWidget {
       child: Column(
         children: [
           Text(
-            'Importo',
+            l10n.amount,
             style: theme.textTheme.labelLarge
                 ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
@@ -1095,7 +1090,7 @@ class _AmountCard extends StatelessWidget {
                       color: color,
                     ),
                     decoration: InputDecoration(
-                      hintText: '0,00',
+                      hintText: centsToInput(0),
                       hintStyle: theme.textTheme.displaySmall?.copyWith(
                         fontWeight: FontWeight.w800,
                         color: color.withValues(alpha: 0.3),
@@ -1196,9 +1191,9 @@ class _KindToggle extends StatelessWidget {
     final color =
         selected ? Colors.white : Theme.of(context).colorScheme.onSurfaceVariant;
     final (label, icon) = switch (kind) {
-      MovementKind.expense => ('Spesa', Icons.arrow_downward_rounded),
-      MovementKind.income => ('Entrata', Icons.arrow_upward_rounded),
-      MovementKind.transfer => ('Trasferimento', Icons.swap_horiz_rounded),
+      MovementKind.expense => (l10n.expenseKind, Icons.arrow_downward_rounded),
+      MovementKind.income => (l10n.income, Icons.arrow_upward_rounded),
+      MovementKind.transfer => (l10n.transfer, Icons.swap_horiz_rounded),
     };
     return Expanded(
       child: InkWell(
@@ -1314,7 +1309,7 @@ class AccountPicker extends StatelessWidget {
                 children: [
                   Icon(Icons.add_rounded, size: 18, color: scheme.onSurfaceVariant),
                   const SizedBox(width: 6),
-                  Text('Nuovo conto', style: theme.textTheme.bodyMedium),
+                  Text(l10n.newAccount, style: theme.textTheme.bodyMedium),
                 ],
               ),
             ),
@@ -1448,13 +1443,12 @@ class _ScanReceiptButton extends StatelessWidget {
                 )
               : const Icon(Icons.document_scanner_rounded),
           label: Text(
-            scanning ? 'Leggo lo scontrino…' : 'Scansiona scontrino',
+            scanning ? l10n.readingReceipt : l10n.scanReceipt,
           ),
         ),
         const SizedBox(height: 6),
         Text(
-          'La foto viene inviata a OpenAI per compilare la spesa; poi '
-          'controlli e salvi tu.',
+          l10n.receiptSentToOpenAi,
           textAlign: TextAlign.center,
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,

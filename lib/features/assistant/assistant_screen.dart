@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/utils/formatters.dart';
 import '../../domain/movements_filter.dart';
+import '../../l10n/l10n.dart';
 import '../../widgets/common.dart';
 import '../transactions/transactions_screen.dart';
 import 'assistant_providers.dart';
@@ -21,14 +22,14 @@ Future<void> openAssistant(BuildContext context, WidgetRef ref) async {
 /// Domande proposte quando la conversazione è vuota.
 /// Getter: le domande citano la valuta scelta.
 List<String> get kSuggestedQuestions => [
-  'In cosa ho speso di più questo mese?',
-  'Quale mese dell\'ultimo anno ho speso di più, e perché?',
-  'Confronta le mie spese di questo mese con la media degli ultimi 6 mesi',
-  'Come sto messo coi budget questo mese?',
-  'Quali abbonamenti e spese ricorrenti ho?',
-  'Dove posso risparmiare ${formatMoney(10000)} al mese?',
-  'Posso permettermi una spesa di ${formatMoney(50000)}?',
-  'Sto andando bene con i miei obiettivi di risparmio?',
+  l10n.suggestedQ1,
+  l10n.suggestedQ2,
+  l10n.suggestedQ3,
+  l10n.suggestedQ4,
+  l10n.suggestedQ5,
+  l10n.suggestedQ6(formatMoney(10000)),
+  l10n.suggestedQ7(formatMoney(50000)),
+  l10n.suggestedQ8,
 ];
 
 class AssistantScreen extends ConsumerStatefulWidget {
@@ -81,11 +82,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Assistente'),
+        title: Text(l10n.assistant),
         actions: [
           if (chat.messages.isNotEmpty)
             IconButton(
-              tooltip: 'Nuova conversazione',
+              tooltip: l10n.newConversation,
               onPressed: chat.busy
                   ? null
                   : ref.read(assistantChatProvider.notifier).clear,
@@ -97,9 +98,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           ? Center(
               child: EmptyState(
                 icon: Icons.link_off_rounded,
-                title: 'OpenAI non è collegato',
+                title: l10n.openAiNotConnected,
                 message:
-                    'Collegalo dalle impostazioni per usare l\'assistente.',
+                    l10n.connectFromSettings,
               ),
             )
           : SafeArea(
@@ -177,16 +178,14 @@ class _Welcome extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                'Chiedimi qualcosa sulle tue finanze',
+                l10n.askMeAboutFinances,
                 style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w800,
                 ),
               ),
               const SizedBox(height: 6),
               Text(
-                'Leggo i tuoi movimenti, conti, obiettivi e debiti per '
-                'rispondere e darti consigli. Non sono un consulente '
-                'finanziario: verifica sempre le decisioni importanti.',
+                l10n.assistantIntro,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -299,8 +298,8 @@ class _AddedMovementCardState extends ConsumerState<AddedMovementCard> {
     final m = widget.movement;
     final tx = m.tx;
     final title = m.undone
-        ? '${tx.isIncome ? 'Entrata' : 'Spesa'} annullata'
-        : '${tx.isIncome ? 'Entrata' : 'Spesa'} aggiunta';
+        ? l10n.movementUndone(tx.isIncome ? l10n.income : l10n.expenseKind)
+        : l10n.movementAdded(tx.isIncome ? l10n.income : l10n.expenseKind);
     final details = [
       tx.category.name,
       tx.account.name,
@@ -346,7 +345,7 @@ class _AddedMovementCardState extends ConsumerState<AddedMovementCard> {
           if (!m.undone)
             TextButton(
               onPressed: _undoing ? null : _undo,
-              child: const Text('Annulla'),
+              child: Text(l10n.undo),
             ),
         ],
       ),
@@ -393,7 +392,7 @@ class MovementsLinkButton extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Vedi movimenti',
+                        l10n.viewTransactions,
                         style: theme.textTheme.labelLarge?.copyWith(
                           fontWeight: FontWeight.w700,
                           color: scheme.onSecondaryContainer,
@@ -442,7 +441,7 @@ class AssistantThinking extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           Text(
-            status ?? 'Sto pensando…',
+            status ?? l10n.thinking,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -480,7 +479,7 @@ class _Composer extends StatelessWidget {
               textInputAction: TextInputAction.send,
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
-                hintText: 'Fai una domanda…',
+                hintText: l10n.askAQuestion,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(24),
                 ),
@@ -494,7 +493,7 @@ class _Composer extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           IconButton.filled(
-            tooltip: 'Invia',
+            tooltip: l10n.send,
             onPressed: enabled ? () => onSend(controller.text) : null,
             icon: const Icon(Icons.arrow_upward_rounded),
           ),

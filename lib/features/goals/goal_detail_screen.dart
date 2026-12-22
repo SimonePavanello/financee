@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../domain/savings_goals.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 import '../../widgets/category_widgets.dart';
 import '../../widgets/charts.dart';
@@ -32,19 +33,19 @@ class GoalDetailScreen extends ConsumerWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Eliminare "${summary.goal.name}"?'),
+        title: Text(l10n.deleteNamedQ(summary.goal.name)),
         content: Text(
-          'Il conto "${summary.account.name}" e i suoi movimenti restano.',
+          l10n.accountAndTransactionsStay(summary.account.name),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Annulla'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.expense),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Elimina'),
+            child: Text(l10n.delete),
           ),
         ],
       ),
@@ -66,11 +67,11 @@ class GoalDetailScreen extends ConsumerWidget {
         appBar: AppBar(),
         body: goals.isLoading
             ? const Center(child: CircularProgressIndicator())
-            : const Center(
+            : Center(
                 child: EmptyState(
                   icon: Icons.search_off_rounded,
-                  title: 'Obiettivo non trovato',
-                  message: 'Forse è stato eliminato.',
+                  title: l10n.goalNotFound,
+                  message: l10n.maybeDeleted,
                 ),
               ),
       );
@@ -90,12 +91,12 @@ class GoalDetailScreen extends ConsumerWidget {
         actions: [
           const PrivacyToggleButton(),
           IconButton(
-            tooltip: 'Modifica obiettivo',
+            tooltip: l10n.editGoal,
             onPressed: () => showGoalEditor(context, existing: summary.goal),
             icon: const Icon(Icons.edit_rounded),
           ),
           IconButton(
-            tooltip: 'Elimina obiettivo',
+            tooltip: l10n.deleteGoal,
             onPressed: () => _delete(context, ref, summary),
             icon: const Icon(Icons.delete_outline_rounded),
           ),
@@ -114,7 +115,7 @@ class GoalDetailScreen extends ConsumerWidget {
                 accountId: summary.accountId,
               ),
         icon: const Icon(Icons.add_rounded),
-        label: const Text('Aggiungi soldi'),
+        label: Text(l10n.addMoney),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 110),
@@ -149,10 +150,9 @@ class GoalDetailScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       SectionHeader(
-                        title: 'Andamento del saldo',
+                        title: l10n.balanceTrend,
                         subtitle:
-                            '"${summary.account.name}" nell\'ultimo anno, con '
-                            'la linea dell\'obiettivo',
+                            l10n.balanceTrendSubtitle(summary.account.name),
                       ),
                       const SizedBox(height: 16),
                       _GoalChart(
@@ -211,7 +211,7 @@ class _GoalHeroCard extends StatelessWidget {
         Text(value, style: valueStyle),
       ],
     );
-    String perMonth(int c) => '${formatMoney(c)} al mese';
+    String perMonth(int c) => l10n.amountPerMonth(formatMoney(c));
     String pacePerMonth(int c) => '${c > 0 ? '+' : ''}${perMonth(c)}';
 
     return AppCard(
@@ -229,8 +229,8 @@ class _GoalHeroCard extends StatelessWidget {
                   children: [
                     Text(
                       reached
-                          ? '${summary.account.name} · raggiunto'
-                          : '${summary.account.name} · messi da parte',
+                          ? l10n.accountReached(summary.account.name)
+                          : l10n.accountPutAside(summary.account.name),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.labelLarge?.copyWith(
@@ -271,18 +271,18 @@ class _GoalHeroCard extends StatelessWidget {
             spacing: 32,
             runSpacing: 12,
             children: [
-              figure('Obiettivo', summary.targetCents),
-              if (!reached) figure('Mancano', summary.remainingCents),
+              figure(l10n.goal, summary.targetCents),
+              if (!reached) figure(l10n.toGo, summary.remainingCents),
               plain(
-                'Scadenza',
+                l10n.deadline,
                 summary.deadline == null
-                    ? 'Nessuna'
+                    ? l10n.noneFeminine
                     : formatDate(summary.deadline!),
               ),
               if (needed != null)
-                figure('Servono', needed, format: perMonth),
+                figure(l10n.needed, needed, format: perMonth),
               if (pace != null)
-                figure('Ritmo (ultimi 3 mesi)', pace, format: pacePerMonth),
+                figure(l10n.paceLast3Months, pace, format: pacePerMonth),
             ],
           ),
         ],
@@ -354,8 +354,8 @@ class _GoalChart extends ConsumerWidget {
                     fontWeight: FontWeight.w800,
                   ),
                   labelResolver: (_) => hidden
-                      ? 'Obiettivo'
-                      : 'Obiettivo ${formatMoney(targetCents)}',
+                      ? l10n.goal
+                      : l10n.goalAmount(formatMoney(targetCents)),
                 ),
               ),
             ],
@@ -413,7 +413,7 @@ class _GoalChart extends ConsumerWidget {
                     children: [
                       TextSpan(
                         text:
-                            'Saldo ${hidden ? kHiddenAmount : formatMoney(points[s.spotIndex].balanceCents)}',
+                            l10n.balanceAmount(hidden ? kHiddenAmount : formatMoney(points[s.spotIndex].balanceCents)),
                         style: TextStyle(
                           color: scheme.onInverseSurface,
                           fontWeight: FontWeight.w500,

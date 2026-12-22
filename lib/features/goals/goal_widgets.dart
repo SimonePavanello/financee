@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../domain/savings_goals.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 import '../../widgets/category_widgets.dart';
 import '../../widgets/common.dart';
@@ -43,37 +44,37 @@ GoalStatusInfo goalStatusShort(GoalSummary g, BuildContext context) {
     GoalStatus.reached => same(
       Icons.verified_rounded,
       AppColors.income,
-      'Obiettivo raggiunto',
+      l10n.goalReachedTitle,
     ),
     GoalStatus.overdue => same(
       Icons.event_busy_rounded,
       AppColors.warning,
-      'Scadenza passata il ${formatDate(deadline!)}',
+      l10n.deadlinePassedOn(formatDate(deadline!)),
     ),
     GoalStatus.onTrack when deadline != null => same(
       Icons.trending_up_rounded,
       AppColors.income,
-      'In linea per il ${formatDate(deadline)}',
+      l10n.onTrackFor(formatDate(deadline)),
     ),
     GoalStatus.onTrack => same(
       Icons.trending_up_rounded,
       AppColors.income,
-      'Al ritmo attuale: ${formatMonthYear(projected!).toLowerCase()}',
+      l10n.atCurrentPace(formatMonthYear(projected!).toLowerCase()),
     ),
     GoalStatus.behind => same(
       Icons.trending_down_rounded,
       AppColors.warning,
-      'In ritardo per il ${formatDate(deadline!)}',
+      l10n.behindFor(formatDate(deadline!)),
     ),
     GoalStatus.stalled => same(
       Icons.trending_flat_rounded,
       AppColors.warning,
-      'Saldo fermo negli ultimi mesi',
+      l10n.balanceStalled,
     ),
     GoalStatus.unknown => same(
       Icons.flag_rounded,
       muted,
-      deadline == null ? 'Nessuna scadenza' : 'Entro il ${formatDate(deadline)}',
+      deadline == null ? l10n.noDeadline : l10n.byDate(formatDate(deadline)),
     ),
   };
 }
@@ -94,69 +95,51 @@ GoalStatusInfo goalStatusLong(GoalSummary g, BuildContext context) {
       icon: Icons.celebration_rounded,
       color: AppColors.income,
       visible: g.extraCents > 0
-          ? 'Obiettivo raggiunto, con ${formatMoney(g.extraCents)} in più. '
-                'Puoi alzarlo o crearne uno nuovo.'
-          : 'Obiettivo raggiunto! Puoi alzarlo o crearne uno nuovo.',
-      hidden: 'Obiettivo raggiunto! Puoi alzarlo o crearne uno nuovo.',
+          ? l10n.goalReachedExtra(formatMoney(g.extraCents))
+          : l10n.goalReachedRaise,
+      hidden: l10n.goalReachedRaise,
     ),
     GoalStatus.overdue => (
       icon: Icons.event_busy_rounded,
       color: AppColors.warning,
-      visible: 'La scadenza del ${formatDate(deadline!)} è passata e mancano '
-          'ancora ${formatMoney(g.remainingCents)}. Puoi spostarla dalla '
-          'modifica dell\'obiettivo.',
-      hidden: 'La scadenza del ${formatDate(deadline)} è passata. Puoi '
-          'spostarla dalla modifica dell\'obiettivo.',
+      visible: l10n.goalOverdueVisible(formatDate(deadline!), formatMoney(g.remainingCents)),
+      hidden: l10n.goalOverdueHidden(formatDate(deadline)),
     ),
     GoalStatus.onTrack when deadline != null => (
       icon: Icons.trending_up_rounded,
       color: AppColors.income,
-      visible: 'Sei in linea: per arrivare al ${formatDate(deadline)} servono '
-          '${formatMoney(needed!)} al mese e negli ultimi 3 mesi ne hai '
-          'messi da parte in media ${formatMoney(pace!)}'
-          '${when == null ? '' : ' (al ritmo attuale ci arrivi a $when)'}.',
-      hidden: 'Sei in linea per arrivare al ${formatDate(deadline)}'
-          '${when == null ? '' : ' (al ritmo attuale ci arrivi a $when)'}.',
+      visible: l10n.goalOnTrackVisible(formatDate(deadline), formatMoney(needed!), formatMoney(pace!), when == null ? '' : l10n.goalWhenAtPace(when)),
+      hidden: l10n.goalOnTrackHidden(formatDate(deadline), when == null ? '' : l10n.goalWhenAtPace(when)),
     ),
     GoalStatus.onTrack => (
       icon: Icons.trending_up_rounded,
       color: AppColors.income,
-      visible: 'Negli ultimi 3 mesi hai messo da parte in media '
-          '${formatMoney(pace!)} al mese: a questo ritmo lo raggiungi a $when.',
-      hidden: 'A questo ritmo lo raggiungi a $when.',
+      visible: l10n.goalPaceVisible(formatMoney(pace!), when ?? ''),
+      hidden: l10n.goalPaceHidden(when ?? ''),
     ),
     GoalStatus.behind => (
       icon: Icons.trending_down_rounded,
       color: AppColors.warning,
-      visible: 'Per arrivare al ${formatDate(deadline!)} servono '
-          '${formatMoney(needed!)} al mese, ma negli ultimi 3 mesi ne hai '
-          'messi da parte in media ${formatMoney(pace!)}'
-          '${when == null ? '' : ': a questo ritmo ci arrivi a $when'}.',
-      hidden: 'Al ritmo attuale non arrivi entro il ${formatDate(deadline)}'
-          '${when == null ? '' : ' (ci arrivi a $when)'}.',
+      visible: l10n.goalBehindVisible(formatDate(deadline!), formatMoney(needed!), formatMoney(pace!), when == null ? '' : l10n.goalWhenThisPace(when)),
+      hidden: l10n.goalBehindHidden(formatDate(deadline), when == null ? '' : l10n.goalWhenShort(when)),
     ),
     GoalStatus.stalled => (
       icon: Icons.trending_flat_rounded,
       color: AppColors.warning,
       visible: needed == null
-          ? 'Negli ultimi 3 mesi il saldo del conto non è cresciuto.'
-          : 'Negli ultimi 3 mesi il saldo del conto non è cresciuto: per '
-                'arrivare al ${formatDate(deadline!)} servono '
-                '${formatMoney(needed)} al mese.',
-      hidden: 'Negli ultimi 3 mesi il saldo del conto non è cresciuto.',
+          ? l10n.goalStalled
+          : l10n.goalStalledNeeded(formatDate(deadline!), formatMoney(needed)),
+      hidden: l10n.goalStalled,
     ),
     GoalStatus.unknown => (
       icon: Icons.info_outline_rounded,
       color: muted,
       visible: needed == null
-          ? 'Mancano ${formatMoney(g.remainingCents)}. Dopo qualche settimana '
-                'di movimenti vedrai a che ritmo stai risparmiando.'
-          : 'Per arrivare al ${formatDate(deadline!)} servono '
-                '${formatMoney(needed)} al mese.',
+          ? l10n.goalUnknownMissing(formatMoney(g.remainingCents))
+          : l10n.goalNeededPerMonth(formatDate(deadline!), formatMoney(needed)),
       hidden: needed == null
-          ? 'Dopo qualche settimana di movimenti vedrai a che ritmo stai '
-                'risparmiando.'
-          : 'Scadenza: ${formatDate(deadline!)}.',
+          ? l10n.goalAfterFewWeeks
+          : l10n.deadlineDate(formatDate(deadline!)),
     ),
   };
 }
@@ -205,9 +188,7 @@ class GoalProgressTile extends StatelessWidget {
                         const SizedBox(height: 2),
                         SensitiveText(
                           visibleText:
-                              '${summary.account.name} · '
-                              '${formatMoney(summary.balanceCents)} su '
-                              '${formatMoney(summary.targetCents)}',
+                              l10n.accountBalanceOfTarget(summary.account.name, formatMoney(summary.balanceCents), formatMoney(summary.targetCents)),
                           hiddenText:
                               '${summary.account.name} · $kHiddenAmount',
                           style: theme.textTheme.bodySmall?.copyWith(
@@ -298,18 +279,17 @@ class SavingsGoalsSection extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionHeader(
-          title: 'Obiettivi di risparmio',
+          title: l10n.savingsGoals,
           subtitle: goals.isEmpty
-              ? 'Un traguardo per il saldo di un conto'
+              ? l10n.goalsSubtitleEmpty
               : reached == goals.length
-              ? 'Tutti raggiunti'
-              : '${goals.length - reached} da raggiungere'
-                    '${reached > 0 ? ', ${plural(reached, 'raggiunto', 'raggiunti')}' : ''}',
+              ? l10n.allReached
+              : l10n.goalsToReach(goals.length - reached, reached > 0 ? ', ${plural(reached, l10n.reachedOne, l10n.reachedMany)}' : ''),
           trailing: TextButton.icon(
             // Senza conti liberi l'editor propone di crearne uno.
             onPressed: () => showGoalEditor(context),
             icon: const Icon(Icons.add_rounded),
-            label: const Text('Nuovo obiettivo'),
+            label: Text(l10n.newGoal),
           ),
         ),
         const SizedBox(height: 12),
@@ -325,9 +305,7 @@ class SavingsGoalsSection extends ConsumerWidget {
                 const SizedBox(width: 14),
                 Expanded(
                   child: Text(
-                    'Dai un obiettivo a un conto (es. 5.000 € su "Risparmi" '
-                    'entro fine anno): vedrai quanto manca, quanto mettere da '
-                    'parte ogni mese e se sei in linea.',
+                    l10n.goalsEmptyMessage,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -361,12 +339,12 @@ class GoalsOverviewCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SectionHeader(
-            title: 'Obiettivi di risparmio',
+            title: l10n.savingsGoals,
             subtitle: open == 0
-                ? 'Tutti raggiunti'
+                ? l10n.allReached
                 : open == 1
-                ? '1 da raggiungere'
-                : '$open da raggiungere',
+                ? l10n.oneToReach
+                : l10n.countToReach(open),
             trailing: const PrivacyToggleButton(size: 20),
           ),
           const SizedBox(height: 4),
