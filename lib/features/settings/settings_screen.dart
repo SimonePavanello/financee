@@ -16,6 +16,7 @@ import '../backup/backup_widgets.dart';
 import '../meal_vouchers/meal_voucher_widgets.dart';
 import '../salary/salary_screen.dart';
 import '../categories/categories_screen.dart';
+import '../onboarding/onboarding_state.dart';
 import '../shell/nav_tabs.dart';
 import 'currency_widgets.dart';
 
@@ -170,6 +171,8 @@ class SettingsScreen extends ConsumerWidget {
                 const BackupSettingsCard(),
                 const SizedBox(height: 20),
                 const AssistantSettingsCard(),
+                const SizedBox(height: 20),
+                const _GuideCard(),
                 const SizedBox(height: 20),
                 AppCard(
                   padding: const EdgeInsets.fromLTRB(12, 20, 12, 12),
@@ -357,6 +360,83 @@ class _OrganizeCard extends ConsumerWidget {
 }
 
 /// Lingua dell'app: quella del dispositivo o una scelta.
+/// Tour della Home e suggerimenti delle sezioni, da rivedere.
+class _GuideCard extends ConsumerWidget {
+  const _GuideCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final anyDismissed = ref.watch(dismissedHintsProvider).isNotEmpty;
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(12, 20, 12, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: SectionHeader(
+              title: l10n.guide,
+              subtitle: l10n.guideSubtitle,
+            ),
+          ),
+          const SizedBox(height: 8),
+          ListTile(
+            leading: const Icon(Icons.tour_rounded),
+            title: Text(l10n.replayTour),
+            subtitle: Text(l10n.replayTourSubtitle),
+            onTap: () {
+              // Il tour parte dalla Home, sopra a tutto il resto.
+              Navigator.of(context).popUntil((r) => r.isFirst);
+              ref.read(currentTabProvider.notifier).select(AppTab.home);
+              ref.read(tourPendingProvider.notifier).request();
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.lightbulb_outline_rounded),
+            title: Text(l10n.showHintsAgain),
+            subtitle: Text(l10n.showHintsAgainSubtitle),
+            enabled: anyDismissed,
+            onTap: () {
+              ref.read(dismissedHintsProvider.notifier).reset();
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(l10n.hintsWillShowAgain)),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Finestra per scegliere la lingua dell'app (o quella del telefono).
+Future<void> showLanguagePicker(BuildContext context, WidgetRef ref) async {
+  final choice = ref.read(languageChoiceProvider);
+  final picked = await showDialog<(AppLanguage?,)>(
+    context: context,
+    builder: (context) => SimpleDialog(
+      title: Text(l10n.language),
+      children: [
+        RadioGroup<AppLanguage?>(
+          groupValue: choice,
+          onChanged: (v) => Navigator.pop(context, (v,)),
+          child: Column(
+            children: [
+              for (final option in <AppLanguage?>[null, ...AppLanguage.values])
+                RadioListTile<AppLanguage?>(
+                  value: option,
+                  title: Text(option?.nativeName ?? l10n.deviceLanguage),
+                ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+  if (picked == null) return;
+  ref.read(languageChoiceProvider.notifier).set(picked.$1);
+}
+
 class _LanguageCard extends ConsumerWidget {
   const _LanguageCard();
 
@@ -364,34 +444,7 @@ class _LanguageCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final choice = ref.watch(languageChoiceProvider);
     final current = ref.watch(appLanguageProvider);
-    Future<void> pick() async {
-      final picked = await showDialog<(AppLanguage?,)>(
-        context: context,
-        builder: (context) => SimpleDialog(
-          title: Text(l10n.language),
-          children: [
-            RadioGroup<AppLanguage?>(
-              groupValue: choice,
-              onChanged: (v) => Navigator.pop(context, (v,)),
-              child: Column(
-                children: [
-                  for (final option in <AppLanguage?>[
-                    null,
-                    ...AppLanguage.values,
-                  ])
-                    RadioListTile<AppLanguage?>(
-                      value: option,
-                      title: Text(option?.nativeName ?? l10n.deviceLanguage),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-      if (picked == null) return;
-      ref.read(languageChoiceProvider.notifier).set(picked.$1);
-    }
+    Future<void> pick() => showLanguagePicker(context, ref);
 
     return AppCard(
       padding: const EdgeInsets.fromLTRB(12, 20, 12, 8),

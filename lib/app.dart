@@ -5,7 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/theme/app_theme.dart';
 import 'core/utils/currency.dart';
 import 'core/utils/formatters.dart';
-import 'features/settings/currency_widgets.dart';
+import 'features/onboarding/onboarding_screen.dart';
+import 'features/onboarding/onboarding_state.dart';
 import 'features/shell/home_shell.dart';
 import 'l10n/l10n.dart';
 import 'providers.dart';
@@ -36,9 +37,9 @@ class FinanceApp extends ConsumerWidget {
       ],
       builder: (context, child) =>
           _RebuildScope(currency: currency, language: language, child: child!),
-      home: ref.watch(currencyChosenProvider)
+      home: ref.watch(onboardingDoneProvider)
           ? const HomeShell()
-          : const CurrencySetupScreen(),
+          : const OnboardingScreen(),
     );
   }
 }

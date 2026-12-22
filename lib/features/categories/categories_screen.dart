@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../onboarding/section_hints.dart';
 import '../../data/app_database.dart';
 import '../../l10n/l10n.dart';
 import '../../providers.dart';
@@ -12,7 +13,12 @@ import 'category_editor_sheet.dart';
 /// Apre "Budget e categorie" (dalle impostazioni e dagli avvisi dei budget).
 Future<void> openBudgetsAndCategories(BuildContext context) =>
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const CategoriesScreen()),
+      MaterialPageRoute<void>(
+        builder: (_) => const SectionHintTrigger(
+          hint: SectionHint.budgets,
+          child: CategoriesScreen(),
+        ),
+      ),
     );
 
 class CategoriesScreen extends ConsumerStatefulWidget {

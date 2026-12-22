@@ -4,6 +4,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../onboarding/section_hints.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/category_style.dart';
 import '../../core/utils/formatters.dart';
@@ -19,8 +20,14 @@ import 'salary_profile_editor.dart';
 
 /// Apre la pagina dello stipendio (RAL e RAT).
 Future<void> openSalary(BuildContext context) =>
-    Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => const SalaryScreen()));
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => const SectionHintTrigger(
+          hint: SectionHint.salary,
+          child: SalaryScreen(),
+        ),
+      ),
+    );
 
 DateTime _today() {
   final now = DateTime.now();
