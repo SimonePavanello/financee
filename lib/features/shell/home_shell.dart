@@ -346,24 +346,30 @@ class _HomeShellState extends ConsumerState<HomeShell>
               onAdd: _addTransaction,
               onAssistant: () => openVoiceAssistant(context, ref),
             ),
-      bottomNavigationBar: NavigationBar(
-        key: TourTargets.navigation,
-        selectedIndex: index,
-        onDestinationSelected: (i) => _select(order[i]),
-        destinations: [
-          for (final t in order)
-            draggable(
-              t,
-              NavigationDestination(
-                icon: Icon(t.icon),
-                selectedIcon: Icon(t.selectedIcon),
-                label: t.label,
-                // Niente tooltip: la sua pressione lunga impedirebbe di
-                // trascinare la scheda (l'etichetta è già visibile).
-                tooltip: '',
+      // Etichette sempre su una riga: se non entrano si rimpiccioliscono.
+      bottomNavigationBar: MediaQuery(
+        data: MediaQuery.of(
+          context,
+        ).copyWith(textScaler: navLabelScaler(context, order)),
+        child: NavigationBar(
+          key: TourTargets.navigation,
+          selectedIndex: index,
+          onDestinationSelected: (i) => _select(order[i]),
+          destinations: [
+            for (final t in order)
+              draggable(
+                t,
+                NavigationDestination(
+                  icon: Icon(t.icon),
+                  selectedIcon: Icon(t.selectedIcon),
+                  label: t.label,
+                  // Niente tooltip: la sua pressione lunga impedirebbe di
+                  // trascinare la scheda (l'etichetta è già visibile).
+                  tooltip: '',
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

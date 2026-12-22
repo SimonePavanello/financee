@@ -82,7 +82,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tabHome => 'Home';
 
   @override
-  String get tabMovements => 'Transactions';
+  String get tabMovements => 'Activity';
 
   @override
   String get tabAccounts => 'Accounts';
@@ -4402,7 +4402,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tourSectionsMessage =>
-      'Transactions, Accounts, Reports and Recurring. Press and hold a tab, then drag it to change the order.';
+      'Activity, Accounts, Reports and Recurring. Press and hold a tab, then drag it to change the order.';
 
   @override
   String get tourBudgetsTitle => 'Budgets and settings';

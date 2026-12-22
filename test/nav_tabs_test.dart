@@ -1,4 +1,9 @@
+import 'dart:io';
+
+import 'package:financee/core/theme/app_theme.dart';
 import 'package:financee/features/shell/draggable_tab.dart';
+import 'package:financee/l10n/l10n.dart';
+import 'package:flutter/services.dart';
 import 'package:financee/features/shell/nav_tabs.dart';
 import 'package:flutter/material.dart';
 import 'package:financee/providers.dart';
@@ -115,6 +120,77 @@ void main() {
     expect(prefs.getStringList(TabOrderNotifier.key)?.first, 'recurring');
     // La scheda selezionata resta la stessa.
     expect(container.read(currentTabProvider), AppTab.reports);
+  });
+  group('etichette della barra su una riga', () {
+    setUpAll(() async {
+      // Il font vero dell'app, per misurare come sul telefono.
+      final loader = FontLoader('PlusJakartaSans');
+      for (final w in ['Medium', 'Bold']) {
+        loader.addFont(
+          Future.value(
+            ByteData.sublistView(
+              File('assets/fonts/PlusJakartaSans-$w.ttf').readAsBytesSync(),
+            ),
+          ),
+        );
+      }
+      await loader.load();
+    });
+    tearDown(() => setAppLanguage(AppLanguage.it));
+
+    test('riduce solo quando serve', () {
+      expect(navLabelFit(widest: 60, slot: 69), 1);
+      expect(navLabelFit(widest: 80, slot: 64), closeTo(0.8, 1e-9));
+    });
+
+    for (final language in AppLanguage.values) {
+      for (final (width, scale) in [(375.0, 1.0), (320.0, 1.0), (375.0, 1.3)]) {
+        testWidgets('${language.name}, ${width.toInt()} px, testo x$scale', (
+          tester,
+        ) async {
+          setAppLanguage(language);
+          late TextScaler scaler;
+          late TextStyle style;
+          await tester.pumpWidget(
+            MediaQuery(
+              data: MediaQueryData(
+                size: Size(width, 800),
+                textScaler: TextScaler.linear(scale),
+              ),
+              child: MaterialApp(
+                theme: AppTheme.light,
+                home: Builder(
+                  builder: (context) {
+                    scaler = navLabelScaler(context, kDefaultTabOrder);
+                    style = Theme.of(context).navigationBarTheme.labelTextStyle!
+                        .resolve({WidgetState.selected})!;
+                    return const SizedBox();
+                  },
+                ),
+              ),
+            ),
+          );
+          final slot = width / kDefaultTabOrder.length - kNavLabelMargin;
+          for (final tab in kDefaultTabOrder) {
+            final painter = TextPainter(
+              text: TextSpan(text: tab.label, style: style),
+              textDirection: TextDirection.ltr,
+              textScaler: scaler,
+            )..layout();
+            expect(
+              painter.width,
+              lessThanOrEqualTo(slot + 0.01),
+              reason: tab.label,
+            );
+            painter.dispose();
+          }
+          // Su un telefono normale, testo normale: nessuna riduzione.
+          if (width == 375 && scale == 1) {
+            expect(scaler.scale(100), 100);
+          }
+        });
+      }
+    }
   });
 }
 

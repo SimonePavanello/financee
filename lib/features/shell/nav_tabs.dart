@@ -31,6 +31,45 @@ enum AppTab {
   final IconData selectedIcon;
 }
 
+/// Margine lasciato a ogni etichetta della barra in basso.
+const kNavLabelMargin = 6.0;
+
+/// Fattore (al massimo 1) per cui ridurre le etichette perché la più larga,
+/// [widest], stia su una riga nello spazio di una scheda, [slot].
+double navLabelFit({required double widest, required double slot}) =>
+    widest <= slot || widest <= 0 ? 1 : slot / widest;
+
+/// Scala del testo per le etichette della barra in basso: quella del
+/// sistema (con lo stesso limite della barra), ridotta se un'etichetta
+/// andrebbe a capo (schermi stretti, testo grande, parole lunghe).
+TextScaler navLabelScaler(BuildContext context, List<AppTab> order) {
+  final media = MediaQuery.of(context);
+  final scaler = media.textScaler.clamp(maxScaleFactor: 1.3);
+  final style = Theme.of(
+    context,
+  ).navigationBarTheme.labelTextStyle?.resolve({WidgetState.selected});
+  var widest = 0.0;
+  for (final tab in order) {
+    final painter = TextPainter(
+      text: TextSpan(text: tab.label, style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+      maxLines: 1,
+    )..layout();
+    widest = widest < painter.width ? painter.width : widest;
+    painter.dispose();
+  }
+  final width = media.size.width - media.padding.horizontal;
+  final fit = navLabelFit(
+    widest: widest,
+    slot: width / order.length - kNavLabelMargin,
+  );
+  if (fit == 1) return scaler;
+  // Il testo non si restringe in modo esattamente proporzionale (i glifi si
+  // arrotondano): un po' di margine in più.
+  return TextScaler.linear(scaler.scale(100) / 100 * fit * 0.96);
+}
+
 /// Ordine predefinito delle schede.
 const kDefaultTabOrder = AppTab.values;
 
