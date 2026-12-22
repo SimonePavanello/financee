@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/utils/category_style.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/app_database.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 import '../../widgets/category_widgets.dart';
 import '../../widgets/common.dart';
@@ -101,21 +102,21 @@ class _DebtEditorSheetState extends ConsumerState<DebtEditorSheet> {
     final count = _countValue;
     final paidBefore = _paidBeforeValue;
     setState(() {
-      _nameError = name.isEmpty ? 'Dai un nome al debito' : null;
+      _nameError = name.isEmpty ? l10n.nameTheDebt : null;
       if (_isInstallments) {
         _amountError = null;
         _installmentError = installment == null || installment <= 0
-            ? 'Inserisci l\'importo della rata'
+            ? l10n.enterInstallmentAmount
             : null;
         _countError = count == null || count < 1
-            ? 'Inserisci quante rate sono in tutto'
+            ? l10n.enterInstallmentCount
             : null;
         _paidBeforeError = count != null && paidBefore > count
-            ? 'Non possono essere più delle rate totali'
+            ? l10n.cannotExceedTotalInstallments
             : null;
       } else {
         _amountError = amount == null || amount <= 0
-            ? 'Inserisci un importo maggiore di zero'
+            ? l10n.enterAmountAboveZero
             : null;
         _installmentError = _countError = _paidBeforeError = null;
       }
@@ -179,7 +180,7 @@ class _DebtEditorSheetState extends ConsumerState<DebtEditorSheet> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              _isNew ? 'Nuovo debito' : 'Modifica debito',
+              _isNew ? l10n.newDebt : l10n.editDebt,
               style: theme.textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.w800,
               ),
@@ -198,7 +199,7 @@ class _DebtEditorSheetState extends ConsumerState<DebtEditorSheet> {
                     valueListenable: _name,
                     builder: (context, value, _) => Text(
                       value.text.trim().isEmpty
-                          ? 'Anteprima'
+                          ? l10n.preview
                           : value.text.trim(),
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w700,
@@ -213,15 +214,15 @@ class _DebtEditorSheetState extends ConsumerState<DebtEditorSheet> {
             ),
             const SizedBox(height: 20),
             SegmentedButton<DebtKind>(
-              segments: const [
+              segments: [
                 ButtonSegment(
                   value: DebtKind.amount,
-                  label: Text('Importo totale'),
+                  label: Text(l10n.totalAmountLabel),
                   icon: Icon(Icons.payments_rounded),
                 ),
                 ButtonSegment(
                   value: DebtKind.installments,
-                  label: Text('A rate'),
+                  label: Text(l10n.inInstallments),
                   icon: Icon(Icons.calendar_month_rounded),
                 ),
               ],
@@ -231,18 +232,12 @@ class _DebtEditorSheetState extends ConsumerState<DebtEditorSheet> {
             const SizedBox(height: 10),
             Text(
               _isInstallments
-                  ? 'Per prestiti e finanziamenti: indichi la rata, quante '
-                        'sono e quante ne hai già pagate. Ogni spesa '
-                        'collegata paga le rate successive. Gli interessi '
-                        'non si calcolano: il totale è rata × numero di rate.'
-                  : 'Per gli acquisti divisi in poche rate, come PayPal in '
-                        '3 rate o Klarna, o per soldi da restituire a '
-                        'qualcuno: indichi il totale e ogni spesa collegata '
-                        'lo riduce.',
+                  ? l10n.installmentsDebtHelp
+                  : l10n.amountDebtHelp,
               style: muted,
             ),
             const SizedBox(height: 20),
-            const _Label('Nome'),
+            _Label(l10n.name),
             TextField(
               controller: _name,
               autofocus: _isNew,
@@ -250,8 +245,8 @@ class _DebtEditorSheetState extends ConsumerState<DebtEditorSheet> {
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
                 hintText: _isInstallments
-                    ? 'Es. Prestito auto, Mutuo, Finanziamento divano'
-                    : 'Es. PayPal in 3 rate, Klarna, Soldi da Marco',
+                    ? l10n.installmentDebtNameHint
+                    : l10n.amountDebtNameHint,
                 errorText: _nameError,
                 counterText: '',
               ),
@@ -261,7 +256,7 @@ class _DebtEditorSheetState extends ConsumerState<DebtEditorSheet> {
             ),
             const SizedBox(height: 16),
             if (_isInstallments) ...[
-              const _Label('Importo della rata'),
+              _Label(l10n.installmentAmount),
               TextField(
                 controller: _installment,
                 keyboardType: const TextInputType.numberWithOptions(
@@ -269,7 +264,7 @@ class _DebtEditorSheetState extends ConsumerState<DebtEditorSheet> {
                 ),
                 inputFormatters: [_moneyFormatter],
                 decoration: InputDecoration(
-                  hintText: '0,00',
+                  hintText: centsToInput(0),
                   prefixText: '$currencySymbol ',
                   errorText: _installmentError,
                 ),
@@ -283,7 +278,7 @@ class _DebtEditorSheetState extends ConsumerState<DebtEditorSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const _Label('Numero di rate'),
+                        _Label(l10n.installmentCount),
                         TextField(
                           controller: _count,
                           keyboardType: TextInputType.number,
@@ -292,7 +287,7 @@ class _DebtEditorSheetState extends ConsumerState<DebtEditorSheet> {
                             LengthLimitingTextInputFormatter(3),
                           ],
                           decoration: InputDecoration(
-                            hintText: 'Es. 60',
+                            hintText: l10n.installmentCountHint,
                             errorText: _countError,
                             errorMaxLines: 2,
                           ),
@@ -309,7 +304,7 @@ class _DebtEditorSheetState extends ConsumerState<DebtEditorSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const _Label('Rate già pagate'),
+                        _Label(l10n.installmentsAlreadyPaid),
                         TextField(
                           controller: _paidBefore,
                           keyboardType: TextInputType.number,
@@ -332,8 +327,7 @@ class _DebtEditorSheetState extends ConsumerState<DebtEditorSheet> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Le rate già pagate sono quelle saldate prima di '
-                'registrarle qui: contano come restituite.',
+                l10n.alreadyPaidHelp,
                 style: muted,
               ),
               _InstallmentsPreview(
@@ -342,7 +336,7 @@ class _DebtEditorSheetState extends ConsumerState<DebtEditorSheet> {
                 paidBefore: _paidBeforeValue,
               ),
             ] else ...[
-              const _Label('Importo da restituire'),
+              _Label(l10n.amountToRepay),
               TextField(
                 controller: _amount,
                 keyboardType: const TextInputType.numberWithOptions(
@@ -350,12 +344,11 @@ class _DebtEditorSheetState extends ConsumerState<DebtEditorSheet> {
                 ),
                 inputFormatters: [_moneyFormatter],
                 decoration: InputDecoration(
-                  hintText: '0,00',
+                  hintText: centsToInput(0),
                   prefixText: '$currencySymbol ',
                   errorText: _amountError,
                   helperText:
-                      'Quanto devi restituire in tutto. Ogni spesa che '
-                      'colleghi al debito lo riduce, fino a estinguerlo.',
+                      l10n.amountToRepayHelp,
                   helperMaxLines: 2,
                 ),
                 onChanged: (_) {
@@ -366,7 +359,7 @@ class _DebtEditorSheetState extends ConsumerState<DebtEditorSheet> {
               ),
             ],
             const SizedBox(height: 20),
-            const _Label('Colore'),
+            _Label(l10n.color),
             Wrap(
               spacing: 10,
               runSpacing: 10,
@@ -380,7 +373,7 @@ class _DebtEditorSheetState extends ConsumerState<DebtEditorSheet> {
               ],
             ),
             const SizedBox(height: 20),
-            const _Label('Icona'),
+            _Label(l10n.icon),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -396,7 +389,7 @@ class _DebtEditorSheetState extends ConsumerState<DebtEditorSheet> {
             ),
             const SizedBox(height: 28),
             GradientButton(
-              label: _isNew ? 'Crea debito' : 'Salva modifiche',
+              label: _isNew ? l10n.createDebt : l10n.saveChanges,
               icon: Icons.check_rounded,
               loading: _saving,
               onPressed: _save,
@@ -439,12 +432,8 @@ class _InstallmentsPreview extends StatelessWidget {
         ),
         child: Text(
           left == 0
-              ? 'Totale ${formatMoney(rate * n)}: tutte le $n rate sono già '
-                    'pagate, il debito risulterà estinto.'
-              : 'Totale ${formatMoney(rate * n)}'
-                    '${paidBefore > 0 ? ', già pagati ${formatMoney(rate * paidBefore)}' : ''}'
-                    '. Restano ${formatMoney(rate * left)} in '
-                    '${left == 1 ? '1 rata' : '$left rate'}.',
+              ? l10n.debtTotalAllPaid(formatMoney(rate * n), n)
+              : l10n.debtTotalSummary(formatMoney(rate * n), paidBefore > 0 ? l10n.alreadyPaidAmount(formatMoney(rate * paidBefore)) : '', formatMoney(rate * left), plural(left, l10n.installmentOne, l10n.installmentMany)),
           style: theme.textTheme.bodyMedium,
         ),
       ),

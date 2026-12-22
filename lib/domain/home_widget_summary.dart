@@ -1,6 +1,7 @@
 import '../core/utils/formatters.dart';
 import '../data/app_database.dart';
 import '../data/models.dart';
+import '../l10n/l10n.dart';
 import 'analytics.dart';
 import 'budgets.dart';
 import 'recurring_expenses.dart';
@@ -18,8 +19,8 @@ const kWidgetUpcomingDays = 31;
 const kWidgetAddExpenseUrl = 'financee://spesa/nuova';
 
 /// Riepilogo letto dai widget della schermata Home (iOS e Android), che non
-/// possono leggere il database. Tutti i testi sono già formattati in
-/// italiano; con [hidden] gli importi sono sostituiti da [hiddenAmount], come
+/// possono leggere il database. Tutti i testi sono già formattati nella
+/// lingua dell'app, etichette comprese (`labels`); con [hidden] gli importi sono sostituiti da [hiddenAmount], come
 /// nell'app con «Nascondi i saldi all'apertura».
 Map<String, Object?> homeWidgetJson({
   required DateTime now,
@@ -77,12 +78,20 @@ Map<String, Object?> homeWidgetJson({
         {
           'name': o.item.expense.name,
           'when': o.status == OccurrenceStatus.pending
-              ? 'Da confermare'
+              ? l10n.toConfirm
               : formatShortDate(o.date),
           'amount': money(o.amountCents),
           'pending': o.status == OccurrenceStatus.pending,
         },
     ],
     'add_url': kWidgetAddExpenseUrl,
+    'labels': {
+      'total_balance': l10n.widgetTotalBalance,
+      'expenses': l10n.expensesPlural,
+      'income': l10n.incomePlural,
+      'budgets': l10n.widgetBudgets,
+      'upcoming': l10n.widgetUpcoming,
+      'add': l10n.widgetAddExpense,
+    },
   };
 }

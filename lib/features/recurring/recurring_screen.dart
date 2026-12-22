@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../domain/recurring_expenses.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 import '../../widgets/category_widgets.dart';
 import '../../widgets/common.dart';
@@ -32,11 +33,11 @@ class RecurringExpensesScreen extends ConsumerWidget {
       initialIndex: initialTab,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Spese ricorrenti'),
-          bottom: const TabBar(
+          title: Text(l10n.recurringExpenses),
+          bottom: TabBar(
             tabs: [
-              Tab(text: 'Elenco', icon: Icon(Icons.view_list_rounded)),
-              Tab(text: 'Calendario', icon: Icon(Icons.calendar_month_rounded)),
+              Tab(text: l10n.list, icon: Icon(Icons.view_list_rounded)),
+              Tab(text: l10n.calendar, icon: Icon(Icons.calendar_month_rounded)),
             ],
           ),
         ),
@@ -44,7 +45,7 @@ class RecurringExpensesScreen extends ConsumerWidget {
           heroTag: 'add-recurring',
           onPressed: () => showRecurringExpenseEditor(context),
           icon: const Icon(Icons.add_rounded),
-          label: const Text('Nuova'),
+          label: Text(l10n.newFeminine),
         ),
         body: async.when(
           skipLoadingOnReload: true,
@@ -78,16 +79,14 @@ class _RecurringList extends StatelessWidget {
         child: SingleChildScrollView(
           child: EmptyState(
             icon: Icons.event_repeat_rounded,
-            title: 'Nessuna spesa ricorrente',
+            title: l10n.noRecurringExpenses,
             message:
-                'Aggiungi affitto, bollette e abbonamenti: alle scadenze la '
-                'spesa si registra da sola o dopo una tua conferma, e puoi '
-                'ricevere un promemoria qualche giorno prima.',
+                l10n.recurringEmptyMessage,
             actions: [
               FilledButton.icon(
                 onPressed: () => showRecurringExpenseEditor(context),
                 icon: const Icon(Icons.add_rounded),
-                label: const Text('Aggiungi spesa ricorrente'),
+                label: Text(l10n.addRecurringExpense),
               ),
             ],
           ),
@@ -110,9 +109,9 @@ class _RecurringList extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SectionHeader(
-                title: plural(active.length, 'spesa attiva', 'spese attive'),
-                subtitle: 'Circa ${formatMoney(monthly)} al mese',
-                hiddenSubtitle: 'Circa $kHiddenAmount al mese',
+                title: plural(active.length, l10n.activeExpenseOne, l10n.activeExpenseMany),
+                subtitle: l10n.aboutPerMonth(formatMoney(monthly)),
+                hiddenSubtitle: l10n.aboutPerMonth(kHiddenAmount),
                 trailing: const PrivacyToggleButton(size: 20),
               ),
               if (pending.isNotEmpty) ...[
@@ -124,10 +123,10 @@ class _RecurringList extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       SectionHeader(
-                        title: 'Da confermare',
+                        title: l10n.toConfirm,
                         subtitle: pending.length == 1
-                            ? 'Una scadenza è arrivata'
-                            : '${pending.length} scadenze sono arrivate',
+                            ? l10n.oneDueArrived
+                            : l10n.duesArrived(pending.length),
                       ),
                       const SizedBox(height: 4),
                       for (final (i, o) in pending.indexed) ...[
@@ -150,9 +149,9 @@ class _RecurringList extends StatelessWidget {
               ],
               if (ended.isNotEmpty) ...[
                 gap,
-                const SectionHeader(
-                  title: 'Terminate',
-                  subtitle: 'Non hanno più scadenze',
+                SectionHeader(
+                  title: l10n.ended,
+                  subtitle: l10n.noMoreDues,
                 ),
                 const SizedBox(height: 12),
                 AppCard(
@@ -210,11 +209,11 @@ class RecurringExpenseTile extends ConsumerWidget {
     final details = [
       e.frequency.shortLabel,
       if (next != null)
-        'prossima ${formatShortDate(next)} (${dueLabel(next, today)})'
+        l10n.nextDue(formatShortDate(next), dueLabel(next, today))
       else if (item.endedByDebt)
-        'debito saldato'
+        l10n.debtPaidOff
       else if (e.endDate != null)
-        'terminata il ${formatShortDate(e.endDate!)}',
+        l10n.endedOn(formatShortDate(e.endDate!)),
     ].join(' · ');
     final reminder = e.reminderDaysBefore;
     final debt = item.debt;
@@ -253,7 +252,7 @@ class RecurringExpenseTile extends ConsumerWidget {
                         icon: e.autoRecord
                             ? Icons.bolt_rounded
                             : Icons.touch_app_rounded,
-                        text: e.autoRecord ? 'Automatica' : 'Con conferma',
+                        text: e.autoRecord ? l10n.automatic : l10n.withConfirmation,
                       ),
                       if (reminder != null)
                         _Badge(
@@ -265,8 +264,7 @@ class RecurringExpenseTile extends ConsumerWidget {
                           icon: Icons.account_balance_outlined,
                           text: debt.isPaidOff
                               ? debt.debt.name
-                              : '${debt.debt.name}: restano '
-                                    '${hidden ? kHiddenAmount : formatMoney(debt.remainingCents)}',
+                              : l10n.debtRemaining(debt.debt.name, hidden ? kHiddenAmount : formatMoney(debt.remainingCents)),
                         ),
                     ],
                   ),
@@ -384,12 +382,11 @@ class _RecurringCalendarState extends State<_RecurringCalendar> {
               const SizedBox(height: 8),
               SensitiveText(
                 visibleText: days.isEmpty
-                    ? 'Nessuna scadenza in questo mese.'
-                    : 'In tutto ${formatMoney(monthTotal)} in '
-                          '${plural(days.values.expand((l) => l).length, 'scadenza', 'scadenze')}.',
+                    ? l10n.noDuesThisMonth
+                    : l10n.monthDuesTotal(formatMoney(monthTotal), plural(days.values.expand((l) => l).length, l10n.dueOne, l10n.dueMany)),
                 hiddenText: days.isEmpty
-                    ? 'Nessuna scadenza in questo mese.'
-                    : 'In tutto $kHiddenAmount.',
+                    ? l10n.noDuesThisMonth
+                    : l10n.inTotal(kHiddenAmount),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -404,7 +401,7 @@ class _RecurringCalendarState extends State<_RecurringCalendar> {
               const SizedBox(height: 8),
               if (selected.isEmpty)
                 Text(
-                  'Nessuna spesa ricorrente in questo giorno.',
+                  l10n.noRecurringThisDay,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -536,7 +533,7 @@ class _DayCell extends StatelessWidget {
       selected: isSelected,
       label:
           '${formatDayHeader(day)}'
-          '${n == 0 ? '' : ', ${plural(n, 'scadenza', 'scadenze')}'}',
+          '${n == 0 ? '' : ', ${plural(n, l10n.dueOne, l10n.dueMany)}'}',
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),

@@ -5,6 +5,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/sample_data.dart';
 import '../../domain/analytics.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 import '../../widgets/common.dart';
 import '../assistant/assistant_providers.dart';
@@ -223,10 +224,10 @@ class _Header extends ConsumerWidget {
 
   String _greeting() {
     final h = DateTime.now().hour;
-    if (h < 6) return 'Buonanotte';
-    if (h < 13) return 'Buongiorno';
-    if (h < 18) return 'Buon pomeriggio';
-    return 'Buonasera';
+    if (h < 6) return l10n.goodNight;
+    if (h < 13) return l10n.goodMorning;
+    if (h < 18) return l10n.goodAfternoon;
+    return l10n.goodEvening;
   }
 
   @override
@@ -242,7 +243,7 @@ class _Header extends ConsumerWidget {
         ),
         const SizedBox(height: 2),
         Text(
-          'La tua panoramica',
+          l10n.yourOverview,
           style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
         ),
       ],
@@ -251,7 +252,7 @@ class _Header extends ConsumerWidget {
     // oltre la soglia si vede sul pulsante.
     final budgetAlerts = ref.watch(budgetAlertCountProvider);
     final settings = IconButton.filledTonal(
-      tooltip: 'Impostazioni',
+      tooltip: l10n.settings,
       onPressed: () => Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => const SettingsScreen()),
       ),
@@ -271,7 +272,7 @@ class _Header extends ConsumerWidget {
       children: [
         if (wide && ref.watch(assistantConnectedProvider)) ...[
           IconButton.filledTonal(
-            tooltip: 'Assistente',
+            tooltip: l10n.assistant,
             onPressed: () => openVoiceAssistant(context, ref),
             icon: const Icon(Icons.auto_awesome_rounded),
           ),
@@ -322,7 +323,7 @@ class _WelcomeCardState extends ConsumerState<_WelcomeCard> {
     final n = await insertSampleData(ref.read(databaseProvider));
     if (mounted) setState(() => _loading = false);
     messenger.showSnackBar(
-      SnackBar(content: Text('Aggiunti $n movimenti di esempio')),
+      SnackBar(content: Text(l10n.sampleTransactionsAdded(n))),
     );
   }
 
@@ -332,14 +333,14 @@ class _WelcomeCardState extends ConsumerState<_WelcomeCard> {
       color: AppColors.indigo.withValues(alpha: 0.06),
       child: EmptyState(
         icon: Icons.auto_awesome_rounded,
-        title: 'Benvenuto!',
+        title: l10n.welcome,
         message:
-            'Registra il tuo primo movimento oppure esplora l\'app con sei mesi di dati di esempio.',
+            l10n.welcomeMessage,
         actions: [
           FilledButton.icon(
             onPressed: () => openTransactionForm(context),
             icon: const Icon(Icons.add_rounded),
-            label: const Text('Aggiungi movimento'),
+            label: Text(l10n.addTransaction),
           ),
           OutlinedButton.icon(
             onPressed: _loading ? null : _loadSample,
@@ -349,7 +350,7 @@ class _WelcomeCardState extends ConsumerState<_WelcomeCard> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.science_rounded),
-            label: const Text('Dati di esempio'),
+            label: Text(l10n.sampleData),
           ),
         ],
       ),

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../domain/debts.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 import '../../widgets/category_widgets.dart';
 import '../../widgets/common.dart';
@@ -95,8 +96,8 @@ class DebtProgressTile extends StatelessWidget {
                         if (paidOff)
                           Text(
                             summary.isInstallments
-                                ? 'Estinto · ${summary.installmentCount} rate'
-                                : 'Estinto · ${plural(summary.paymentCount, 'pagamento', 'pagamenti')}',
+                                ? l10n.paidOffInstallments(summary.installmentCount)
+                                : l10n.paidOffPayments(plural(summary.paymentCount, l10n.paymentOne, l10n.paymentMany)),
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: AppColors.income,
                               fontWeight: FontWeight.w700,
@@ -105,11 +106,9 @@ class DebtProgressTile extends StatelessWidget {
                         else if (summary.isInstallments)
                           SensitiveText(
                             visibleText:
-                                '${installmentsLabel(summary)} · restano '
-                                '${formatMoney(summary.remainingCents)}',
+                                l10n.installmentsRemaining(installmentsLabel(summary), formatMoney(summary.remainingCents)),
                             hiddenText:
-                                '${installmentsLabel(summary)} · restano '
-                                '$kHiddenAmount',
+                                l10n.installmentsRemaining(installmentsLabel(summary), kHiddenAmount),
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: muted,
                             ),
@@ -117,9 +116,8 @@ class DebtProgressTile extends StatelessWidget {
                         else
                           SensitiveText(
                             visibleText:
-                                'Restano ${formatMoney(summary.remainingCents)} '
-                                'su ${formatMoney(summary.amountCents)}',
-                            hiddenText: 'Restano $kHiddenAmount',
+                                l10n.remainingOf(formatMoney(summary.remainingCents), formatMoney(summary.amountCents)),
+                            hiddenText: l10n.remaining(kHiddenAmount),
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: muted,
                             ),
@@ -192,19 +190,19 @@ class DebtsSection extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionHeader(
-          title: 'Debiti',
+          title: l10n.debts,
           subtitle: debts.isEmpty
-              ? 'Prestiti e rate da restituire'
+              ? l10n.debtsSubtitleEmpty
               : remaining == 0
-              ? 'Tutti estinti'
-              : 'Restano ${formatMoney(remaining)} da restituire',
+              ? l10n.allPaidOff
+              : l10n.remainingToRepay(formatMoney(remaining)),
           hiddenSubtitle: debts.isEmpty || remaining == 0
               ? null
-              : 'Restano $kHiddenAmount da restituire',
+              : l10n.remainingToRepay(kHiddenAmount),
           trailing: TextButton.icon(
             onPressed: () => showDebtEditor(context),
             icon: const Icon(Icons.add_rounded),
-            label: const Text('Nuovo debito'),
+            label: Text(l10n.newDebt),
           ),
         ),
         const SizedBox(height: 12),
@@ -220,8 +218,7 @@ class DebtsSection extends ConsumerWidget {
                 const SizedBox(width: 14),
                 Expanded(
                   child: Text(
-                    'Crea un debito (es. un prestito) e collega le spese con '
-                    'cui lo restituisci: vedrai quanto manca per estinguerlo.',
+                    l10n.debtsEmptyMessage,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -256,9 +253,9 @@ class DebtsOverviewCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SectionHeader(
-            title: 'Debiti',
-            subtitle: 'Restano ${formatMoney(remaining)} da restituire',
-            hiddenSubtitle: 'Restano $kHiddenAmount da restituire',
+            title: l10n.debts,
+            subtitle: l10n.remainingToRepay(formatMoney(remaining)),
+            hiddenSubtitle: l10n.remainingToRepay(kHiddenAmount),
             trailing: const PrivacyToggleButton(size: 20),
           ),
           const SizedBox(height: 4),
@@ -325,7 +322,7 @@ class DebtPicker extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
             child: Text(
-              'Nessuno',
+              l10n.noneMasculine,
               style: theme.textTheme.bodyMedium?.copyWith(
                 fontWeight: selectedId == null
                     ? FontWeight.w700
@@ -359,22 +356,22 @@ class DebtPicker extends StatelessWidget {
                     ),
                     if (d.isPaidOff)
                       Text(
-                        'Estinto',
+                        l10n.paidOff,
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: AppColors.income,
                         ),
                       )
                     else if (d.isInstallments)
                       Text(
-                        'Restano ${plural(d.remainingInstallments, 'rata', 'rate')}',
+                        l10n.installmentsLeft(plural(d.remainingInstallments, l10n.installmentOne, l10n.installmentMany)),
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),
                       )
                     else
                       SensitiveText(
-                        visibleText: 'Restano ${formatMoney(d.remainingCents)}',
-                        hiddenText: 'Restano $kHiddenAmount',
+                        visibleText: l10n.remaining(formatMoney(d.remainingCents)),
+                        hiddenText: l10n.remaining(kHiddenAmount),
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),
@@ -402,7 +399,7 @@ class DebtPicker extends StatelessWidget {
                   color: scheme.onSurfaceVariant,
                 ),
                 const SizedBox(width: 6),
-                Text('Nuovo debito', style: theme.textTheme.bodyMedium),
+                Text(l10n.newDebt, style: theme.textTheme.bodyMedium),
               ],
             ),
           ),

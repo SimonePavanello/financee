@@ -6,6 +6,7 @@ import '../../core/utils/formatters.dart';
 import '../../data/app_database.dart';
 import '../../data/models.dart';
 import '../../domain/salary.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 
 /// Una voce in modifica nell'editor del profilo (non ancora salvata).
@@ -114,7 +115,7 @@ class _SalaryItemSheetState extends ConsumerState<_SalaryItemSheet> {
   void _save() {
     final cents = parseAmountToCents(_amount.text);
     if (cents == null || cents <= 0) {
-      setState(() => _amountError = 'Inserisci un importo maggiore di zero');
+      setState(() => _amountError = l10n.enterAmountAboveZero);
       return;
     }
     Navigator.of(context).pop(
@@ -160,21 +161,21 @@ class _SalaryItemSheetState extends ConsumerState<_SalaryItemSheet> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              widget.existing == null ? 'Nuova voce' : 'Modifica voce',
+              widget.existing == null ? l10n.newItem : l10n.editItem,
               style: theme.textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.w800,
               ),
             ),
             const SizedBox(height: 16),
-            const _Label('Voci fisse (RAL)'),
+            _Label(l10n.fixedItemsRal),
             kindChips(true),
             const SizedBox(height: 16),
-            const _Label('Variabili e benefit (RAT)'),
+            _Label(l10n.variablesAndBenefitsRat),
             kindChips(false),
             const SizedBox(height: 10),
             Text(_kind.hint, style: muted),
             const SizedBox(height: 20),
-            const _Label('Importo lordo'),
+            _Label(l10n.grossAmount),
             TextField(
               controller: _amount,
               keyboardType: const TextInputType.numberWithOptions(
@@ -183,7 +184,7 @@ class _SalaryItemSheetState extends ConsumerState<_SalaryItemSheet> {
               inputFormatters: [_moneyFormatter],
               decoration: InputDecoration(
                 prefixText: '$currencySymbol ',
-                hintText: '0,00',
+                hintText: centsToInput(0),
                 errorText: _amountError,
               ),
               onChanged: (_) {
@@ -197,8 +198,7 @@ class _SalaryItemSheetState extends ConsumerState<_SalaryItemSheet> {
                 child: TextButton.icon(
                   icon: const Icon(Icons.restaurant_rounded, size: 18),
                   label: Text(
-                    'Usa i buoni ricevuti negli ultimi 12 mesi: '
-                    '${formatMoney(vouchers)}',
+                    l10n.useVouchersLast12Months(formatMoney(vouchers)),
                   ),
                   onPressed: () => setState(() {
                     _amount.text = centsToInput(vouchers);
@@ -209,7 +209,7 @@ class _SalaryItemSheetState extends ConsumerState<_SalaryItemSheet> {
               ),
             ],
             const SizedBox(height: 16),
-            const _Label('Ogni quanto'),
+            _Label(l10n.howOften),
             SegmentedButton<SalaryItemFrequency>(
               segments: [
                 for (final f in SalaryItemFrequency.values)
@@ -221,14 +221,13 @@ class _SalaryItemSheetState extends ConsumerState<_SalaryItemSheet> {
             const SizedBox(height: 8),
             Text(switch (_frequency) {
               SalaryItemFrequency.perPayment =>
-                'L\'importo di una mensilità: si moltiplica per le '
-                    'mensilità (13ª e 14ª comprese).',
+                l10n.perPaymentHelp,
               SalaryItemFrequency.monthly =>
-                'L\'importo di un mese: si moltiplica per 12.',
-              SalaryItemFrequency.yearly => 'Il totale di un anno.',
+                l10n.perMonthHelp,
+              SalaryItemFrequency.yearly => l10n.perYearHelp,
             }, style: muted),
             const SizedBox(height: 16),
-            const _Label('Descrizione (facoltativa)'),
+            _Label(l10n.descriptionOptional),
             TextField(
               controller: _label,
               maxLength: 60,
@@ -242,7 +241,7 @@ class _SalaryItemSheetState extends ConsumerState<_SalaryItemSheet> {
             FilledButton(
               onPressed: _save,
               child: Text(
-                widget.existing == null ? 'Aggiungi voce' : 'Salva voce',
+                widget.existing == null ? l10n.addItem : l10n.saveItem,
               ),
             ),
           ],

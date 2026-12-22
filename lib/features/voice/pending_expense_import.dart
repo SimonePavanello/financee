@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/app_database.dart';
 import '../../domain/pending_expenses.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 import '../assistant/assistant_providers.dart';
 import '../assistant/expense_text_reader.dart';
@@ -41,12 +42,12 @@ class ExpenseImportResult {
     final parts = [
       if (added.isNotEmpty)
         added.length == 1
-            ? '1 spesa aggiunta$from'
-            : '${added.length} spese aggiunte$from',
+            ? l10n.oneExpenseAdded(from)
+            : l10n.expensesAdded(added.length, from),
       if (incomplete.isNotEmpty)
         incomplete.length == 1
-            ? '1 spesa da completare'
-            : '${incomplete.length} spese da completare',
+            ? l10n.oneExpenseToComplete
+            : l10n.expensesToComplete(incomplete.length),
     ];
     return parts.join(', ');
   }

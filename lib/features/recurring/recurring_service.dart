@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../domain/recurring_expenses.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 import '../budgets/budget_alerts.dart' show budgetNotificationsSupported;
 
@@ -73,12 +74,12 @@ class LocalRecurringReminders implements RecurringReminderScheduler {
       // Un ritardo di qualche minuto va bene: niente permesso per le
       // sveglie esatte.
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      notificationDetails: const NotificationDetails(
+      notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           'recurring',
-          'Spese ricorrenti',
+          l10n.recurringExpenses,
           channelDescription:
-              'Promemoria delle scadenze delle spese ricorrenti.',
+              l10n.recurringChannelDescription,
           importance: Importance.high,
           priority: Priority.high,
         ),
@@ -164,8 +165,8 @@ Future<void> runRecurringAutoRecord(
       SnackBar(
         content: Text(
           count == 1
-              ? 'Registrata 1 spesa ricorrente'
-              : 'Registrate $count spese ricorrenti',
+              ? l10n.recordedOneRecurring
+              : l10n.recordedRecurring(count),
         ),
       ),
     );

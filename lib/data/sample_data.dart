@@ -3,7 +3,9 @@ import 'dart:math';
 import 'package:drift/drift.dart';
 
 import '../core/utils/formatters.dart';
+import '../l10n/l10n.dart';
 import 'app_database.dart';
+import 'default_categories.dart';
 
 /// Colore dell'etichetta dei dati di esempio (arancio).
 const kSampleTagColor = 0xFFF97316;
@@ -15,14 +17,23 @@ const kSampleTagColor = 0xFFF97316;
 /// Restituisce il numero di righe inserite (movimenti + trasferimenti).
 Future<int> insertSampleData(AppDatabase db, {DateTime? now}) async {
   final categories = await db.getCategories();
-  final byName = {for (final c in categories) c.name: c};
+  // Per nome italiano della categoria predefinita, in qualunque lingua sia
+  // salvata.
+  final byName = {
+    for (final d in kDefaultCategories)
+      if (categories.where((c) => c.type == d.type && d.matches(c.name))
+          case final found when found.isNotEmpty)
+        d.italianName: found.first,
+  };
   final today = now ?? DateTime.now();
   final rnd = Random(42);
 
   // Conti
   var accounts = await db.getAccounts();
   Future<int> ensureAccount(String name, String icon, int color, int initial) async {
-    final existing = accounts.where((a) => a.name == name).firstOrNull;
+    final existing = accounts
+        .where((a) => a.name.toLowerCase() == name.toLowerCase())
+        .firstOrNull;
     if (existing != null) return existing.id;
     return db.createAccount(
       name: name,
@@ -33,9 +44,24 @@ Future<int> insertSampleData(AppDatabase db, {DateTime? now}) async {
   }
 
   final main = accounts.firstOrNull?.id ??
-      await ensureAccount('Conto principale', 'bank', 0xFF6366F1, 0);
-  final cash = await ensureAccount('Contanti', 'cash', 0xFF22C55E, 8000);
-  final savings = await ensureAccount('Risparmi', 'savings', 0xFFF59E0B, 250000);
+      await ensureAccount(
+        kDefaultAccount.name,
+        kDefaultAccount.iconKey,
+        kDefaultAccount.color,
+        0,
+      );
+  final cash = await ensureAccount(
+    kCashAccount.name,
+    kCashAccount.iconKey,
+    kCashAccount.color,
+    8000,
+  );
+  final savings = await ensureAccount(
+    kSavingsAccount.name,
+    kSavingsAccount.iconKey,
+    kSavingsAccount.color,
+    250000,
+  );
   accounts = await db.getAccounts();
 
   final rows = <TransactionsCompanion>[];
@@ -56,7 +82,7 @@ Future<int> insertSampleData(AppDatabase db, {DateTime? now}) async {
         categoryId: c.id,
         accountId: account ?? main,
         date: DateTime(date.year, date.month, date.day),
-        note: Value(note),
+        note: Value(_t(note)),
       ),
     );
   }
@@ -69,7 +95,7 @@ Future<int> insertSampleData(AppDatabase db, {DateTime? now}) async {
         toAccountId: to,
         amountCents: (amount * 100).round(),
         date: DateTime(date.year, date.month, date.day),
-        note: Value(note),
+        note: Value(_t(note)),
       ),
     );
   }
@@ -80,7 +106,7 @@ Future<int> insertSampleData(AppDatabase db, {DateTime? now}) async {
 
     // Entrate
     add('Stipendio', 1950 + rnd.nextInt(120).toDouble(), day(1),
-        'Stipendio ${formatMonthName(month)}');
+        '${_t('Stipendio')} ${formatMonthName(month)}');
     if (m.isEven) {
       add('Freelance', 250 + rnd.nextInt(350).toDouble(), day(20),
           pick(['Progetto sito web', 'Consulenza', 'Logo per cliente']));
@@ -146,7 +172,7 @@ Future<int> insertSampleData(AppDatabase db, {DateTime? now}) async {
         ('Svago', 22.0, 13, 'Musei Vaticani'),
       ]) {
         add(category, amount, day(d), note);
-        romeTrip.add((day(d), note));
+        romeTrip.add((day(d), _t(note)));
       }
     }
     if (m == 4) add('Regali', 45, day(18), 'Regalo compleanno Marta', account: cash);
@@ -174,7 +200,7 @@ Future<void> _tagRomeTrip(
   ];
   if (ids.isEmpty) return;
   final tagId = await db.createTag(
-    name: 'Weekend a Roma',
+    name: _t('Weekend a Roma'),
     color: kSampleTagColor,
   );
   for (final id in ids) {
@@ -182,3 +208,37 @@ Future<void> _tagRomeTrip(
     await db.setTransactionTags(id, {...current.map((t) => t.id), tagId});
   }
 }
+
+/// Descrizioni dei dati di esempio in inglese.
+const _english = {
+  'Stipendio': 'Salary',
+  'Progetto sito web': 'Website project',
+  'Consulenza': 'Consulting',
+  'Logo per cliente': 'Client logo',
+  'Rimborso 730': 'Tax refund',
+  'Cedola BTP': 'Bond coupon',
+  'Accantonamento mensile': 'Monthly savings',
+  'Prelievo bancomat': 'ATM withdrawal',
+  'Affitto': 'Rent',
+  'Luce': 'Electricity',
+  'Gas': 'Gas',
+  'Internet fibra': 'Fibre internet',
+  'Palestra': 'Gym',
+  'Aperitivo': 'Drinks',
+  'Colazione al bar': 'Breakfast at the café',
+  'Abbonamento mezzi': 'Public transport pass',
+  'Benzina': 'Petrol',
+  'Cinema': 'Cinema',
+  'Concerto': 'Concert',
+  'Farmacia': 'Pharmacy',
+  'Treno e hotel': 'Train and hotel',
+  'Cena a Trastevere': 'Dinner in Trastevere',
+  'Musei Vaticani': 'Vatican Museums',
+  'Regalo compleanno Marta': "Marta's birthday present",
+  'Corso di inglese': 'English course',
+  'Weekend a Roma': 'Weekend in Rome',
+};
+
+/// [text] nella lingua dell'app (i nomi propri restano com'erano).
+String _t(String text) =>
+    appLanguage == AppLanguage.en ? _english[text] ?? text : text;

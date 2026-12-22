@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../l10n/l10n.dart';
 import '../../widgets/common.dart';
 import 'assistant_providers.dart';
 import 'chatgpt_logo.dart';
@@ -20,7 +21,7 @@ class AssistantSettingsCard extends ConsumerWidget {
     final model = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Modello OpenAI'),
+        title: Text(l10n.openAiModel),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -40,8 +41,8 @@ class AssistantSettingsCard extends ConsumerWidget {
             TextField(
               controller: controller,
               autocorrect: false,
-              decoration: const InputDecoration(
-                labelText: 'Oppure scrivi il nome del modello',
+              decoration: InputDecoration(
+                labelText: l10n.orTypeModelName,
               ),
               onSubmitted: (v) => Navigator.pop(context, v),
             ),
@@ -50,11 +51,11 @@ class AssistantSettingsCard extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Annulla'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, controller.text),
-            child: const Text('Salva'),
+            child: Text(l10n.save),
           ),
         ],
       ),
@@ -80,24 +81,21 @@ class AssistantSettingsCard extends ConsumerWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Scollegare l\'assistente?'),
+        title: Text(l10n.disconnectAssistantQ),
         content: Text(
           chatGpt
-              ? 'Esci dall\'account ChatGPT su questo dispositivo: l\'accesso '
-                    'viene revocato e la conversazione in corso chiusa.'
-              : 'La chiave API viene cancellata da questo dispositivo e la '
-                    'conversazione in corso chiusa. La chiave resta valida su '
-                    'OpenAI: se non ti serve più, revocala dalla dashboard.',
+              ? l10n.disconnectChatGptMessage
+              : l10n.disconnectApiKeyMessage,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Annulla'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.expense),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Scollega'),
+            child: Text(l10n.disconnect),
           ),
         ],
       ),
@@ -114,15 +112,14 @@ class AssistantSettingsCard extends ConsumerWidget {
 
     final String subtitle;
     if (chatGpt != null) {
-      final who = chatGpt.session.email ?? 'account ChatGPT';
+      final who = chatGpt.session.email ?? l10n.chatGptAccount;
       final plan = chatGpt.session.planType;
       subtitle =
-          'Collegato con ChatGPT: $who'
-          '${plan == null ? '' : ' (${_planLabel(plan)})'}';
+          l10n.connectedWithChatGpt(who, plan == null ? '' : ' (${_planLabel(plan)})');
     } else if (connection is ApiKeyConnection) {
-      subtitle = 'Collegato con una chiave API OpenAI';
+      subtitle = l10n.connectedWithApiKey;
     } else {
-      subtitle = 'Facoltativo: fai domande sui tuoi movimenti con ChatGPT';
+      subtitle = l10n.assistantOptional;
     }
 
     return AppCard(
@@ -132,7 +129,7 @@ class AssistantSettingsCard extends ConsumerWidget {
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: SectionHeader(title: 'Assistente AI', subtitle: subtitle),
+            child: SectionHeader(title: l10n.aiAssistant, subtitle: subtitle),
           ),
           const SizedBox(height: 8),
           if (connection == null)
@@ -140,33 +137,32 @@ class AssistantSettingsCard extends ConsumerWidget {
               leading: const ChatGptLogo(),
               title: Text(
                 ref.watch(chatGptLoginSupportedProvider)
-                    ? 'Collega ChatGPT'
-                    : 'Collega OpenAI',
+                    ? l10n.connectChatGpt
+                    : l10n.connectOpenAi,
               ),
               subtitle: Text(
                 ref.watch(chatGptLoginSupportedProvider)
-                    ? 'Con il tuo abbonamento Go o Plus, oppure una chiave API'
-                    : 'Con una chiave API. I dati partono solo quando fai una domanda',
+                    ? l10n.connectChatGptSubtitle
+                    : l10n.connectOpenAiSubtitle,
               ),
               onTap: () => showConnectOpenAiSheet(context),
             )
           else ...[
             ListTile(
               leading: const Icon(Icons.auto_awesome_rounded),
-              title: const Text('Apri l\'assistente'),
-              subtitle: const Text(
-                'Chiedi dove spendi di più, consigli, se puoi permetterti '
-                'una spesa. A voce: tieni premuto + e scorri verso l\'alto.',
+              title: Text(l10n.openAssistant),
+              subtitle: Text(
+                l10n.openAssistantSubtitle,
               ),
               onTap: () => openAssistant(context, ref),
             ),
             ListTile(
               leading: const Icon(Icons.memory_rounded),
-              title: const Text('Modello'),
+              title: Text(l10n.model),
               subtitle: Text(
                 chatGpt != null
                     ? ref.watch(chatGptModelProvider) ??
-                          'Scelto automaticamente'
+                          l10n.chosenAutomatically
                     : ref.watch(openAiModelProvider),
               ),
               onTap: () => chatGpt != null
@@ -179,13 +175,13 @@ class AssistantSettingsCard extends ConsumerWidget {
                 color: AppColors.expense,
               ),
               title: Text(
-                chatGpt != null ? 'Esci da ChatGPT' : 'Scollega OpenAI',
+                chatGpt != null ? l10n.signOutChatGpt : l10n.disconnectOpenAi,
                 style: const TextStyle(color: AppColors.expense),
               ),
               subtitle: Text(
                 chatGpt != null
-                    ? 'Revoca l\'accesso e cancella i token da questo dispositivo'
-                    : 'Cancella la chiave da questo dispositivo',
+                    ? l10n.revokeAccessSubtitle
+                    : l10n.deleteKeySubtitle,
               ),
               onTap: () => _disconnect(context, ref, chatGpt: chatGpt != null),
             ),
@@ -232,7 +228,7 @@ class _ChatGptModelDialogState extends ConsumerState<_ChatGptModelDialog> {
     Widget message(String text) =>
         Padding(padding: const EdgeInsets.all(24), child: Text(text));
     return AlertDialog(
-      title: const Text('Modello ChatGPT'),
+      title: Text(l10n.chatGptModel),
       contentPadding: const EdgeInsets.fromLTRB(0, 16, 0, 0),
       content: SizedBox(
         width: 360,
@@ -247,7 +243,7 @@ class _ChatGptModelDialogState extends ConsumerState<_ChatGptModelDialog> {
                 ),
                 error: (e, _) => message('$e'),
                 data: (list) => list.isEmpty
-                    ? message('OpenAI non ha restituito un elenco di modelli.')
+                    ? message(l10n.openAiNoModels)
                     : ListView(
                         shrinkWrap: true,
                         children: [
@@ -270,8 +266,8 @@ class _ChatGptModelDialogState extends ConsumerState<_ChatGptModelDialog> {
               child: TextField(
                 controller: _controller,
                 autocorrect: false,
-                decoration: const InputDecoration(
-                  labelText: 'Oppure scrivi il nome del modello',
+                decoration: InputDecoration(
+                  labelText: l10n.orTypeModelName,
                 ),
                 onSubmitted: (v) => Navigator.pop(context, v),
               ),
@@ -282,11 +278,11 @@ class _ChatGptModelDialogState extends ConsumerState<_ChatGptModelDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Annulla'),
+          child: Text(l10n.cancel),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(context, _controller.text),
-          child: const Text('Salva'),
+          child: Text(l10n.save),
         ),
       ],
     );

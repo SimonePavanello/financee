@@ -10,6 +10,7 @@ import '../../core/utils/formatters.dart';
 import '../../data/app_database.dart';
 import '../../domain/net_salary.dart';
 import '../../domain/salary.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 import '../../widgets/charts.dart';
 import '../../widgets/common.dart';
@@ -47,20 +48,19 @@ class _SalaryScreenState extends ConsumerState<SalaryScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Eliminare questo profilo?'),
+        title: Text(l10n.deleteProfileQ),
         content: Text(
-          '"${s.title}", in vigore dal ${formatDate(s.validFrom)}, e le sue '
-          'voci. I movimenti non cambiano.',
+          l10n.deleteProfileMessage(s.title, formatDate(s.validFrom)),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Annulla'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.expense),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Elimina'),
+            child: Text(l10n.delete),
           ),
         ],
       ),
@@ -87,7 +87,7 @@ class _SalaryScreenState extends ConsumerState<SalaryScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Stipendio'),
+        title: Text(l10n.salary),
         actions: const [PrivacyToggleButton(), SizedBox(width: 8)],
       ),
       floatingActionButton: selected == null
@@ -102,7 +102,7 @@ class _SalaryScreenState extends ConsumerState<SalaryScreen> {
                 if (id != null && mounted) setState(() => _selectedId = id);
               },
               icon: const Icon(Icons.add_rounded),
-              label: const Text('Nuovo profilo'),
+              label: Text(l10n.newProfile),
             ),
       body: history.isLoading && !history.hasValue
           ? const Center(child: CircularProgressIndicator())
@@ -110,16 +110,14 @@ class _SalaryScreenState extends ConsumerState<SalaryScreen> {
           ? Center(
               child: EmptyState(
                 icon: Icons.work_outline_rounded,
-                title: 'RAL e RAT',
+                title: l10n.ralAndRat,
                 message:
-                    'Inserisci il tuo contratto e le voci della busta paga: '
-                    'vedrai la retribuzione annua lorda (RAL), quella totale '
-                    'con bonus e benefit (RAT) e come cambiano nel tempo.',
+                    l10n.salaryEmptyMessage,
                 actions: [
                   FilledButton.icon(
                     onPressed: () => openSalaryProfileEditor(context),
                     icon: const Icon(Icons.add_rounded),
-                    label: const Text('Crea il profilo'),
+                    label: Text(l10n.createProfile),
                   ),
                 ],
               ),
@@ -164,20 +162,18 @@ class _SalaryScreenState extends ConsumerState<SalaryScreen> {
                       ],
                       const SizedBox(height: 16),
                       _ItemsCard(
-                        title: 'Voci fisse (RAL)',
+                        title: l10n.fixedItemsRal,
                         emptyText:
-                            'Nessuna voce fissa: aggiungi paga base, '
-                            'contingenza, superminimo…',
+                            l10n.noFixedItems,
                         items: selected.fixedItems,
                         payments: selected.profile.monthlyPayments,
                         totalCents: selected.ralCents,
                       ),
                       const SizedBox(height: 16),
                       _ItemsCard(
-                        title: 'Variabili e benefit',
+                        title: l10n.variablesAndBenefits,
                         emptyText:
-                            'Bonus, premi, buoni pasto, welfare e benefit '
-                            'si aggiungono alla RAL per la RAT.',
+                            l10n.extrasEmptyText,
                         items: selected.extraItems,
                         payments: selected.profile.monthlyPayments,
                         totalCents: selected.extrasCents,
@@ -228,23 +224,23 @@ class _HeroCard extends StatelessWidget {
     final p = s.profile;
     final details = [
       if (p.employer.trim().isNotEmpty && p.ccnl.trim().isNotEmpty)
-        'CCNL ${p.ccnl.trim()}',
+        l10n.ccnlNamed(p.ccnl.trim()),
       if (p.employer.trim().isNotEmpty && p.level.trim().isNotEmpty)
-        'livello ${p.level.trim()}',
+        l10n.levelNamed(p.level.trim()),
       p.contractType.label,
-      '${p.monthlyPayments} mensilità',
-      if (s.isPartTime) 'part-time ${p.partTimePercent}%',
-      if (p.weeklyHours != null) '${p.weeklyHours} ore a settimana',
+      l10n.monthlyPaymentsCount(p.monthlyPayments),
+      if (s.isPartTime) l10n.partTimePercent(p.partTimePercent),
+      if (p.weeklyHours != null) l10n.hoursPerWeek(p.weeklyHours!),
     ].join(' · ');
     final years = s.seniorityYears(today);
     final change = previous == null
         ? null
         : changeRatio(previous!.ralCents, s.ralCents);
     final status = s.validFrom.isAfter(today)
-        ? 'Dal ${formatDate(s.validFrom)}'
+        ? l10n.fromDate(formatDate(s.validFrom))
         : isCurrent
-        ? 'In vigore dal ${formatDate(s.validFrom)}'
-        : 'Dal ${formatDate(s.validFrom)} (precedente)';
+        ? l10n.validFromDate(formatDate(s.validFrom))
+        : l10n.fromDatePrevious(formatDate(s.validFrom));
 
     Widget figure(String label, int cents, {bool big = false}) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -302,12 +298,12 @@ class _HeroCard extends StatelessWidget {
                 ),
               ),
               IconButton(
-                tooltip: 'Modifica profilo',
+                tooltip: l10n.editProfile,
                 onPressed: onEdit,
                 icon: const Icon(Icons.edit_rounded),
               ),
               IconButton(
-                tooltip: 'Elimina profilo',
+                tooltip: l10n.deleteProfile,
                 onPressed: onDelete,
                 icon: const Icon(Icons.delete_outline_rounded),
               ),
@@ -316,20 +312,20 @@ class _HeroCard extends StatelessWidget {
           const SizedBox(height: 16),
           Row(
             children: [
-              Expanded(child: figure('RAL', s.ralCents, big: true)),
+              Expanded(child: figure(l10n.ralShort, s.ralCents, big: true)),
               const SizedBox(width: 12),
-              Expanded(child: figure('RAT', s.ratCents, big: true)),
+              Expanded(child: figure(l10n.ratShort, s.ratCents, big: true)),
             ],
           ),
           const SizedBox(height: 12),
           Row(
             children: [
-              Expanded(child: figure('Lordo mensile', s.monthlyGrossCents)),
+              Expanded(child: figure(l10n.monthlyGross, s.monthlyGrossCents)),
               const SizedBox(width: 12),
               Expanded(
                 child: s.isPartTime
-                    ? figure('RAL a tempo pieno', s.fullTimeRalCents)
-                    : figure('Variabili e benefit', s.extrasCents),
+                    ? figure(l10n.fullTimeRal, s.fullTimeRalCents)
+                    : figure(l10n.variablesAndBenefits, s.extrasCents),
               ),
             ],
           ),
@@ -337,13 +333,12 @@ class _HeroCard extends StatelessWidget {
             const SizedBox(height: 12),
             if (years != null)
               Text(
-                'Anzianità: ${years == 0 ? 'meno di un anno' : plural(years, 'anno', 'anni')} '
-                '(assunzione il ${formatDate(p.hireDate!)})',
+                l10n.seniority(years == 0 ? l10n.lessThanAYear : plural(years, l10n.yearOne, l10n.yearMany), formatDate(p.hireDate!)),
                 style: muted,
               ),
             if (change != null)
               Text(
-                'RAL ${_signedPercent(change)} rispetto al profilo precedente',
+                l10n.ralChangeVsPrevious(_signedPercent(change)),
                 style: muted?.copyWith(
                   color: change >= 0 ? AppColors.income : AppColors.expense,
                   fontWeight: FontWeight.w700,
@@ -429,11 +424,10 @@ class _BreakdownCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SectionHeader(
-            title: 'Composizione della RAT',
+            title: l10n.ratComposition,
             subtitle: summary.extrasCents > 0
-                ? 'La RAL vale il ${formatPercent(summary.ralCents / math.max(summary.ratCents, 1))} '
-                      'della RAT'
-                : 'Valori all\'anno',
+                ? l10n.ralShareOfRat(formatPercent(summary.ralCents / math.max(summary.ratCents, 1)))
+                : l10n.yearlyValues,
           ),
           const SizedBox(height: 16),
           LayoutBuilder(
@@ -488,8 +482,8 @@ class _ItemsCard extends StatelessWidget {
         children: [
           SectionHeader(
             title: title,
-            subtitle: 'Totale ${formatMoney(totalCents)} all\'anno',
-            hiddenSubtitle: 'Totale $kHiddenAmount all\'anno',
+            subtitle: l10n.totalPerYear(formatMoney(totalCents)),
+            hiddenSubtitle: l10n.totalPerYear(kHiddenAmount),
           ),
           const SizedBox(height: 8),
           if (items.isEmpty)
@@ -577,9 +571,9 @@ class _HistoryCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SectionHeader(
-            title: 'Storico',
-            subtitle: 'Aumenti, cambi di livello e di lavoro',
+          SectionHeader(
+            title: l10n.history,
+            subtitle: l10n.historySubtitle,
           ),
           const SizedBox(height: 16),
           SizedBox(
@@ -642,8 +636,7 @@ class _HistoryCard extends ConsumerWidget {
                     getTooltipColor: (_) => scheme.inverseSurface,
                     getTooltipItem: (group, groupIndex, rod, rodIndex) =>
                         BarTooltipItem(
-                          '${rodIndex == 0 ? 'RAL' : 'RAT'} '
-                          '${hidden ? kHiddenAmount : formatMoney((rod.toY * 100).round())}',
+                          l10n.ralRatTooltip(rodIndex == 0 ? l10n.ralShort : l10n.ratShort, hidden ? kHiddenAmount : formatMoney((rod.toY * 100).round())),
                           TextStyle(
                             color: scheme.onInverseSurface,
                             fontWeight: FontWeight.w700,
@@ -677,11 +670,11 @@ class _HistoryCard extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 8),
-          const Wrap(
+          Wrap(
             spacing: 16,
             children: [
-              LegendDot(color: AppColors.indigo, label: 'RAL'),
-              LegendDot(color: AppColors.income, label: 'RAT'),
+              LegendDot(color: AppColors.indigo, label: l10n.ralShort),
+              LegendDot(color: AppColors.income, label: l10n.ratShort),
             ],
           ),
           const SizedBox(height: 8),
@@ -696,8 +689,7 @@ class _HistoryCard extends ConsumerWidget {
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
               subtitle: Text(
-                'Dal ${formatDate(s.validFrom)}'
-                '${s.id == currentId ? ' · in vigore' : ''}',
+                l10n.fromDateCurrent(formatDate(s.validFrom), s.id == currentId ? l10n.inForceSuffix : ''),
                 style: muted,
               ),
               trailing: Column(
@@ -757,7 +749,7 @@ class _NetCard extends ConsumerWidget {
     );
     final e = estimate;
     final p = summary.profile;
-    final region = p.taxRegion?.label ?? 'regione non indicata';
+    final region = p.taxRegion?.label ?? l10n.regionNotSet;
 
     Widget figure(String label, int cents, {bool big = false}) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -791,10 +783,10 @@ class _NetCard extends ConsumerWidget {
     // del cuneo (che arrivano in denaro).
     final surtax = e.regionalCents + e.municipalCents + e.substituteTaxCents;
     final parts = [
-      ('Netto', math.max(0, e.netCents), _netColor),
+      (l10n.netShort, math.max(0, e.netCents), _netColor),
       ('INPS', e.inpsCents, _inpsColor),
       ('IRPEF', e.irpefCents, _irpefColor),
-      ('Addizionali', surtax, _surtaxColor),
+      (l10n.surtaxes, surtax, _surtaxColor),
     ].where((x) => x.$2 > 0).toList();
     final total = parts.fold(0, (s, x) => s + x.$2);
 
@@ -808,15 +800,15 @@ class _NetCard extends ConsumerWidget {
 
     final notes = [
       if (e.employmentDeductionCents > 0)
-        'Detrazione per lavoro dipendente: ${formatMoney(e.employmentDeductionCents)}',
+        l10n.employmentDeductionLine(formatMoney(e.employmentDeductionCents)),
       if (e.familyDeductionCents > 0)
-        'Detrazioni per familiari a carico: ${formatMoney(e.familyDeductionCents)}',
+        l10n.familyDeductionLine(formatMoney(e.familyDeductionCents)),
       if (e.cuneoDeductionCents > 0)
-        'Detrazione aggiuntiva del cuneo fiscale: ${formatMoney(e.cuneoDeductionCents)}',
+        l10n.cuneoDeductionLine(formatMoney(e.cuneoDeductionCents)),
       if (e.taxableFringeCents > 0)
-        'Fringe benefit oltre la soglia, tassati: ${formatMoney(e.taxableFringeCents)}',
+        l10n.taxableFringeLine(formatMoney(e.taxableFringeCents)),
       if (e.exemptBenefitsCents > 0)
-        'Benefit esenti, non in denaro: ${formatMoney(e.exemptBenefitsCents)}',
+        l10n.exemptBenefitsLine(formatMoney(e.exemptBenefitsCents)),
     ];
 
     return AppCard(
@@ -824,10 +816,10 @@ class _NetCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SectionHeader(
-            title: 'Netto stimato',
-            subtitle: 'Regole fiscali $kTaxRulesYear · $region',
+            title: l10n.estimatedNet,
+            subtitle: l10n.taxRulesRegion(kTaxRulesYear, region),
             trailing: IconButton(
-              tooltip: 'Dati fiscali',
+              tooltip: l10n.taxData,
               onPressed: onEdit,
               icon: const Icon(Icons.tune_rounded),
             ),
@@ -837,21 +829,18 @@ class _NetCard extends ConsumerWidget {
             children: [
               Expanded(
                 child: figure(
-                  'Netto per mensilità',
+                  l10n.netPerPayment,
                   e.netPerPaymentCents,
                   big: true,
                 ),
               ),
               const SizedBox(width: 12),
-              Expanded(child: figure('Netto all\'anno', e.netCents, big: true)),
+              Expanded(child: figure(l10n.netPerYear, e.netCents, big: true)),
             ],
           ),
           const SizedBox(height: 4),
           Text(
-            '${e.payments} mensilità con le voci fisse; in media '
-            '${hidden ? kHiddenAmount : formatMoney(e.netMonthlyCents)} al '
-            'mese con bonus e premi. Ti resta il ${formatPercent(e.netRatio)} '
-            'del lordo, aliquota IRPEF marginale ${formatPercent(e.marginalRate)}.',
+            l10n.netSummary(e.payments, hidden ? kHiddenAmount : formatMoney(e.netMonthlyCents), formatPercent(e.netRatio), formatPercent(e.marginalRate)),
             style: muted,
           ),
           if (total > 0) ...[
@@ -913,7 +902,7 @@ class _NetCard extends ConsumerWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Netto all\'anno',
+                  l10n.netPerYear,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),
@@ -933,11 +922,7 @@ class _NetCard extends ConsumerWidget {
           ],
           const SizedBox(height: 12),
           Text(
-            'Stima su un anno intero di lavoro, a regime: le addizionali in '
-            'busta paga sono quelle dell\'anno prima, trattenute da marzo a '
-            'novembre, e la tredicesima ha meno detrazioni. Non considera '
-            'altri redditi, oneri detraibili (spese mediche, mutuo…) né la '
-            'tassazione agevolata degli aumenti contrattuali.',
+            l10n.netDisclaimer,
             style: muted,
           ),
         ],
@@ -973,11 +958,10 @@ class _ReceivedCard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SectionHeader(title: 'Stipendi ricevuti'),
+            SectionHeader(title: l10n.salariesReceived),
             const SizedBox(height: 8),
             Text(
-              'Registra lo stipendio come entrata nella categoria '
-              '"Stipendio" per confrontarlo con il netto stimato.',
+              l10n.recordSalaryAsIncome,
               style: muted,
             ),
           ],
@@ -1005,8 +989,8 @@ class _ReceivedCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SectionHeader(
-            title: 'Stipendi ricevuti',
-            subtitle: 'Ultimi 12 mesi, dalla categoria Stipendio',
+            title: l10n.salariesReceived,
+            subtitle: l10n.last12MonthsSalaryCategory,
           ),
           const SizedBox(height: 16),
           SizedBox(
@@ -1100,11 +1084,11 @@ class _ReceivedCard extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 8),
-          const Wrap(
+          Wrap(
             spacing: 16,
             children: [
-              LegendDot(color: AppColors.income, label: 'Ricevuto'),
-              LegendDot(color: AppColors.indigo, label: 'Netto stimato'),
+              LegendDot(color: AppColors.income, label: l10n.received),
+              LegendDot(color: AppColors.indigo, label: l10n.estimatedNet),
             ],
           ),
           const SizedBox(height: 12),
@@ -1112,7 +1096,7 @@ class _ReceivedCard extends ConsumerWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Media al mese ricevuta',
+                  l10n.averageReceivedPerMonth,
                   style: theme.textTheme.bodyMedium,
                 ),
               ),
@@ -1129,7 +1113,7 @@ class _ReceivedCard extends ConsumerWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Netto stimato per mensilità',
+                  l10n.estimatedNetPerPayment,
                   style: theme.textTheme.bodyMedium,
                 ),
               ),
@@ -1145,10 +1129,8 @@ class _ReceivedCard extends ConsumerWidget {
             const SizedBox(height: 8),
             Text(
               diff.abs() < 0.03
-                  ? 'In linea con la stima.'
-                  : 'Ricevi in media il ${formatPercent(diff.abs())} '
-                        '${diff > 0 ? 'in più' : 'in meno'} della stima: '
-                        '${diff > 0 ? 'straordinari, rimborsi o detrazioni non inserite?' : 'addizionali dell\'anno prima, trattenute o voci mancanti?'}',
+                  ? l10n.inLineWithEstimate
+                  : (diff > 0 ? l10n.receivedMoreThanEstimate(formatPercent(diff.abs())) : l10n.receivedLessThanEstimate(formatPercent(diff.abs()))),
               style: muted?.copyWith(
                 fontWeight: FontWeight.w700,
                 color: diff.abs() < 0.03 ? AppColors.income : null,
@@ -1157,7 +1139,7 @@ class _ReceivedCard extends ConsumerWidget {
           ],
           if (normal.length < paid.length)
             Text(
-              'I mesi con tredicesima o quattordicesima non entrano nella media.',
+              l10n.extraMonthsExcluded,
               style: muted,
             ),
         ],

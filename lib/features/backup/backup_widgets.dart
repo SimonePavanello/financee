@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/backup/backup.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 import '../../widgets/common.dart';
 import '../reports/export/file_export.dart';
@@ -42,7 +43,7 @@ Future<bool> exportBackup(BuildContext context, WidgetRef ref) async {
     return result.saved;
   } catch (e) {
     messenger.showSnackBar(
-      SnackBar(content: Text('Backup non riuscito: $e')),
+      SnackBar(content: Text(l10n.backupFailed(e))),
     );
     return false;
   }
@@ -85,13 +86,12 @@ class _BackupSettingsCardState extends ConsumerState<BackupSettingsCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(horizontal: 8),
             child: SectionHeader(
-              title: 'Backup',
+              title: l10n.backup,
               subtitle:
-                  'I dati sono salvati solo su questo dispositivo (sul web, '
-                  'in questo browser): un backup li mette al sicuro',
+                  l10n.backupCardSubtitle,
             ),
           ),
           const SizedBox(height: 12),
@@ -108,8 +108,8 @@ class _BackupSettingsCardState extends ConsumerState<BackupSettingsCard> {
                 Expanded(
                   child: Text(
                     last == null
-                        ? 'Non hai ancora fatto un backup'
-                        : 'Ultimo backup il ${formatDate(last)}',
+                        ? l10n.noBackupYet
+                        : l10n.lastBackupOn(formatDate(last)),
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: statusColor,
                       fontWeight: FontWeight.w700,
@@ -130,10 +130,9 @@ class _BackupSettingsCardState extends ConsumerState<BackupSettingsCard> {
                     ),
                   )
                 : const Icon(Icons.save_alt_rounded),
-            title: const Text('Esporta backup'),
-            subtitle: const Text(
-              'Un file .json con conti, movimenti, categorie, debiti e '
-              'obiettivi: conservalo su Drive, sul PC o su una chiavetta',
+            title: Text(l10n.exportBackup),
+            subtitle: Text(
+              l10n.exportBackupSubtitle,
             ),
             enabled: !_busy,
             onTap: _export,
@@ -141,10 +140,9 @@ class _BackupSettingsCardState extends ConsumerState<BackupSettingsCard> {
           const _BackupAttachmentsSwitch(),
           ListTile(
             leading: const Icon(Icons.settings_backup_restore_rounded),
-            title: const Text('Ripristina da un backup'),
-            subtitle: const Text(
-              'Sostituisce tutti i dati con quelli del file, dopo '
-              'un\'anteprima',
+            title: Text(l10n.restoreFromBackup),
+            subtitle: Text(
+              l10n.restoreFromBackupSubtitle,
             ),
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const RestoreBackupScreen()),
@@ -171,11 +169,9 @@ class _BackupAttachmentsSwitch extends ConsumerWidget {
     final include = ref.watch(backupAttachmentsProvider);
     return SwitchListTile(
       secondary: const Icon(Icons.attach_file_rounded),
-      title: const Text('Includi gli allegati'),
+      title: Text(l10n.includeAttachments),
       subtitle: Text(
-        '${plural(usage.count, 'allegato', 'allegati')}, '
-        '${formatFileSize(usage.bytes)}'
-        '${include ? '' : ': senza, il ripristino non li riporta'}',
+        l10n.attachmentsSize(plural(usage.count, l10n.attachmentOne, l10n.attachmentMany), formatFileSize(usage.bytes), include ? '' : l10n.withoutRestoreNoAttachments),
       ),
       value: include,
       onChanged: (v) => ref.read(backupAttachmentsProvider.notifier).set(v),
@@ -200,10 +196,9 @@ class _AutoBackupSettings extends ConsumerWidget {
       children: [
         SwitchListTile(
           secondary: const Icon(Icons.cloud_sync_rounded),
-          title: const Text('Backup automatico'),
+          title: Text(l10n.autoBackup),
           subtitle: Text(
-            'Ad ogni apertura dell\'app, se è ora, salva da solo in '
-            '${autoBackupLocationLabel()}',
+            l10n.autoBackupSubtitle(autoBackupLocationLabel()),
           ),
           value: enabled,
           onChanged: (v) => ref.read(autoBackupEnabledProvider.notifier).set(v),
@@ -215,7 +210,7 @@ class _AutoBackupSettings extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Ogni quanto',
+                  l10n.howOften,
                   style: theme.textTheme.labelLarge?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -288,8 +283,8 @@ class _BackupReminderCardState extends ConsumerState<BackupReminderCard> {
                   children: [
                     Text(
                       last == null
-                          ? 'Metti al sicuro i tuoi dati'
-                          : 'È ora di un nuovo backup',
+                          ? l10n.keepYourDataSafe
+                          : l10n.timeForNewBackup,
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w800,
                       ),
@@ -297,13 +292,8 @@ class _BackupReminderCardState extends ConsumerState<BackupReminderCard> {
                     const SizedBox(height: 4),
                     Text(
                       last == null
-                          ? 'I dati sono salvati solo su questo dispositivo: '
-                                'se svuoti il browser o cambi telefono li '
-                                'perdi. Esporta un backup e conservalo al '
-                                'sicuro.'
-                          : 'L\'ultimo backup è del ${formatDate(last)}. '
-                                'Esportane uno nuovo per non perdere i '
-                                'movimenti registrati da allora.',
+                          ? l10n.backupReminderFirst
+                          : l10n.backupReminderAgain(formatDate(last)),
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -323,7 +313,7 @@ class _BackupReminderCardState extends ConsumerState<BackupReminderCard> {
                 onPressed: () => ref
                     .read(backupReminderSnoozeProvider.notifier)
                     .snooze(const Duration(days: 7)),
-                child: const Text('Più tardi'),
+                child: Text(l10n.later),
               ),
               FilledButton.icon(
                 onPressed: _busy ? null : _export,
@@ -333,7 +323,7 @@ class _BackupReminderCardState extends ConsumerState<BackupReminderCard> {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.save_alt_rounded),
-                label: const Text('Esporta backup'),
+                label: Text(l10n.exportBackup),
               ),
             ],
           ),

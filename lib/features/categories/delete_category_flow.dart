@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../data/app_database.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 import '../../widgets/category_widgets.dart';
 
@@ -21,17 +22,17 @@ Future<bool> deleteCategoryFlow(
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Eliminare "${category.name}"?'),
-        content: const Text('La categoria non ha movimenti associati.'),
+        title: Text(l10n.deleteNamedQ(category.name)),
+        content: Text(l10n.categoryHasNoTransactions),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Annulla'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.expense),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Elimina'),
+            child: Text(l10n.delete),
           ),
         ],
       ),
@@ -51,16 +52,14 @@ Future<bool> deleteCategoryFlow(
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Impossibile eliminare'),
+        title: Text(l10n.cannotDelete),
         content: Text(
-          '"${category.name}" ha $count movimenti e non esiste un\'altra '
-          'categoria di ${category.type == TxType.income ? 'entrate' : 'spese'} '
-          'in cui spostarli. Creane una e riprova.',
+          l10n.cannotMoveTransactions(category.name, count, category.type == TxType.income ? l10n.incomeWord : l10n.expensesWord),
         ),
         actions: [
           FilledButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Ho capito'),
+            child: Text(l10n.gotIt),
           ),
         ],
       ),
@@ -104,7 +103,7 @@ class _ReassignDialogState extends State<_ReassignDialog> {
     final theme = Theme.of(context);
     final n = widget.count;
     return AlertDialog(
-      title: Text('Eliminare "${widget.category.name}"?'),
+      title: Text(l10n.deleteNamedQ(widget.category.name)),
       content: SizedBox(
         width: 420,
         child: Column(
@@ -113,8 +112,8 @@ class _ReassignDialogState extends State<_ReassignDialog> {
           children: [
             Text(
               n == 1
-                  ? 'C\'è 1 movimento in questa categoria. Scegli dove spostarlo:'
-                  : 'Ci sono $n movimenti in questa categoria. Scegli dove spostarli:',
+                  ? l10n.oneTransactionMoveIt
+                  : l10n.transactionsMoveThem(n),
               style: theme.textTheme.bodyMedium,
             ),
             const SizedBox(height: 12),
@@ -143,13 +142,13 @@ class _ReassignDialogState extends State<_ReassignDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Annulla'),
+          child: Text(l10n.cancel),
         ),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: AppColors.expense),
           onPressed:
               _selected == null ? null : () => Navigator.pop(context, _selected),
-          child: const Text('Sposta ed elimina'),
+          child: Text(l10n.moveAndDelete),
         ),
       ],
     );

@@ -1,0 +1,2660 @@
+{
+  "@@locale": "it",
+  "appTitle": "Financee",
+  "today": "Oggi",
+  "yesterday": "Ieri",
+  "fileSizeBytes": "{count} byte",
+  "@fileSizeBytes": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "previous": "Precedente",
+  "next": "Successivo",
+  "somethingWentWrong": "Qualcosa è andato storto",
+  "showBalances": "Mostra saldi",
+  "hideBalances": "Nascondi saldi",
+  "inVouchers": "{amount} in buoni",
+  "@inVouchers": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "inVouchersOf": "in buoni, su {amount}",
+  "@inVouchersOf": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "plusInVouchers": "+ {amount} in buoni",
+  "@plusInVouchers": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "income": "Entrata",
+  "expense": "Uscita",
+  "debtLabel": "Debito: {name}",
+  "@debtLabel": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "paidPartlyWithVouchers": "Pagato in parte con i buoni pasto",
+  "debtPayment": "Pagamento di un debito",
+  "oneAttachment": "Un allegato",
+  "attachmentsCount": "{count} allegati",
+  "@attachmentsCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "tabHome": "Home",
+  "tabMovements": "Movimenti",
+  "tabAccounts": "Conti",
+  "tabReports": "Report",
+  "tabRecurring": "Ricorrenti",
+  "addFabSemantics": "Nuovo movimento. Tieni premuto e scorri verso l'alto per l'assistente.",
+  "openAssistant": "Apri l'assistente",
+  "releaseToTalk": "Lascia per parlare",
+  "swipeUpForAssistant": "Scorri su per l'assistente",
+  "review": "Rivedi",
+  "transactionSaved": "Movimento salvato",
+  "budgetsReachedThreshold": "{count} budget hanno raggiunto la soglia: {names}.",
+  "@budgetsReachedThreshold": {
+    "placeholders": {
+      "count": {},
+      "names": {}
+    }
+  },
+  "close": "Chiudi",
+  "viewBudgets": "Vedi budget",
+  "newTransaction": "Nuovo movimento",
+  "goodNight": "Buonanotte",
+  "goodMorning": "Buongiorno",
+  "goodAfternoon": "Buon pomeriggio",
+  "goodEvening": "Buonasera",
+  "yourOverview": "La tua panoramica",
+  "settings": "Impostazioni",
+  "assistant": "Assistente",
+  "sampleTransactionsAdded": "Aggiunti {count} movimenti di esempio",
+  "@sampleTransactionsAdded": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "welcome": "Benvenuto!",
+  "welcomeMessage": "Registra il tuo primo movimento oppure esplora l'app con sei mesi di dati di esempio.",
+  "addTransaction": "Aggiungi movimento",
+  "sampleData": "Dati di esempio",
+  "balanceOfMonth": "Saldo di {month}",
+  "@balanceOfMonth": {
+    "placeholders": {
+      "month": {}
+    }
+  },
+  "savingsRate": "Risparmio {percent}",
+  "@savingsRate": {
+    "placeholders": {
+      "percent": {}
+    }
+  },
+  "expensesSameAs": "Spese uguali a {month}",
+  "@expensesSameAs": {
+    "placeholders": {
+      "month": {}
+    }
+  },
+  "expensesChangeVs": "Spese {change} rispetto a {month}",
+  "@expensesChangeVs": {
+    "placeholders": {
+      "change": {},
+      "month": {}
+    }
+  },
+  "incomePlural": "Entrate",
+  "expensesPlural": "Uscite",
+  "dailyAverage": "Media giornaliera",
+  "overDays": "su {days}",
+  "@overDays": {
+    "placeholders": {
+      "days": {}
+    }
+  },
+  "dayOne": "giorno",
+  "dayMany": "giorni",
+  "incomeOne": "entrata",
+  "incomeMany": "entrate",
+  "expenseOne": "uscita",
+  "expenseMany": "uscite",
+  "biggestExpense": "Spesa più alta",
+  "noExpenses": "Nessuna spesa",
+  "topCategory": "Categoria top",
+  "shareOfExpenses": "{percent} delle uscite",
+  "@shareOfExpenses": {
+    "placeholders": {
+      "percent": {}
+    }
+  },
+  "noExpensesThisMonth": "Nessuna spesa registrata in questo mese.",
+  "noIncomeThisMonth": "Nessuna entrata registrata in questo mese.",
+  "whereYourMoneyGoes": "Dove vanno i tuoi soldi",
+  "byCategory": "Ripartizione per categoria",
+  "trend": "Andamento",
+  "last6Months": "Ultimi 6 mesi",
+  "avgIncomePerMonth": "Media entrate / mese",
+  "avgExpensesPerMonth": "Media uscite / mese",
+  "chartWillFill": "Il grafico si riempirà man mano che registri movimenti.",
+  "latestTransactions": "Ultimi movimenti",
+  "viewAll": "Vedi tutti",
+  "noTransactionsThisMonth": "Nessun movimento in questo mese.",
+  "yourAccounts": "I tuoi conti",
+  "netWorth": "Patrimonio {amount}",
+  "@netWorth": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "manage": "Gestisci",
+  "andMoreAccounts": "e {accounts}",
+  "@andMoreAccounts": {
+    "placeholders": {
+      "accounts": {}
+    }
+  },
+  "otherAccountOne": "altro conto",
+  "otherAccountMany": "altri conti",
+  "itemDeleted": "\"{name}\" eliminato",
+  "@itemDeleted": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "undo": "Annulla",
+  "searchHintNoTags": "Cerca per descrizione, categoria, conto o debito",
+  "searchHint": "Cerca per descrizione, categoria, conto, etichetta…",
+  "clearSearch": "Cancella ricerca",
+  "all": "Tutti",
+  "transfers": "Trasferimenti",
+  "allAccounts": "Tutti i conti",
+  "allTags": "Tutte le etichette",
+  "expensesTotal": "Uscite {amount}",
+  "@expensesTotal": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "incomeTotal": "Entrate {amount}",
+  "@incomeTotal": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "totalAmount": "Totale {amount}",
+  "@totalAmount": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "transactionOne": "movimento",
+  "transactionMany": "movimenti",
+  "removeFilter": "Rimuovi filtro",
+  "noResults": "Nessun risultato",
+  "noTransactions": "Nessun movimento",
+  "tryChangingFilters": "Prova a cambiare i filtri, il conto o il testo di ricerca.",
+  "noTransactionsThisMonthTapPlus": "Non ci sono movimenti in questo mese. Tocca + per aggiungerne uno.",
+  "accountLabel": "Conto: {name}",
+  "@accountLabel": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "filteredItemOne": "voce filtrata",
+  "filteredItemMany": "voci filtrate",
+  "balance": "Saldo",
+  "change": "Variazione",
+  "transactionDate": "Data del movimento",
+  "takePhoto": "Scatta una foto",
+  "chooseFromGallery": "Scegli dalla galleria",
+  "cannotOpenPhoto": "Impossibile aprire la foto: {error}",
+  "@cannotOpenPhoto": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "receiptNoTotal": "Non ho letto il totale: inseriscilo tu, il resto è compilato",
+  "receiptFilled": "Compilato dallo scontrino: controlla e salva",
+  "receiptReadFailed": "Lettura dello scontrino non riuscita: {error}",
+  "@receiptReadFailed": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "vouchersExceedAmount": "I buoni ({amount}) superano l'importo della spesa: i buoni non danno resto, togline qualcuno.",
+  "@vouchersExceedAmount": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "chooseFromAndToAccounts": "Scegli il conto di origine e quello di destinazione",
+  "accountsMustDiffer": "I due conti devono essere diversi",
+  "enterAmountAboveZero": "Inserisci un importo maggiore di zero",
+  "deleteTransferQ": "Eliminare il trasferimento?",
+  "deleteTransactionQ": "Eliminare il movimento?",
+  "cannotBeUndone": "L'operazione non può essere annullata.",
+  "cancel": "Annulla",
+  "delete": "Elimina",
+  "debtPaidOffWithThis": "Con questo pagamento \"{name}\" è estinto",
+  "@debtPaidOffWithThis": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "afterPaymentInstallmentsLeft": "Dopo questo pagamento: {installments}, restano {amount}",
+  "@afterPaymentInstallmentsLeft": {
+    "placeholders": {
+      "installments": {},
+      "amount": {}
+    }
+  },
+  "afterPaymentInstallments": "Dopo questo pagamento: {installments}",
+  "@afterPaymentInstallments": {
+    "placeholders": {
+      "installments": {}
+    }
+  },
+  "afterPaymentLeftOf": "Dopo questo pagamento restano {amount} su {total}",
+  "@afterPaymentLeftOf": {
+    "placeholders": {
+      "amount": {},
+      "total": {}
+    }
+  },
+  "afterPaymentLeft": "Dopo questo pagamento restano {amount}",
+  "@afterPaymentLeft": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "editTransfer": "Modifica trasferimento",
+  "editTransaction": "Modifica movimento",
+  "newTransfer": "Nuovo trasferimento",
+  "account": "Conto",
+  "chooseAccount": "Scegli il conto",
+  "category": "Categoria",
+  "chooseCategory": "Scegli una categoria",
+  "newFeminine": "Nuova",
+  "tags": "Etichette",
+  "attachments": "Allegati",
+  "date": "Data",
+  "otherDate": "Altra data",
+  "description": "Descrizione",
+  "hintIncome": "Es. Stipendio di novembre",
+  "hintExpense": "Es. Spesa al supermercato",
+  "hintTransfer": "Es. Accantonamento mensile",
+  "transferExplanation": "Un trasferimento sposta denaro tra i tuoi conti: non conta né come entrata né come spesa nei report.",
+  "saveTransfer": "Salva trasferimento",
+  "saveTransaction": "Salva movimento",
+  "saveChanges": "Salva modifiche",
+  "needTwoAccounts": "Servono almeno due conti",
+  "needTwoAccountsMessage": "Per spostare denaro crea un altro conto, ad esempio \"Contanti\" o \"Risparmi\".",
+  "createAccount": "Crea un conto",
+  "from": "Da",
+  "swap": "Inverti",
+  "fromTo": "Da {from} a {to}",
+  "@fromTo": {
+    "placeholders": {
+      "from": {},
+      "to": {}
+    }
+  },
+  "amount": "Importo",
+  "expenseKind": "Spesa",
+  "transfer": "Trasferimento",
+  "newAccount": "Nuovo conto",
+  "readingReceipt": "Leggo lo scontrino…",
+  "scanReceipt": "Scansiona scontrino",
+  "receiptSentToOpenAi": "La foto viene inviata a OpenAI per compilare la spesa; poi controlli e salvi tu.",
+  "tapAccountToSeeTransactions": "Tocca un conto per vederne i movimenti",
+  "totalNetWorth": "Patrimonio totale",
+  "sumOfBalances": "Somma dei saldi di {accounts}",
+  "@sumOfBalances": {
+    "placeholders": {
+      "accounts": {}
+    }
+  },
+  "accountOne": "conto",
+  "accountMany": "conti",
+  "createAnotherAccountToTransfer": "Crea un altro conto per trasferire",
+  "transferAction": "Trasferisci",
+  "mealVouchersDetails": "Buoni pasto · {details}",
+  "@mealVouchersDetails": {
+    "placeholders": {
+      "details": {}
+    }
+  },
+  "goalReached": "{name}: raggiunto",
+  "@goalReached": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "addReceivedVouchers": "Aggiungi buoni ricevuti",
+  "editAccount": "Modifica conto",
+  "giveAccountTitle": "Dai un titolo al conto",
+  "accountNameExists": "Esiste già un conto con questo nome",
+  "invalidAmount": "Importo non valido",
+  "preview": "Anteprima",
+  "currentBalance": "Saldo attuale {amount}",
+  "@currentBalance": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "title": "Titolo",
+  "accountNameHint": "Es. Conto corrente, Contanti, Carta di credito",
+  "initialBalance": "Saldo iniziale",
+  "initialBalanceHelpNew": "Quanto c'è oggi sul conto. Usa il segno meno per una carta di credito o un debito.",
+  "initialBalanceHelp": "Il saldo del conto prima di tutti i movimenti registrati.",
+  "color": "Colore",
+  "icon": "Icona",
+  "createAccountAction": "Crea conto",
+  "deleteAccount": "Elimina conto",
+  "cannotDelete": "Impossibile eliminare",
+  "needOneAccount": "Serve almeno un conto su cui registrare i movimenti. Puoi rinominare questo conto invece di eliminarlo.",
+  "gotIt": "Ho capito",
+  "deleteNamedQ": "Eliminare \"{name}\"?",
+  "@deleteNamedQ": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "accountEmptyZero": "Il conto non ha movimenti e il saldo è zero.",
+  "theBalanceOf": "il saldo di {amount}",
+  "@theBalanceOf": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "mergeIntoAccount": "{what} verranno uniti al conto che scegli. Gli eventuali trasferimenti tra i due conti verranno eliminati perché diventerebbero interni.",
+  "@mergeIntoAccount": {
+    "placeholders": {
+      "what": {}
+    }
+  },
+  "andSeparator": " e ",
+  "mergeAndDelete": "Unisci ed elimina",
+  "budgetsAndCategories": "Budget e categorie",
+  "newCategory": "Nuova categoria",
+  "expensesTab": "Spese",
+  "noCategories": "Nessuna categoria",
+  "createIncomeCategory": "Crea una categoria per classificare le tue entrate.",
+  "createExpenseCategory": "Crea una categoria per classificare le tue spese.",
+  "oneTransaction": "1 movimento",
+  "transactionsCount": "{count} movimenti",
+  "@transactionsCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "nameTheCategory": "Dai un nome alla categoria",
+  "categoryNameExists": "Esiste già una categoria con questo nome",
+  "editCategory": "Modifica categoria",
+  "name": "Nome",
+  "categoryNameHint": "Es. Palestra",
+  "monthlyBudgetOptional": "Budget mensile (facoltativo)",
+  "noLimit": "Nessun limite",
+  "budgetHelper": "Ti avviso quando ti avvicini al limite.",
+  "createCategory": "Crea categoria",
+  "deleteCategory": "Elimina categoria",
+  "categoryHasNoTransactions": "La categoria non ha movimenti associati.",
+  "cannotMoveTransactions": "\"{name}\" ha {count} movimenti e non esiste un'altra categoria di {kind} in cui spostarli. Creane una e riprova.",
+  "@cannotMoveTransactions": {
+    "placeholders": {
+      "name": {},
+      "count": {},
+      "kind": {}
+    }
+  },
+  "incomeWord": "entrate",
+  "expensesWord": "spese",
+  "oneTransactionMoveIt": "C'è 1 movimento in questa categoria. Scegli dove spostarlo:",
+  "transactionsMoveThem": "Ci sono {count} movimenti in questa categoria. Scegli dove spostarli:",
+  "@transactionsMoveThem": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "moveAndDelete": "Sposta ed elimina",
+  "newTag": "Nuova etichetta",
+  "noTags": "Nessuna etichetta",
+  "tagsEmptyMessage": "Le etichette raggruppano movimenti di categorie diverse, come \"Vacanza Sardegna\" o \"Lavori casa\". Creane una qui o direttamente da un movimento.",
+  "edit": "Modifica",
+  "removeNamed": "Togli {name}",
+  "@removeNamed": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "addTag": "Aggiungi etichetta",
+  "tagNameHint": "Es. Vacanza Sardegna",
+  "searchOrCreateTag": "Cerca o crea un'etichetta",
+  "createNamed": "Crea \"{name}\"",
+  "@createNamed": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "tagsPickerEmpty": "Le etichette raggruppano movimenti di categorie diverse: scrivi un nome per creare la prima.",
+  "doneWithTags": "Fatto · {tags}",
+  "@doneWithTags": {
+    "placeholders": {
+      "tags": {}
+    }
+  },
+  "tagOne": "etichetta",
+  "tagMany": "etichette",
+  "nameTheTag": "Dai un nome all'etichetta",
+  "tagNameExists": "Esiste già un'etichetta con questo nome",
+  "noTransactionUsesTag": "Nessun movimento usa questa etichetta.",
+  "tagWillBeRemovedFrom": "L'etichetta verrà tolta da {transactions}: i movimenti restano.",
+  "@tagWillBeRemovedFrom": {
+    "placeholders": {
+      "transactions": {}
+    }
+  },
+  "editTag": "Modifica etichetta",
+  "createTag": "Crea etichetta",
+  "deleteTag": "Elimina etichetta",
+  "welcomeToFinancee": "Benvenuto in Financee",
+  "whichCurrency": "In che valuta tieni i conti? Potrai cambiarla quando vuoi dalle impostazioni.",
+  "startWithCurrency": "Inizia con {code}",
+  "@startWithCurrency": {
+    "placeholders": {
+      "code": {}
+    }
+  },
+  "currency": "Valuta",
+  "savedAmountsNotConverted": "Gli importi già salvati non vengono convertiti",
+  "currencySet": "Valuta impostata: {name} ({code})",
+  "@currencySet": {
+    "placeholders": {
+      "name": {},
+      "code": {}
+    }
+  },
+  "howAmountsAreShown": "Come vengono mostrati tutti gli importi",
+  "exampleAmount": "Esempio: {amount}",
+  "@exampleAmount": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "loadSampleDataQ": "Caricare i dati di esempio?",
+  "loadSampleDataMessage": "Verranno aggiunti circa 170 movimenti e trasferimenti degli ultimi sei mesi, più i conti \"Contanti\" e \"Risparmi\" se mancano. I tuoi dati restano invariati.",
+  "load": "Carica",
+  "sampleTransactionsTransfersAdded": "Aggiunti {count} movimenti e trasferimenti di esempio",
+  "@sampleTransactionsTransfersAdded": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "deleteAllTransactionsQ": "Eliminare tutti i movimenti?",
+  "deleteAllTransactionsMessage": "Verranno eliminati definitivamente {count} movimenti e tutti i trasferimenti tra conti. Conti, categorie, debiti e obiettivi restano (i debiti senza pagamenti). Se vuoi conservarli, esporta prima un backup.",
+  "@deleteAllTransactionsMessage": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "deleteAll": "Elimina tutto",
+  "transactionsDeleted": "Eliminati {count} movimenti",
+  "@transactionsDeleted": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "appearance": "Aspetto",
+  "chooseTheme": "Scegli il tema dell'app",
+  "themeSystem": "Sistema",
+  "themeLight": "Chiaro",
+  "themeDark": "Scuro",
+  "privacy": "Privacy",
+  "privacySubtitle": "Saldi e conti coperti da •••• finché non tocchi l'occhio",
+  "hideBalancesOnStart": "Nascondi saldi all'avvio",
+  "hideBalancesOnStartSubtitle": "Saldo del mese, patrimonio e saldi dei conti non sono in chiaro quando apri l'app",
+  "data": "Dati",
+  "savedOnlyOnDevice": "Salvati solo su questo dispositivo",
+  "savedTransactionsOnDevice": "{transactions} su questo dispositivo",
+  "@savedTransactionsOnDevice": {
+    "placeholders": {
+      "transactions": {}
+    }
+  },
+  "savedTransactionOne": "movimento salvato",
+  "savedTransactionMany": "movimenti salvati",
+  "loadSampleData": "Carica dati di esempio",
+  "sixMonthsRealistic": "Sei mesi di movimenti realistici",
+  "deleteAllTransactions": "Elimina tutti i movimenti",
+  "deleteAllSubtitle": "Conti, categorie, debiti e obiettivi non vengono toccati",
+  "openSourceLicenses": "Licenze open source",
+  "versionLabel": "Financee · versione 1.0.0",
+  "work": "Lavoro",
+  "workSubtitle": "Contratto, retribuzione e benefit",
+  "salaryRalRat": "Stipendio: RAL e RAT",
+  "salaryTileEmpty": "Com'è composta la tua retribuzione, con lo storico",
+  "salaryTileRal": "{title} · RAL {amount}",
+  "@salaryTileRal": {
+    "placeholders": {
+      "title": {},
+      "amount": {}
+    }
+  },
+  "organize": "Organizza",
+  "organizeSubtitle": "Categorie, budget, etichette e schede della barra",
+  "oneBudgetOverThreshold": "1 budget oltre la soglia",
+  "budgetsOverThreshold": "{count} budget oltre la soglia",
+  "@budgetsOverThreshold": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "budgetsTileSubtitle": "Categorie di entrate e uscite, limiti di spesa mensili",
+  "tagsTileSubtitle": "Raggruppa movimenti di categorie diverse",
+  "tagsAndOthers": "{names} e altre {count}",
+  "@tagsAndOthers": {
+    "placeholders": {
+      "names": {},
+      "count": {}
+    }
+  },
+  "tabOrder": "Ordine delle schede",
+  "tabOrderSubtitle": "Tieni premuta una scheda della barra e trascinala dove vuoi",
+  "reset": "Ripristina",
+  "language": "Lingua",
+  "languageSubtitle": "Testi, date e numeri dell'app",
+  "deviceLanguage": "Lingua del dispositivo",
+  "deviceLanguageNow": "Lingua del dispositivo ({language})",
+  "@deviceLanguageNow": {
+    "placeholders": {
+      "language": {}
+    }
+  },
+  "overBy": "Superato di {amount}",
+  "@overBy": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "remaining": "Restano {amount}",
+  "@remaining": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "atThisPaceSpend": "A questo ritmo spenderai {amount} su {limit}",
+  "@atThisPaceSpend": {
+    "placeholders": {
+      "amount": {},
+      "limit": {}
+    }
+  },
+  "amountOf": "{amount} su {total}",
+  "@amountOf": {
+    "placeholders": {
+      "amount": {},
+      "total": {}
+    }
+  },
+  "budgetExceeded": "Budget superato",
+  "withinBudget": "Entro il budget",
+  "willExceedAtPace": "A questo ritmo supererai il budget",
+  "willStayAtPace": "A questo ritmo resterai nel budget",
+  "add": "Aggiungi",
+  "budgetsOfMonth": "Budget di {month}",
+  "@budgetsOfMonth": {
+    "placeholders": {
+      "month": {}
+    }
+  },
+  "spentOf": "Speso {amount} su {total}",
+  "@spentOf": {
+    "placeholders": {
+      "amount": {},
+      "total": {}
+    }
+  },
+  "budgetAlerts": "Avvisi dei budget",
+  "budgetsEmptyMessage": "Fissa un limite di spesa mensile per una categoria: vedrai quanto ti resta e verrai avvisato quando ti avvicini al limite.",
+  "oneBudgetExceeded": "1 budget superato",
+  "budgetsExceeded": "{count} budget superati",
+  "@budgetsExceeded": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "oneBudgetNearLimit": "1 budget vicino al limite",
+  "budgetsNearLimit": "{count} budget vicini al limite",
+  "@budgetsNearLimit": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "newBudget": "Nuovo budget",
+  "budgetOf": "Budget di {name}",
+  "@budgetOf": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "limitPerMonth": "Limite di spesa per ogni mese.",
+  "monthlyBudget": "Budget mensile",
+  "createBudget": "Crea budget",
+  "saveBudget": "Salva budget",
+  "deleteBudget": "Elimina budget",
+  "budgetAlertsExplanation": "Ti avviso quando una categoria arriva a questa percentuale del budget e quando lo supera.",
+  "notifications": "Notifiche",
+  "alsoOutsideAppNoAmounts": "Anche fuori dall'app, senza importi nel testo.",
+  "notificationsPermissionDenied": "Permesso negato: attiva le notifiche di Financee nelle impostazioni del telefono.",
+  "budgetOverMessage": "{name}: hai superato il budget di {month} ({percent}).",
+  "@budgetOverMessage": {
+    "placeholders": {
+      "name": {},
+      "month": {},
+      "percent": {}
+    }
+  },
+  "budgetUsedMessage": "{name}: hai usato il {percent} del budget di {month}.",
+  "@budgetUsedMessage": {
+    "placeholders": {
+      "name": {},
+      "percent": {},
+      "month": {}
+    }
+  },
+  "budgetChannel": "Budget",
+  "budgetChannelDescription": "Avvisi quando una categoria si avvicina al budget o lo supera.",
+  "budgetAlmostUsed": "Budget quasi finito",
+  "everyWeek": "Ogni settimana",
+  "everyMonth": "Ogni mese",
+  "every2Months": "Ogni 2 mesi",
+  "every3Months": "Ogni 3 mesi",
+  "every6Months": "Ogni 6 mesi",
+  "everyYear": "Ogni anno",
+  "weekly": "Settimanale",
+  "monthly": "Mensile",
+  "bimonthly": "Bimestrale",
+  "quarterly": "Trimestrale",
+  "semiannual": "Semestrale",
+  "yearly": "Annuale",
+  "sameDay": "Il giorno stesso",
+  "oneDayBefore": "1 giorno prima",
+  "oneWeekBefore": "Una settimana prima",
+  "daysBefore": "{count} giorni prima",
+  "@daysBefore": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "todayLower": "oggi",
+  "tomorrowLower": "domani",
+  "yesterdayLower": "ieri",
+  "inDays": "tra {count} giorni",
+  "@inDays": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "daysAgo": "{count} giorni fa",
+  "@daysAgo": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "dueToday": "scade oggi",
+  "dueTomorrow": "scade domani",
+  "dueInDays": "scade tra {count} giorni",
+  "@dueInDays": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "recurringExpenseComing": "Spesa ricorrente in arrivo",
+  "recurringExpenses": "Spese ricorrenti",
+  "list": "Elenco",
+  "calendar": "Calendario",
+  "noRecurringExpenses": "Nessuna spesa ricorrente",
+  "recurringEmptyMessage": "Aggiungi affitto, bollette e abbonamenti: alle scadenze la spesa si registra da sola o dopo una tua conferma, e puoi ricevere un promemoria qualche giorno prima.",
+  "addRecurringExpense": "Aggiungi spesa ricorrente",
+  "activeExpenseOne": "spesa attiva",
+  "activeExpenseMany": "spese attive",
+  "aboutPerMonth": "Circa {amount} al mese",
+  "@aboutPerMonth": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "toConfirm": "Da confermare",
+  "oneDueArrived": "Una scadenza è arrivata",
+  "duesArrived": "{count} scadenze sono arrivate",
+  "@duesArrived": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "ended": "Terminate",
+  "noMoreDues": "Non hanno più scadenze",
+  "nextDue": "prossima {date} ({when})",
+  "@nextDue": {
+    "placeholders": {
+      "date": {},
+      "when": {}
+    }
+  },
+  "debtPaidOff": "debito saldato",
+  "endedOn": "terminata il {date}",
+  "@endedOn": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "automatic": "Automatica",
+  "withConfirmation": "Con conferma",
+  "debtRemaining": "{name}: restano {amount}",
+  "@debtRemaining": {
+    "placeholders": {
+      "name": {},
+      "amount": {}
+    }
+  },
+  "noDuesThisMonth": "Nessuna scadenza in questo mese.",
+  "monthDuesTotal": "In tutto {amount} in {dues}.",
+  "@monthDuesTotal": {
+    "placeholders": {
+      "amount": {},
+      "dues": {}
+    }
+  },
+  "dueOne": "scadenza",
+  "dueMany": "scadenze",
+  "inTotal": "In tutto {amount}.",
+  "@inTotal": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "noRecurringThisDay": "Nessuna spesa ricorrente in questo giorno.",
+  "expenseRecorded": "{name}: spesa registrata",
+  "@expenseRecorded": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "dueSkipped": "{name}: scadenza del {date} saltata",
+  "@dueSkipped": {
+    "placeholders": {
+      "name": {},
+      "date": {}
+    }
+  },
+  "dueOnAccount": "Scadenza di {weekday} {date} · {account}",
+  "@dueOnAccount": {
+    "placeholders": {
+      "weekday": {},
+      "date": {},
+      "account": {}
+    }
+  },
+  "debtPaymentRemaining": "\nPagamento di {name}: restano {amount}",
+  "@debtPaymentRemaining": {
+    "placeholders": {
+      "name": {},
+      "amount": {}
+    }
+  },
+  "amountPaid": "Importo pagato",
+  "recordExpense": "Registra spesa",
+  "skipThisDue": "Salta questa scadenza",
+  "recorded": "Registrata",
+  "notRecorded": "Non registrata",
+  "recordsItself": "Si registra da sola",
+  "record": "Registra",
+  "otherAmount": "Altro importo",
+  "skip": "Salta",
+  "recurringCardEmpty": "Affitto, bollette, abbonamenti: aggiungili una volta e si registrano alle scadenze, con un promemoria.",
+  "viewAllFeminine": "Vedi tutte",
+  "andMoreToConfirm": "e altre {count} da confermare",
+  "@andMoreToConfirm": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "noDuesNext14Days": "Nessuna scadenza nei prossimi 14 giorni.",
+  "recurringChannelDescription": "Promemoria delle scadenze delle spese ricorrenti.",
+  "recordedOneRecurring": "Registrata 1 spesa ricorrente",
+  "recordedRecurring": "Registrate {count} spese ricorrenti",
+  "@recordedRecurring": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "firstDue": "Prima scadenza",
+  "lastDueBy": "Ultima scadenza entro il",
+  "writeDescription": "Scrivi una descrizione",
+  "endBeforeStart": "La fine non può essere prima dell'inizio",
+  "notificationsNotAllowedReminder": "Notifiche non consentite: attivale nelle impostazioni del telefono per ricevere il promemoria.",
+  "deleteRecurringMessage": "Non verranno più create spese per le prossime scadenze. Le spese già registrate restano tra i movimenti.",
+  "newRecurringExpense": "Nuova spesa ricorrente",
+  "editRecurringExpense": "Modifica spesa ricorrente",
+  "recurringNameHint": "Es. Affitto, Bolletta luce, Netflix",
+  "expectedAmountHelp": "L'importo previsto: confermando una scadenza puoi cambiarlo (es. una bolletta più alta).",
+  "linkedDebt": "Debito collegato",
+  "noneMasculine": "Nessuno",
+  "linkDebtHelp": "Se è la rata di un prestito o un rimborso, collegala: ogni scadenza registrata riduce il debito.",
+  "linkedDebtPaidOff": "{name} è saldato: non ci sono più scadenze.",
+  "@linkedDebtPaidOff": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "linkedDebtHelp": "Ogni scadenza registrata è un pagamento di {name} (restano {amount}). Quando è saldato, le scadenze si fermano da sole.",
+  "@linkedDebtHelp": {
+    "placeholders": {
+      "name": {},
+      "amount": {}
+    }
+  },
+  "frequency": "Frequenza",
+  "endOptional": "Fine (facoltativa)",
+  "noneFeminine": "Nessuna",
+  "removeEnd": "Togli la fine",
+  "noDuesFromToday": "Nessuna scadenza da oggi in poi.",
+  "nextDueDate": "Prossima scadenza: {weekday} {date}.",
+  "@nextDueDate": {
+    "placeholders": {
+      "weekday": {},
+      "date": {}
+    }
+  },
+  "recordPastDueToo": "Registra anche la scadenza passata",
+  "recordPastDuesToo": "Registra anche le {count} scadenze passate",
+  "@recordPastDuesToo": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "leaveOffIfAlreadyEntered": "Se le hai già inserite tra i movimenti lascialo spento.",
+  "onDueDate": "Alla scadenza",
+  "askConfirmation": "Chiedi conferma",
+  "recordAutomatically": "Registra da sola",
+  "autoRecordHelp": "La spesa viene aggiunta ai movimenti da sola, il giorno della scadenza (o alla prima apertura dell'app dopo).",
+  "confirmRecordHelp": "La scadenza compare tra quelle da confermare: la registri con un tocco, cambiando l'importo se serve, o la salti.",
+  "reminder": "Promemoria",
+  "reminderAtHour": "Una notifica alle {hour} del mattino.",
+  "@reminderAtHour": {
+    "placeholders": {
+      "hour": {}
+    }
+  },
+  "notificationsOnApps": "Le notifiche arrivano sull'app per Android e iPhone.",
+  "createRecurringExpense": "Crea spesa ricorrente",
+  "deleteRecurringExpense": "Elimina spesa ricorrente",
+  "installmentsPaidOne": "{paid} rata su {total} pagata",
+  "@installmentsPaidOne": {
+    "placeholders": {
+      "paid": {},
+      "total": {}
+    }
+  },
+  "installmentsPaidMany": "{paid} rate su {total} pagate",
+  "@installmentsPaidMany": {
+    "placeholders": {
+      "paid": {},
+      "total": {}
+    }
+  },
+  "paidOffInstallments": "Estinto · {count} rate",
+  "@paidOffInstallments": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "paidOffPayments": "Estinto · {payments}",
+  "@paidOffPayments": {
+    "placeholders": {
+      "payments": {}
+    }
+  },
+  "paymentOne": "pagamento",
+  "paymentMany": "pagamenti",
+  "installmentsRemaining": "{installments} · restano {amount}",
+  "@installmentsRemaining": {
+    "placeholders": {
+      "installments": {},
+      "amount": {}
+    }
+  },
+  "remainingOf": "Restano {amount} su {total}",
+  "@remainingOf": {
+    "placeholders": {
+      "amount": {},
+      "total": {}
+    }
+  },
+  "debts": "Debiti",
+  "debtsSubtitleEmpty": "Prestiti e rate da restituire",
+  "allPaidOff": "Tutti estinti",
+  "remainingToRepay": "Restano {amount} da restituire",
+  "@remainingToRepay": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "newDebt": "Nuovo debito",
+  "debtsEmptyMessage": "Crea un debito (es. un prestito) e collega le spese con cui lo restituisci: vedrai quanto manca per estinguerlo.",
+  "paidOff": "Estinto",
+  "installmentsLeft": "Restano {installments}",
+  "@installmentsLeft": {
+    "placeholders": {
+      "installments": {}
+    }
+  },
+  "installmentOne": "rata",
+  "installmentMany": "rate",
+  "nameTheDebt": "Dai un nome al debito",
+  "enterInstallmentAmount": "Inserisci l'importo della rata",
+  "enterInstallmentCount": "Inserisci quante rate sono in tutto",
+  "cannotExceedTotalInstallments": "Non possono essere più delle rate totali",
+  "editDebt": "Modifica debito",
+  "totalAmountLabel": "Importo totale",
+  "inInstallments": "A rate",
+  "installmentsDebtHelp": "Per prestiti e finanziamenti: indichi la rata, quante sono e quante ne hai già pagate. Ogni spesa collegata paga le rate successive. Gli interessi non si calcolano: il totale è rata × numero di rate.",
+  "amountDebtHelp": "Per gli acquisti divisi in poche rate, come PayPal in 3 rate o Klarna, o per soldi da restituire a qualcuno: indichi il totale e ogni spesa collegata lo riduce.",
+  "installmentDebtNameHint": "Es. Prestito auto, Mutuo, Finanziamento divano",
+  "amountDebtNameHint": "Es. PayPal in 3 rate, Klarna, Soldi da Marco",
+  "installmentAmount": "Importo della rata",
+  "installmentCount": "Numero di rate",
+  "installmentCountHint": "Es. 60",
+  "installmentsAlreadyPaid": "Rate già pagate",
+  "alreadyPaidHelp": "Le rate già pagate sono quelle saldate prima di registrarle qui: contano come restituite.",
+  "amountToRepay": "Importo da restituire",
+  "amountToRepayHelp": "Quanto devi restituire in tutto. Ogni spesa che colleghi al debito lo riduce, fino a estinguerlo.",
+  "createDebt": "Crea debito",
+  "debtTotalAllPaid": "Totale {total}: tutte le {count} rate sono già pagate, il debito risulterà estinto.",
+  "@debtTotalAllPaid": {
+    "placeholders": {
+      "total": {},
+      "count": {}
+    }
+  },
+  "debtTotalSummary": "Totale {total}{paid}. Restano {left} in {installments}.",
+  "@debtTotalSummary": {
+    "placeholders": {
+      "total": {},
+      "paid": {},
+      "left": {},
+      "installments": {}
+    }
+  },
+  "alreadyPaidAmount": ", già pagati {amount}",
+  "@alreadyPaidAmount": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "debtHasNoPayments": "Il debito non ha pagamenti collegati.",
+  "linkedPaymentStays": "Il pagamento collegato resta tra i movimenti, senza debito.",
+  "linkedPaymentsStay": "I {count} pagamenti collegati restano tra i movimenti, senza debito.",
+  "@linkedPaymentsStay": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "debtNotFound": "Debito non trovato",
+  "maybeDeleted": "Forse è stato eliminato.",
+  "deleteDebt": "Elimina debito",
+  "recordPayment": "Registra un pagamento",
+  "recurringExpense": "Spesa ricorrente",
+  "debtPaidOffDuesStopped": "Debito saldato: le scadenze si sono fermate",
+  "paidOffOnDate": "Saldato il {date} pagando ogni scadenza",
+  "@paidOffOnDate": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "eachDueIsPayment": "Ogni scadenza registrata è un pagamento",
+  "remainingAfterEachPayment": "Quanto restava dopo ogni pagamento",
+  "payments": "Pagamenti",
+  "noLinkedPayments": "Nessun pagamento collegato",
+  "paymentsLastOn": "{payments} · ultimo il {date}",
+  "@paymentsLastOn": {
+    "placeholders": {
+      "payments": {},
+      "date": {}
+    }
+  },
+  "noPayments": "Nessun pagamento",
+  "noPaymentsMessage": "Registra un pagamento da qui oppure, quando inserisci una spesa, scegli questo debito.",
+  "debtPaidOffTitle": "Debito estinto",
+  "remainingLabel": "Restano",
+  "allRepaid": "Tutto restituito",
+  "repaid": "Restituiti",
+  "debtTotal": "Totale del debito",
+  "installment": "Rata",
+  "installmentsPaid": "Rate pagate",
+  "countOfTotal": "{count} di {total}",
+  "@countOfTotal": {
+    "placeholders": {
+      "count": {},
+      "total": {}
+    }
+  },
+  "recordedPayments": "Pagamenti registrati",
+  "paidBeforeRecording": "{installments} prima di registrare i pagamenti qui.",
+  "@paidBeforeRecording": {
+    "placeholders": {
+      "installments": {}
+    }
+  },
+  "paidInstallmentOne": "rata pagata",
+  "paidInstallmentMany": "rate pagate",
+  "overpaidBy": "Hai pagato {amount} più del totale del debito.",
+  "@overpaidBy": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "overpaid": "Hai pagato più del totale del debito.",
+  "goalReachedTitle": "Obiettivo raggiunto",
+  "deadlinePassedOn": "Scadenza passata il {date}",
+  "@deadlinePassedOn": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "onTrackFor": "In linea per il {date}",
+  "@onTrackFor": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "atCurrentPace": "Al ritmo attuale: {when}",
+  "@atCurrentPace": {
+    "placeholders": {
+      "when": {}
+    }
+  },
+  "behindFor": "In ritardo per il {date}",
+  "@behindFor": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "balanceStalled": "Saldo fermo negli ultimi mesi",
+  "noDeadline": "Nessuna scadenza",
+  "byDate": "Entro il {date}",
+  "@byDate": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "goalReachedExtra": "Obiettivo raggiunto, con {amount} in più. Puoi alzarlo o crearne uno nuovo.",
+  "@goalReachedExtra": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "goalReachedRaise": "Obiettivo raggiunto! Puoi alzarlo o crearne uno nuovo.",
+  "goalOverdueVisible": "La scadenza del {date} è passata e mancano ancora {amount}. Puoi spostarla dalla modifica dell'obiettivo.",
+  "@goalOverdueVisible": {
+    "placeholders": {
+      "date": {},
+      "amount": {}
+    }
+  },
+  "goalOverdueHidden": "La scadenza del {date} è passata. Puoi spostarla dalla modifica dell'obiettivo.",
+  "@goalOverdueHidden": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "goalOnTrackVisible": "Sei in linea: per arrivare al {date} servono {needed} al mese e negli ultimi 3 mesi ne hai messi da parte in media {pace}{when}.",
+  "@goalOnTrackVisible": {
+    "placeholders": {
+      "date": {},
+      "needed": {},
+      "pace": {},
+      "when": {}
+    }
+  },
+  "goalWhenAtPace": " (al ritmo attuale ci arrivi a {when})",
+  "@goalWhenAtPace": {
+    "placeholders": {
+      "when": {}
+    }
+  },
+  "goalOnTrackHidden": "Sei in linea per arrivare al {date}{when}.",
+  "@goalOnTrackHidden": {
+    "placeholders": {
+      "date": {},
+      "when": {}
+    }
+  },
+  "goalPaceVisible": "Negli ultimi 3 mesi hai messo da parte in media {pace} al mese: a questo ritmo lo raggiungi a {when}.",
+  "@goalPaceVisible": {
+    "placeholders": {
+      "pace": {},
+      "when": {}
+    }
+  },
+  "goalPaceHidden": "A questo ritmo lo raggiungi a {when}.",
+  "@goalPaceHidden": {
+    "placeholders": {
+      "when": {}
+    }
+  },
+  "goalBehindVisible": "Per arrivare al {date} servono {needed} al mese, ma negli ultimi 3 mesi ne hai messi da parte in media {pace}{when}.",
+  "@goalBehindVisible": {
+    "placeholders": {
+      "date": {},
+      "needed": {},
+      "pace": {},
+      "when": {}
+    }
+  },
+  "goalWhenThisPace": ": a questo ritmo ci arrivi a {when}",
+  "@goalWhenThisPace": {
+    "placeholders": {
+      "when": {}
+    }
+  },
+  "goalBehindHidden": "Al ritmo attuale non arrivi entro il {date}{when}.",
+  "@goalBehindHidden": {
+    "placeholders": {
+      "date": {},
+      "when": {}
+    }
+  },
+  "goalWhenShort": " (ci arrivi a {when})",
+  "@goalWhenShort": {
+    "placeholders": {
+      "when": {}
+    }
+  },
+  "goalStalled": "Negli ultimi 3 mesi il saldo del conto non è cresciuto.",
+  "goalStalledNeeded": "Negli ultimi 3 mesi il saldo del conto non è cresciuto: per arrivare al {date} servono {needed} al mese.",
+  "@goalStalledNeeded": {
+    "placeholders": {
+      "date": {},
+      "needed": {}
+    }
+  },
+  "goalUnknownMissing": "Mancano {amount}. Dopo qualche settimana di movimenti vedrai a che ritmo stai risparmiando.",
+  "@goalUnknownMissing": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "goalNeededPerMonth": "Per arrivare al {date} servono {needed} al mese.",
+  "@goalNeededPerMonth": {
+    "placeholders": {
+      "date": {},
+      "needed": {}
+    }
+  },
+  "goalAfterFewWeeks": "Dopo qualche settimana di movimenti vedrai a che ritmo stai risparmiando.",
+  "deadlineDate": "Scadenza: {date}.",
+  "@deadlineDate": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "accountBalanceOfTarget": "{account} · {amount} su {total}",
+  "@accountBalanceOfTarget": {
+    "placeholders": {
+      "account": {},
+      "amount": {},
+      "total": {}
+    }
+  },
+  "savingsGoals": "Obiettivi di risparmio",
+  "goalsSubtitleEmpty": "Un traguardo per il saldo di un conto",
+  "allReached": "Tutti raggiunti",
+  "goalsToReach": "{count} da raggiungere{reached}",
+  "@goalsToReach": {
+    "placeholders": {
+      "count": {},
+      "reached": {}
+    }
+  },
+  "reachedOne": "raggiunto",
+  "reachedMany": "raggiunti",
+  "newGoal": "Nuovo obiettivo",
+  "goalsEmptyMessage": "Dai un obiettivo a un conto (es. 5.000 € su \"Risparmi\" entro fine anno): vedrai quanto manca, quanto mettere da parte ogni mese e se sei in linea.",
+  "oneToReach": "1 da raggiungere",
+  "countToReach": "{count} da raggiungere",
+  "@countToReach": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "byWhenReach": "Entro quando vuoi raggiungerlo?",
+  "nameTheGoal": "Dai un nome all'obiettivo",
+  "newSavingsGoal": "Nuovo obiettivo di risparmio",
+  "editGoal": "Modifica obiettivo",
+  "chooseGoalAccount": "Scegli il conto su cui metti da parte i soldi: il suo saldo è quanto hai già risparmiato.",
+  "chooseAnAccount": "Scegli un conto",
+  "allAccountsHaveGoal": "Tutti i conti hanno già un obiettivo",
+  "createDedicatedAccount": "Crea un conto dedicato, ad esempio \"Risparmi\" o \"Vacanze\", e collega lì il nuovo obiettivo.",
+  "goalNameHint": "Es. Fondo emergenza, Vacanze, Auto nuova",
+  "balanceToReach": "Saldo da raggiungere",
+  "deadlineOptional": "Scadenza (facoltativa)",
+  "chooseDate": "Scegli una data",
+  "createGoal": "Crea obiettivo",
+  "alreadyOnAccount": "Su \"{account}\" ci sono già {amount}.",
+  "@alreadyOnAccount": {
+    "placeholders": {
+      "account": {},
+      "amount": {}
+    }
+  },
+  "balanceCountsForGoal": "Il saldo di \"{account}\" conta già per l'obiettivo.",
+  "@balanceCountsForGoal": {
+    "placeholders": {
+      "account": {}
+    }
+  },
+  "goalAlreadyReachedWith": "Con {amount} su \"{account}\" l'obiettivo è già raggiunto.",
+  "@goalAlreadyReachedWith": {
+    "placeholders": {
+      "amount": {},
+      "account": {}
+    }
+  },
+  "goalAlreadyReachedCurrent": "Con il saldo attuale l'obiettivo è già raggiunto.",
+  "aboutPerMonthUntil": ": circa {amount} al mese fino al {date}",
+  "@aboutPerMonthUntil": {
+    "placeholders": {
+      "amount": {},
+      "date": {}
+    }
+  },
+  "alreadyHaveMissing": "Hai già {amount}, mancano {missing}{perMonth}.",
+  "@alreadyHaveMissing": {
+    "placeholders": {
+      "amount": {},
+      "missing": {},
+      "perMonth": {}
+    }
+  },
+  "currentBalanceCountsForGoal": "Il saldo attuale del conto conta già per l'obiettivo.",
+  "accountAndTransactionsStay": "Il conto \"{account}\" e i suoi movimenti restano.",
+  "@accountAndTransactionsStay": {
+    "placeholders": {
+      "account": {}
+    }
+  },
+  "goalNotFound": "Obiettivo non trovato",
+  "deleteGoal": "Elimina obiettivo",
+  "addMoney": "Aggiungi soldi",
+  "balanceTrend": "Andamento del saldo",
+  "balanceTrendSubtitle": "\"{account}\" nell'ultimo anno, con la linea dell'obiettivo",
+  "@balanceTrendSubtitle": {
+    "placeholders": {
+      "account": {}
+    }
+  },
+  "amountPerMonth": "{amount} al mese",
+  "@amountPerMonth": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "accountReached": "{account} · raggiunto",
+  "@accountReached": {
+    "placeholders": {
+      "account": {}
+    }
+  },
+  "accountPutAside": "{account} · messi da parte",
+  "@accountPutAside": {
+    "placeholders": {
+      "account": {}
+    }
+  },
+  "goal": "Obiettivo",
+  "toGo": "Mancano",
+  "deadline": "Scadenza",
+  "needed": "Servono",
+  "paceLast3Months": "Ritmo (ultimi 3 mesi)",
+  "goalAmount": "Obiettivo {amount}",
+  "@goalAmount": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "balanceAmount": "Saldo {amount}",
+  "@balanceAmount": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "vouchersCount": "{count} buoni",
+  "@vouchersCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "voucherOne": "buono",
+  "voucherMany": "buoni",
+  "mealVoucherAccountReady": "Conto \"Buoni pasto\" pronto: aggiungi i buoni che hai e usali nelle spese",
+  "addVouchers": "Aggiungi buoni",
+  "mealVoucherAccount": "Conto dei buoni pasto",
+  "noneDisableVouchers": "Nessuno: disattiva i buoni",
+  "accountAndTransactionsStayShort": "Il conto e i suoi movimenti restano",
+  "vouchersDisabled": "Buoni pasto disattivati. \"{name}\" resta tra i tuoi conti.",
+  "@vouchersDisabled": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "mealVouchers": "Buoni pasto",
+  "mealVouchersSubtitleOff": "Gestiscili come un conto e usali per pagare una parte delle spese",
+  "mealVouchersSubtitleOn": "Nelle spese puoi pagare una parte con i buoni",
+  "voucherValue": "Valore di un buono",
+  "voucherValueSubtitle": "Serve a contare i buoni nelle spese",
+  "enableMealVouchers": "Attiva i buoni pasto",
+  "enableMealVouchersSubtitle": "Crea il conto \"Buoni pasto\" su cui caricare i buoni ricevuti",
+  "voucherAccountNamed": "Conto dei buoni: {name}",
+  "@voucherAccountNamed": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "addReceivedVouchersSubtitle": "Es. i buoni del mese: entrano nel conto come entrata",
+  "enterValueAboveZero": "Inserisci un valore maggiore di zero",
+  "singleVoucherValue": "Quanto vale un singolo buono pasto",
+  "save": "Salva",
+  "dateVouchersReceived": "Data in cui hai ricevuto i buoni",
+  "vouchersAddedTo": "Aggiunti {vouchers} ({amount}) a \"{account}\"",
+  "@vouchersAddedTo": {
+    "placeholders": {
+      "vouchers": {},
+      "amount": {},
+      "account": {}
+    }
+  },
+  "vouchersReceived": "Buoni ricevuti",
+  "enableVouchersFirst": "Attiva prima i buoni pasto nelle impostazioni.",
+  "vouchersGoIntoAccount": "Entrano nel conto \"{account}\" come entrata della categoria Buoni pasto.",
+  "@vouchersGoIntoAccount": {
+    "placeholders": {
+      "account": {}
+    }
+  },
+  "totalEach": "{total} · {each} l'uno",
+  "@totalEach": {
+    "placeholders": {
+      "total": {},
+      "each": {}
+    }
+  },
+  "vouchersOfMonthHint": "Es. Buoni di {month}",
+  "@vouchersOfMonthHint": {
+    "placeholders": {
+      "month": {}
+    }
+  },
+  "addCountVouchers": "Aggiungi {vouchers}",
+  "@addCountVouchers": {
+    "placeholders": {
+      "vouchers": {}
+    }
+  },
+  "oneVoucherLess": "Un buono in meno",
+  "oneVoucherMore": "Un buono in più",
+  "payPartlyWithVouchers": "Paga in parte con i buoni",
+  "available": "Disponibili: {count}",
+  "@available": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "useMax": "Usa il massimo: {count}",
+  "@useMax": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "accountChosenAbove": "Conto scelto sopra",
+  "allPaidWithVouchers": "Tutta la spesa è pagata con i buoni: verrà registrata sul conto \"{account}\".",
+  "@allPaidWithVouchers": {
+    "placeholders": {
+      "account": {}
+    }
+  },
+  "onlyVouchersLeft": "Sul conto ci sono solo {count}: il saldo dei buoni andrà sotto zero.",
+  "@onlyVouchersLeft": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "moreVouchersThanAvailable": "Stai usando più buoni di quelli disponibili: il saldo andrà sotto zero.",
+  "vouchersCoverageEmpty": "Quanto delle spese di {month} copri con i buoni",
+  "@vouchersCoverageEmpty": {
+    "placeholders": {
+      "month": {}
+    }
+  },
+  "vouchersCoverageTotal": "{amount} in buoni a {month} · tocca una categoria per la percentuale",
+  "@vouchersCoverageTotal": {
+    "placeholders": {
+      "amount": {},
+      "month": {}
+    }
+  },
+  "noVoucherExpensesInMonth": "A {month} non hai pagato spese con i buoni pasto.",
+  "@noVoucherExpensesInMonth": {
+    "placeholders": {
+      "month": {}
+    }
+  },
+  "youSpentPrefix": "Hai speso ",
+  "ofWhichInfix": " di cui ",
+  "inMealVouchersSuffix": " in buoni pasto",
+  "shareCoveredByVouchers": "della spesa per {category} coperto dai buoni",
+  "@shareCoveredByVouchers": {
+    "placeholders": {
+      "category": {}
+    }
+  },
+  "vouchersLegend": "Buoni {amount} ({count})",
+  "@vouchersLegend": {
+    "placeholders": {
+      "amount": {},
+      "count": {}
+    }
+  },
+  "fromAccountsLegend": "Dai conti {amount}",
+  "@fromAccountsLegend": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "endOfMonth": "A fine mese",
+  "inOneMonth": "Tra 1 mese",
+  "inMonths": "Tra {count} mesi",
+  "@inMonths": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "byMonthEnd": "entro fine mese",
+  "atEndOf": "a fine {month}",
+  "@atEndOf": {
+    "placeholders": {
+      "month": {}
+    }
+  },
+  "accountMayGoNegative": "Il conto \"{account}\" potrebbe andare sotto zero {when}",
+  "@accountMayGoNegative": {
+    "placeholders": {
+      "account": {},
+      "when": {}
+    }
+  },
+  "balanceMayGoNegative": "Il saldo potrebbe andare sotto zero {when}",
+  "@balanceMayGoNegative": {
+    "placeholders": {
+      "when": {}
+    }
+  },
+  "balanceForecast": "Previsione del saldo",
+  "noAccount": "Nessun conto",
+  "addAccountForForecast": "Aggiungi un conto per vedere la previsione.",
+  "forecastTrendSubtitle": "Saldo reale a fine mese e previsione",
+  "actual": "Reale",
+  "forecasted": "Previsto",
+  "atEndOfCapital": "A fine {month}",
+  "@atEndOfCapital": {
+    "placeholders": {
+      "month": {}
+    }
+  },
+  "todayAmountChange": "Oggi {amount} · {change}",
+  "@todayAmountChange": {
+    "placeholders": {
+      "amount": {},
+      "change": {}
+    }
+  },
+  "todayAmount": "Oggi {amount}",
+  "@todayAmount": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "endOfMonthYear": "Fine {month} {year}",
+  "@endOfMonthYear": {
+    "placeholders": {
+      "month": {},
+      "year": {}
+    }
+  },
+  "endOfMonthYearForecast": "Fine {month} {year} (prevista)",
+  "@endOfMonthYearForecast": {
+    "placeholders": {
+      "month": {},
+      "year": {}
+    }
+  },
+  "perAccount": "Per conto",
+  "perAccountSubtitle": "Oggi, a fine {month} e tra {count} mesi",
+  "@perAccountSubtitle": {
+    "placeholders": {
+      "month": {},
+      "count": {}
+    }
+  },
+  "amountInMonths": "{amount} tra {count} mesi",
+  "@amountInMonths": {
+    "placeholders": {
+      "amount": {},
+      "count": {}
+    }
+  },
+  "upcomingDues": "Scadenze in arrivo",
+  "upcomingDuesSubtitle": "Spese ricorrenti e movimenti futuri fino a fine {month}",
+  "@upcomingDuesSubtitle": {
+    "placeholders": {
+      "month": {}
+    }
+  },
+  "noDues": "Nessuna scadenza.",
+  "toPay": "Da pagare",
+  "andMore": "e altre {count}",
+  "@andMore": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "howItIsCalculated": "Come è calcolata",
+  "noFullMonth": "Nessun mese intero registrato: contano solo le scadenze",
+  "everyMonthLastFull": "Ogni mese, secondo l'ultimo mese intero",
+  "everyMonthAverage": "Ogni mese, in media negli ultimi {count} mesi interi",
+  "@everyMonthAverage": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "variableExpenses": "Spese variabili",
+  "perMonth": "Al mese",
+  "variableExpensesByCategory": "Spese variabili per categoria",
+  "forecastExplanation": "È una stima: le spese ricorrenti e i movimenti con data futura cadono nel loro giorno (quelle collegate a un debito si fermano quando è saldato); entrate, altre spese e trasferimenti tra conti seguono la media degli ultimi mesi. Nel mese in corso si conta solo la parte che manca rispetto alla media.",
+  "atEndOfAmount": "A fine {month}: {amount}",
+  "@atEndOfAmount": {
+    "placeholders": {
+      "month": {},
+      "amount": {}
+    }
+  },
+  "choosePeriod": "Scegli il periodo",
+  "apply": "Applica",
+  "month": "Mese",
+  "year": "Anno",
+  "range": "Intervallo",
+  "changePeriod": "Cambia periodo",
+  "expensesByCategory": "Uscite per categoria",
+  "noExpensesInPeriod": "Nessuna uscita nel periodo.",
+  "incomeByCategory": "Entrate per categoria",
+  "noIncomeInPeriod": "Nessuna entrata nel periodo.",
+  "monthlyTrend": "Andamento mensile",
+  "saved": "Risparmiati",
+  "inNegative": "In negativo",
+  "savingsRateLabel": "Tasso di risparmio",
+  "noIncome": "Nessuna entrata",
+  "ofIncome": "delle entrate",
+  "avgDailyExpense": "Spesa media al giorno",
+  "transactionsAverage": "{transactions} · media {amount}",
+  "@transactionsAverage": {
+    "placeholders": {
+      "transactions": {},
+      "amount": {}
+    }
+  },
+  "byTag": "Per etichetta",
+  "multiTagCountsInEach": "Un movimento con più etichette conta in ognuna",
+  "monthByMonth": "Mese per mese",
+  "exportFailed": "Esportazione non riuscita: {error}",
+  "@exportFailed": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "exportCsv": "Esporta in CSV",
+  "exportSubtitle": "{period} · {items} · pronto per Excel, Numbers e Google Sheets",
+  "@exportSubtitle": {
+    "placeholders": {
+      "period": {},
+      "items": {}
+    }
+  },
+  "itemOne": "voce",
+  "itemMany": "voci",
+  "fullReport": "Report completo",
+  "fullReportSubtitle": "Riepilogo con spiegazioni, saldi dei conti, totali per categoria, andamento mensile, trasferimenti e tutti i movimenti con saldo progressivo.",
+  "transactionsOnly": "Solo movimenti",
+  "transactionsOnlySubtitle": "Una riga per movimento con conto e importo positivo o negativo: ideale per filtri e tabelle pivot.",
+  "noTransactionsToExport": "Non ci sono movimenti da esportare in questo periodo.",
+  "netWorthFromTo": "Patrimonio da {from} a {to}",
+  "@netWorthFromTo": {
+    "placeholders": {
+      "from": {},
+      "to": {}
+    }
+  },
+  "unchanged": "invariato",
+  "yearLabel": "Anno {year}",
+  "@yearLabel": {
+    "placeholders": {
+      "year": {}
+    }
+  },
+  "fileShared": "File condiviso: {name}",
+  "@fileShared": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "shareCancelled": "Condivisione annullata",
+  "fileReady": "File pronto: {name}",
+  "@fileReady": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "downloadStarted": "Download avviato: {name}",
+  "@downloadStarted": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "csvTitle": "REPORT FINANZE PERSONALI",
+  "csvPeriod": "Periodo",
+  "csvFrom": "Dal",
+  "csvTo": "Al",
+  "csvGeneratedOn": "Generato il",
+  "csvSummary": "RIEPILOGO",
+  "csvItem": "Voce",
+  "csvValue": "Valore",
+  "csvExplanation": "Spiegazione",
+  "csvTotalIncome": "Entrate totali ({symbol})",
+  "@csvTotalIncome": {
+    "placeholders": {
+      "symbol": {}
+    }
+  },
+  "csvTotalExpenses": "Uscite totali ({symbol})",
+  "@csvTotalExpenses": {
+    "placeholders": {
+      "symbol": {}
+    }
+  },
+  "csvPeriodBalance": "Saldo del periodo ({symbol})",
+  "@csvPeriodBalance": {
+    "placeholders": {
+      "symbol": {}
+    }
+  },
+  "csvYouSaved": "Hai messo da parte {amount}",
+  "@csvYouSaved": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "csvYouOverspent": "Hai speso {amount} più di quanto hai incassato",
+  "@csvYouOverspent": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "notAvailable": "n.d.",
+  "csvNoIncomeInPeriod": "Nessuna entrata nel periodo",
+  "csvShareNotSpent": "Quota delle entrate non spesa",
+  "csvDailyAverage": "Spesa media giornaliera ({symbol})",
+  "@csvDailyAverage": {
+    "placeholders": {
+      "symbol": {}
+    }
+  },
+  "csvExpensesDividedBy": "Uscite divise per {days}",
+  "@csvExpensesDividedBy": {
+    "placeholders": {
+      "days": {}
+    }
+  },
+  "csvBiggestExpense": "Spesa più alta ({symbol})",
+  "@csvBiggestExpense": {
+    "placeholders": {
+      "symbol": {}
+    }
+  },
+  "csvBiggestDetail": "{title} ({category}, {account}) del {date}",
+  "@csvBiggestDetail": {
+    "placeholders": {
+      "title": {},
+      "category": {},
+      "account": {},
+      "date": {}
+    }
+  },
+  "csvTopCategory": "Categoria di spesa principale",
+  "csvTopShare": "{percent} delle uscite ({amount})",
+  "@csvTopShare": {
+    "placeholders": {
+      "percent": {},
+      "amount": {}
+    }
+  },
+  "csvTransfersBetween": "Trasferimenti tra conti ({symbol})",
+  "@csvTransfersBetween": {
+    "placeholders": {
+      "symbol": {}
+    }
+  },
+  "csvTransfersExplanation": "{transfers}: spostano denaro tra i tuoi conti, non sono né entrate né uscite",
+  "@csvTransfersExplanation": {
+    "placeholders": {
+      "transfers": {}
+    }
+  },
+  "transferOne": "trasferimento",
+  "transferMany": "trasferimenti",
+  "csvAccounts": "CONTI",
+  "csvStartBalance": "Saldo a inizio periodo ({symbol})",
+  "@csvStartBalance": {
+    "placeholders": {
+      "symbol": {}
+    }
+  },
+  "csvIncome": "Entrate ({symbol})",
+  "@csvIncome": {
+    "placeholders": {
+      "symbol": {}
+    }
+  },
+  "csvExpenses": "Uscite ({symbol})",
+  "@csvExpenses": {
+    "placeholders": {
+      "symbol": {}
+    }
+  },
+  "csvNetTransfers": "Trasferimenti netti ({symbol})",
+  "@csvNetTransfers": {
+    "placeholders": {
+      "symbol": {}
+    }
+  },
+  "csvEndBalance": "Saldo a fine periodo ({symbol})",
+  "@csvEndBalance": {
+    "placeholders": {
+      "symbol": {}
+    }
+  },
+  "csvChange": "Variazione ({symbol})",
+  "@csvChange": {
+    "placeholders": {
+      "symbol": {}
+    }
+  },
+  "csvTotalNetWorth": "TOTALE (patrimonio)",
+  "csvExpensesByCategory": "USCITE PER CATEGORIA",
+  "expensesWordCsv": "uscite",
+  "csvIncomeByCategory": "ENTRATE PER CATEGORIA",
+  "csvByTag": "PER ETICHETTA",
+  "csvTag": "Etichetta",
+  "csvTransactionCount": "N. movimenti",
+  "csvMainCategories": "Categorie principali",
+  "csvMonthlyTrend": "ANDAMENTO MENSILE",
+  "csvMonthBalance": "Saldo del mese ({symbol})",
+  "@csvMonthBalance": {
+    "placeholders": {
+      "symbol": {}
+    }
+  },
+  "csvCumulativeBalance": "Saldo cumulato ({symbol})",
+  "@csvCumulativeBalance": {
+    "placeholders": {
+      "symbol": {}
+    }
+  },
+  "csvTransfersSection": "TRASFERIMENTI TRA CONTI",
+  "csvDay": "Giorno",
+  "csvToAccount": "A",
+  "csvAmount": "Importo ({symbol})",
+  "@csvAmount": {
+    "placeholders": {
+      "symbol": {}
+    }
+  },
+  "csvTotal": "TOTALE",
+  "csvTransactionDetail": "DETTAGLIO MOVIMENTI",
+  "csvType": "Tipo",
+  "csvIncomeOne": "Entrata ({symbol})",
+  "@csvIncomeOne": {
+    "placeholders": {
+      "symbol": {}
+    }
+  },
+  "csvExpenseOne": "Uscita ({symbol})",
+  "@csvExpenseOne": {
+    "placeholders": {
+      "symbol": {}
+    }
+  },
+  "csvRunningBalance": "Saldo progressivo ({symbol})",
+  "@csvRunningBalance": {
+    "placeholders": {
+      "symbol": {}
+    }
+  },
+  "csvNoTransactionsInPeriod": "Nessun movimento nel periodo",
+  "csvTransferOut": "Trasferimento in uscita",
+  "csvTransferIn": "Trasferimento in entrata",
+  "csvTotalSymbol": "Totale ({symbol})",
+  "@csvTotalSymbol": {
+    "placeholders": {
+      "symbol": {}
+    }
+  },
+  "csvShareOf": "% sulle {noun}",
+  "@csvShareOf": {
+    "placeholders": {
+      "noun": {}
+    }
+  },
+  "csvAverageAmount": "Importo medio ({symbol})",
+  "@csvAverageAmount": {
+    "placeholders": {
+      "symbol": {}
+    }
+  },
+  "reportFileName": "report_finanze",
+  "transactionsFileName": "movimenti",
+  "everyDay": "Ogni giorno",
+  "backupNotFinancee": "Il file non è un backup di Financee.",
+  "backupDamaged": "Il backup è incompleto o danneggiato.",
+  "backupTooNew": "Il backup è stato creato con una versione più recente di Financee: aggiorna l'app per ripristinarlo.",
+  "backupNoAccounts": "Il backup non contiene nessun conto.",
+  "backupInvalidRefs": "Il backup contiene {count} riferimenti non validi: nessun dato è stato modificato.",
+  "@backupInvalidRefs": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "backupFailed": "Backup non riuscito: {error}",
+  "@backupFailed": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "backup": "Backup",
+  "backupCardSubtitle": "I dati sono salvati solo su questo dispositivo (sul web, in questo browser): un backup li mette al sicuro",
+  "noBackupYet": "Non hai ancora fatto un backup",
+  "lastBackupOn": "Ultimo backup il {date}",
+  "@lastBackupOn": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "exportBackup": "Esporta backup",
+  "exportBackupSubtitle": "Un file .json con conti, movimenti, categorie, debiti e obiettivi: conservalo su Drive, sul PC o su una chiavetta",
+  "restoreFromBackup": "Ripristina da un backup",
+  "restoreFromBackupSubtitle": "Sostituisce tutti i dati con quelli del file, dopo un'anteprima",
+  "includeAttachments": "Includi gli allegati",
+  "attachmentsSize": "{attachments}, {size}{note}",
+  "@attachmentsSize": {
+    "placeholders": {
+      "attachments": {},
+      "size": {},
+      "note": {}
+    }
+  },
+  "attachmentOne": "allegato",
+  "attachmentMany": "allegati",
+  "withoutRestoreNoAttachments": ": senza, il ripristino non li riporta",
+  "autoBackup": "Backup automatico",
+  "autoBackupSubtitle": "Ad ogni apertura dell'app, se è ora, salva da solo in {location}",
+  "@autoBackupSubtitle": {
+    "placeholders": {
+      "location": {}
+    }
+  },
+  "howOften": "Ogni quanto",
+  "keepYourDataSafe": "Metti al sicuro i tuoi dati",
+  "timeForNewBackup": "È ora di un nuovo backup",
+  "backupReminderFirst": "I dati sono salvati solo su questo dispositivo: se svuoti il browser o cambi telefono li perdi. Esporta un backup e conservalo al sicuro.",
+  "backupReminderAgain": "L'ultimo backup è del {date}. Esportane uno nuovo per non perdere i movimenti registrati da allora.",
+  "@backupReminderAgain": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "later": "Più tardi",
+  "financeeBackup": "Backup di Financee",
+  "cannotReadFile": "Impossibile leggere il file: {error}",
+  "@cannotReadFile": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "replaceAllDataQ": "Sostituire tutti i dati?",
+  "replaceAllDataMessage": "Conti, movimenti, trasferimenti, categorie, debiti e obiettivi attuali verranno sostituiti da quelli del backup del {date}.{after}",
+  "@replaceAllDataMessage": {
+    "placeholders": {
+      "date": {},
+      "after": {}
+    }
+  },
+  "currentBackupFirst": " Prima verrà scaricato un backup dei dati attuali.",
+  "currentDataUnrecoverable": " I dati attuali non si potranno recuperare.",
+  "replaceData": "Sostituisci i dati",
+  "currentBackupNotSaved": "Il backup dei dati attuali non è stato salvato: ripristino annullato, nessun dato è stato modificato.",
+  "restoreFailed": "Ripristino non riuscito, nessun dato è stato modificato: {error}",
+  "@restoreFailed": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "chooseBackup": "Scegli un backup",
+  "chooseBackupMessage": "Seleziona un file financee-backup-….json creato con \"Esporta backup\". Prima di sostituire i dati vedrai cosa contiene.",
+  "chooseFile": "Scegli il file",
+  "allDataReplaced": "Tutti i dati attuali verranno sostituiti da quelli del backup: non si aggiungono, li rimpiazzano.",
+  "downloadCurrentFirst": "Prima scarica un backup dei dati attuali",
+  "downloadCurrentFirstSubtitle": "Così puoi tornare indietro se hai scelto il file sbagliato",
+  "restoreTheBackup": "Ripristina il backup",
+  "createdOnAt": "Creato il {date} alle {time}",
+  "@createdOnAt": {
+    "placeholders": {
+      "date": {},
+      "time": {}
+    }
+  },
+  "changeAction": "Cambia",
+  "categoryOne": "categoria",
+  "categoryMany": "categorie",
+  "debtOne": "debito",
+  "debtMany": "debiti",
+  "goalOne": "obiettivo",
+  "goalMany": "obiettivi",
+  "recurringExpenseOne": "spesa ricorrente",
+  "recurringExpenseMany": "spese ricorrenti",
+  "noTransactionsInBackup": "Nessun movimento nel backup.",
+  "transactionsFromTo": "Movimenti dal {from} al {to}.",
+  "@transactionsFromTo": {
+    "placeholders": {
+      "from": {},
+      "to": {}
+    }
+  },
+  "nowInApp": "Ora nell'app: {accounts} e {transactions}.",
+  "@nowInApp": {
+    "placeholders": {
+      "accounts": {},
+      "transactions": {}
+    }
+  },
+  "backupNoAttachmentsOne": "Il backup non contiene allegati: quello attuale verrà eliminato.",
+  "backupNoAttachmentsMany": "Il backup non contiene allegati: i {count} attuali verranno eliminati.",
+  "@backupNoAttachmentsMany": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "backupRestored": "Backup ripristinato",
+  "backupRestoredMessage": "Ora l'app contiene i dati del {date}: {accounts}, {transactions} e {transfers}.",
+  "@backupRestoredMessage": {
+    "placeholders": {
+      "date": {},
+      "accounts": {},
+      "transactions": {},
+      "transfers": {}
+    }
+  },
+  "done": "Fine",
+  "autoBackupLocationAndroid": "Download → {folder}",
+  "@autoBackupLocationAndroid": {
+    "placeholders": {
+      "folder": {}
+    }
+  },
+  "autoBackupLocationIos": "app File → Su iPhone/iPad → {folder}",
+  "@autoBackupLocationIos": {
+    "placeholders": {
+      "folder": {}
+    }
+  },
+  "autoBackupSavedIn": "Backup automatico salvato in {folder}",
+  "@autoBackupSavedIn": {
+    "placeholders": {
+      "folder": {}
+    }
+  },
+  "autoBackupNeedsAndroid10": "Backup automatico non riuscito (serve Android 10 o più recente)",
+  "autoBackupFailed": "Backup automatico non riuscito: {error}",
+  "@autoBackupFailed": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "notAvailableOnWeb": "Non disponibile sul web",
+  "attachPdf": "Allega un PDF",
+  "upTo": "Fino a {size}",
+  "@upTo": {
+    "placeholders": {
+      "size": {}
+    }
+  },
+  "cannotOpenFile": "Impossibile aprire il file: {error}",
+  "@cannotOpenFile": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "fileTooBigOne": "Un file supera {size}: non allegato.",
+  "@fileTooBigOne": {
+    "placeholders": {
+      "size": {}
+    }
+  },
+  "filesTooBig": "{count} file superano {size}: non allegati.",
+  "@filesTooBig": {
+    "placeholders": {
+      "count": {},
+      "size": {}
+    }
+  },
+  "attachmentNamed": "Allegato {name}",
+  "@attachmentNamed": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "removeAttachment": "Togli allegato",
+  "download": "Scarica",
+  "share": "Condividi",
+  "errorMessage": "Errore: {error}",
+  "@errorMessage": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "attachmentGone": "L'allegato non c'è più.",
+  "previewNotAvailable": "Anteprima non disponibile",
+  "downloadPdf": "Scarica il PDF",
+  "openPdf": "Apri il PDF",
+  "contractPermanent": "Tempo indeterminato",
+  "contractFixedTerm": "Tempo determinato",
+  "contractApprenticeship": "Apprendistato",
+  "other": "Altro",
+  "itemBasePay": "Paga base",
+  "itemContingency": "Contingenza",
+  "itemSuperminimum": "Superminimo",
+  "itemSeniority": "Scatti di anzianità",
+  "itemOtherFixed": "Altra voce fissa",
+  "itemBonus": "Bonus",
+  "itemPerformanceBonus": "Premio di risultato",
+  "itemWelfare": "Welfare aziendale",
+  "itemFringeBenefit": "Fringe benefit",
+  "itemCompanyCar": "Auto aziendale",
+  "itemPensionFund": "Fondo pensione (azienda)",
+  "itemInsurance": "Assicurazioni",
+  "itemOvertime": "Straordinari medi",
+  "hintBasePay": "Minimo tabellare del CCNL per il tuo livello.",
+  "hintContingency": "Indennità di contingenza ed EDR.",
+  "hintSuperminimum": "Parte concordata con l'azienda oltre il minimo del contratto.",
+  "hintSeniority": "Gli aumenti maturati con l'anzianità.",
+  "hintOtherFixed": "Altre voci fisse in busta paga (indennità di funzione…).",
+  "hintBonus": "Bonus e una tantum, al lordo.",
+  "hintPerformanceBonus": "Premio di produttività, spesso detassato.",
+  "hintMealVouchers": "Valore dei buoni pasto ricevuti in un anno.",
+  "hintWelfare": "Credito welfare da spendere in servizi e rimborsi.",
+  "hintFringeBenefit": "Beni e servizi pagati dall'azienda (bollette, affitto…).",
+  "hintCompanyCar": "Valore dell'auto aziendale a uso promiscuo.",
+  "hintPensionFund": "Contributo dell'azienda al fondo pensione.",
+  "hintInsurance": "Polizze sanitarie, vita o infortuni.",
+  "hintOvertime": "Quanto prendi in media di straordinari.",
+  "hintOtherBenefit": "Qualsiasi altro beneficio.",
+  "perPaymentLabel": "A mensilità",
+  "perYearLabel": "All'anno",
+  "perPaymentSuffix": "a mensilità",
+  "perMonthSuffix": "al mese",
+  "perYearSuffix": "all'anno",
+  "ccnlNamed": "CCNL {name}",
+  "@ccnlNamed": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "levelNamed": "livello {name}",
+  "@levelNamed": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "myContract": "Il mio contratto",
+  "regionBolzano": "Provincia di Bolzano",
+  "regionTrento": "Provincia di Trento",
+  "regionAosta": "Valle d'Aosta",
+  "regionLombardia": "Lombardia",
+  "regionPiemonte": "Piemonte",
+  "regionPuglia": "Puglia",
+  "regionSardegna": "Sardegna",
+  "regionSicilia": "Sicilia",
+  "regionToscana": "Toscana",
+  "netGross": "Lordo in denaro",
+  "netInps": "Contributi INPS",
+  "netIrpef": "IRPEF",
+  "netRegional": "Addizionale regionale",
+  "netMunicipal": "Addizionale comunale",
+  "netSubstitute": "Imposta sul premio di risultato",
+  "netCuneo": "Taglio del cuneo fiscale",
+  "netIntegrativo": "Trattamento integrativo",
+  "newItem": "Nuova voce",
+  "editItem": "Modifica voce",
+  "fixedItemsRal": "Voci fisse (RAL)",
+  "variablesAndBenefitsRat": "Variabili e benefit (RAT)",
+  "grossAmount": "Importo lordo",
+  "useVouchersLast12Months": "Usa i buoni ricevuti negli ultimi 12 mesi: {amount}",
+  "@useVouchersLast12Months": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "perPaymentHelp": "L'importo di una mensilità: si moltiplica per le mensilità (13ª e 14ª comprese).",
+  "perMonthHelp": "L'importo di un mese: si moltiplica per 12.",
+  "perYearHelp": "Il totale di un anno.",
+  "descriptionOptional": "Descrizione (facoltativa)",
+  "addItem": "Aggiungi voce",
+  "saveItem": "Salva voce",
+  "deleteProfileQ": "Eliminare questo profilo?",
+  "deleteProfileMessage": "\"{title}\", in vigore dal {date}, e le sue voci. I movimenti non cambiano.",
+  "@deleteProfileMessage": {
+    "placeholders": {
+      "title": {},
+      "date": {}
+    }
+  },
+  "salary": "Stipendio",
+  "newProfile": "Nuovo profilo",
+  "ralAndRat": "RAL e RAT",
+  "salaryEmptyMessage": "Inserisci il tuo contratto e le voci della busta paga: vedrai la retribuzione annua lorda (RAL), quella totale con bonus e benefit (RAT) e come cambiano nel tempo.",
+  "createProfile": "Crea il profilo",
+  "noFixedItems": "Nessuna voce fissa: aggiungi paga base, contingenza, superminimo…",
+  "variablesAndBenefits": "Variabili e benefit",
+  "extrasEmptyText": "Bonus, premi, buoni pasto, welfare e benefit si aggiungono alla RAL per la RAT.",
+  "monthlyPaymentsCount": "{count} mensilità",
+  "@monthlyPaymentsCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "partTimePercent": "part-time {percent}%",
+  "@partTimePercent": {
+    "placeholders": {
+      "percent": {}
+    }
+  },
+  "hoursPerWeek": "{count} ore a settimana",
+  "@hoursPerWeek": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "fromDatePrevious": "Dal {date} (precedente)",
+  "@fromDatePrevious": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "validFromDate": "In vigore dal {date}",
+  "@validFromDate": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "fromDateCurrent": "Dal {date}{current}",
+  "@fromDateCurrent": {
+    "placeholders": {
+      "date": {},
+      "current": {}
+    }
+  },
+  "inForceSuffix": " · in vigore",
+  "fromDate": "Dal {date}",
+  "@fromDate": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "editProfile": "Modifica profilo",
+  "deleteProfile": "Elimina profilo",
+  "ralRatTooltip": "{label} {amount}",
+  "@ralRatTooltip": {
+    "placeholders": {
+      "label": {},
+      "amount": {}
+    }
+  },
+  "ralShort": "RAL",
+  "ratShort": "RAT",
+  "monthlyGross": "Lordo mensile",
+  "fullTimeRal": "RAL a tempo pieno",
+  "seniority": "Anzianità: {years} (assunzione il {date})",
+  "@seniority": {
+    "placeholders": {
+      "years": {},
+      "date": {}
+    }
+  },
+  "lessThanAYear": "meno di un anno",
+  "yearOne": "anno",
+  "yearMany": "anni",
+  "ralChangeVsPrevious": "RAL {change} rispetto al profilo precedente",
+  "@ralChangeVsPrevious": {
+    "placeholders": {
+      "change": {}
+    }
+  },
+  "ratComposition": "Composizione della RAT",
+  "ralShareOfRat": "La RAL vale il {percent} della RAT",
+  "@ralShareOfRat": {
+    "placeholders": {
+      "percent": {}
+    }
+  },
+  "yearlyValues": "Valori all'anno",
+  "totalPerYear": "Totale {amount} all'anno",
+  "@totalPerYear": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "history": "Storico",
+  "historySubtitle": "Aumenti, cambi di livello e di lavoro",
+  "regionNotSet": "regione non indicata",
+  "netShort": "Netto",
+  "surtaxes": "Addizionali",
+  "employmentDeductionLine": "Detrazione per lavoro dipendente: {amount}",
+  "@employmentDeductionLine": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "familyDeductionLine": "Detrazioni per familiari a carico: {amount}",
+  "@familyDeductionLine": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "cuneoDeductionLine": "Detrazione aggiuntiva del cuneo fiscale: {amount}",
+  "@cuneoDeductionLine": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "taxableFringeLine": "Fringe benefit oltre la soglia, tassati: {amount}",
+  "@taxableFringeLine": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "exemptBenefitsLine": "Benefit esenti, non in denaro: {amount}",
+  "@exemptBenefitsLine": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "estimatedNet": "Netto stimato",
+  "taxRulesRegion": "Regole fiscali {year} · {region}",
+  "@taxRulesRegion": {
+    "placeholders": {
+      "year": {},
+      "region": {}
+    }
+  },
+  "taxData": "Dati fiscali",
+  "netPerPayment": "Netto per mensilità",
+  "netPerYear": "Netto all'anno",
+  "netSummary": "{payments} mensilità con le voci fisse; in media {monthly} al mese con bonus e premi. Ti resta il {ratio} del lordo, aliquota IRPEF marginale {marginal}.",
+  "@netSummary": {
+    "placeholders": {
+      "payments": {},
+      "monthly": {},
+      "ratio": {},
+      "marginal": {}
+    }
+  },
+  "netDisclaimer": "Stima su un anno intero di lavoro, a regime: le addizionali in busta paga sono quelle dell'anno prima, trattenute da marzo a novembre, e la tredicesima ha meno detrazioni. Non considera altri redditi, oneri detraibili (spese mediche, mutuo…) né la tassazione agevolata degli aumenti contrattuali.",
+  "salariesReceived": "Stipendi ricevuti",
+  "recordSalaryAsIncome": "Registra lo stipendio come entrata nella categoria \"Stipendio\" per confrontarlo con il netto stimato.",
+  "last12MonthsSalaryCategory": "Ultimi 12 mesi, dalla categoria Stipendio",
+  "received": "Ricevuto",
+  "averageReceivedPerMonth": "Media al mese ricevuta",
+  "estimatedNetPerPayment": "Netto stimato per mensilità",
+  "inLineWithEstimate": "In linea con la stima.",
+  "receivedMoreThanEstimate": "Ricevi in media il {percent} in più della stima: straordinari, rimborsi o detrazioni non inserite?",
+  "@receivedMoreThanEstimate": {
+    "placeholders": {
+      "percent": {}
+    }
+  },
+  "receivedLessThanEstimate": "Ricevi in media il {percent} in meno della stima: addizionali dell'anno prima, trattenute o voci mancanti?",
+  "@receivedLessThanEstimate": {
+    "placeholders": {
+      "percent": {}
+    }
+  },
+  "extraMonthsExcluded": "I mesi con tredicesima o quattordicesima non entrano nella media.",
+  "whenHired": "Quando sei stato assunto?",
+  "validFromWhen": "Da quando vale?",
+  "between1And100": "Tra 1 e 100",
+  "between0And1Percent": "Tra 0 e 1%",
+  "between0And15Percent": "Tra 0 e 15%",
+  "toEstimateNet": "Per stimare il netto in busta paga",
+  "regionOfResidence": "Regione di residenza",
+  "forRegionalSurtax": "Per l'addizionale regionale",
+  "regionNotSetBaseRate": "Non indicata (aliquota base 1,23%)",
+  "usuallyBetween": "Di solito tra 0 e 0,8%",
+  "exemptionUpTo": "Esenzione fino a",
+  "optionalFeminine": "Facoltativa",
+  "employeeInps": "Contributi INPS a tuo carico",
+  "inpsDefaultHelp": "Vuoto = {rate}% ({who})",
+  "@inpsDefaultHelp": {
+    "placeholders": {
+      "rate": {},
+      "who": {}
+    }
+  },
+  "apprentices": "apprendisti",
+  "mostContracts": "la maggior parte dei contratti",
+  "dependants": "Familiari a carico",
+  "dependentSpouse": "Coniuge a carico",
+  "childrenUnder21": "Figli sotto i 21 anni",
+  "childrenUnder21Hint": "Niente detrazione (c'è l'assegno unico), ma alzano la soglia dei fringe benefit",
+  "children21To29": "Figli dai 21 ai 29 anni",
+  "otherDependants": "Altri familiari",
+  "parentsGrandparents": "Genitori o nonni conviventi",
+  "dependantIncomeLimit": "A carico: reddito fino a 2.840,51 € all'anno (4.000 € per i figli fino a 24 anni).",
+  "detaxedPerformanceBonus": "Premio di risultato detassato",
+  "detaxedPerformanceBonusHelp": "Imposta sostitutiva dell'1% fino a 5.000 €, se c'è l'accordo aziendale",
+  "addFixedItemsHint": "Aggiungi paga base, contingenza, superminimo…",
+  "addExtrasHint": "Bonus, premi, buoni pasto, welfare, benefit…",
+  "amountPerYearSuffix": " · {amount} all'anno",
+  "@amountPerYearSuffix": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "deleteItem": "Elimina voce",
+  "newContractProfile": "Nuovo profilo contrattuale",
+  "netPerYearShort": "Netto/anno",
+  "contract": "Contratto",
+  "employer": "Datore di lavoro",
+  "employerHint": "Es. Rossi S.p.A.",
+  "ccnlLabel": "CCNL",
+  "ccnlHint": "Es. Commercio, Metalmeccanici",
+  "level": "Livello",
+  "levelHint": "Es. 3°, C2, Quadro",
+  "contractType": "Tipo di contratto",
+  "monthlyPayments": "Mensilità",
+  "monthlyPaymentsHelp": "13 con la tredicesima, 14 con anche la quattordicesima.",
+  "workingTimePercent": "Orario (%)",
+  "fullTimeHelp": "100 = tempo pieno",
+  "hoursPerWeekLabel": "Ore a settimana",
+  "optionalMasculine": "Facoltativo",
+  "validFromLabel": "In vigore dal",
+  "hireDate": "Assunzione",
+  "notes": "Note",
+  "notesHint": "Es. Passaggio al 2° livello",
+  "payItems": "Voci della retribuzione",
+  "grossAsOnPayslip": "Importi lordi, come in busta paga",
+  "removeDate": "Togli la data",
+  "remove": "Togli",
+  "suggestedQ1": "In cosa ho speso di più questo mese?",
+  "suggestedQ2": "Quale mese dell'ultimo anno ho speso di più, e perché?",
+  "suggestedQ3": "Confronta le mie spese di questo mese con la media degli ultimi 6 mesi",
+  "suggestedQ4": "Come sto messo coi budget questo mese?",
+  "suggestedQ5": "Quali abbonamenti e spese ricorrenti ho?",
+  "suggestedQ6": "Dove posso risparmiare {amount} al mese?",
+  "@suggestedQ6": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "suggestedQ7": "Posso permettermi una spesa di {amount}?",
+  "@suggestedQ7": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "suggestedQ8": "Sto andando bene con i miei obiettivi di risparmio?",
+  "newConversation": "Nuova conversazione",
+  "openAiNotConnected": "OpenAI non è collegato",
+  "connectFromSettings": "Collegalo dalle impostazioni per usare l'assistente.",
+  "askMeAboutFinances": "Chiedimi qualcosa sulle tue finanze",
+  "assistantIntro": "Leggo i tuoi movimenti, conti, obiettivi e debiti per rispondere e darti consigli. Non sono un consulente finanziario: verifica sempre le decisioni importanti.",
+  "movementUndone": "{kind} annullata",
+  "@movementUndone": {
+    "placeholders": {
+      "kind": {}
+    }
+  },
+  "movementAdded": "{kind} aggiunta",
+  "@movementAdded": {
+    "placeholders": {
+      "kind": {}
+    }
+  },
+  "viewTransactions": "Vedi movimenti",
+  "thinking": "Sto pensando…",
+  "askAQuestion": "Fai una domanda…",
+  "send": "Invia",
+  "openAiModel": "Modello OpenAI",
+  "orTypeModelName": "Oppure scrivi il nome del modello",
+  "disconnectAssistantQ": "Scollegare l'assistente?",
+  "disconnectChatGptMessage": "Esci dall'account ChatGPT su questo dispositivo: l'accesso viene revocato e la conversazione in corso chiusa.",
+  "disconnectApiKeyMessage": "La chiave API viene cancellata da questo dispositivo e la conversazione in corso chiusa. La chiave resta valida su OpenAI: se non ti serve più, revocala dalla dashboard.",
+  "disconnect": "Scollega",
+  "chatGptAccount": "account ChatGPT",
+  "connectedWithChatGpt": "Collegato con ChatGPT: {who}{plan}",
+  "@connectedWithChatGpt": {
+    "placeholders": {
+      "who": {},
+      "plan": {}
+    }
+  },
+  "connectedWithApiKey": "Collegato con una chiave API OpenAI",
+  "assistantOptional": "Facoltativo: fai domande sui tuoi movimenti con ChatGPT",
+  "aiAssistant": "Assistente AI",
+  "connectChatGpt": "Collega ChatGPT",
+  "connectOpenAi": "Collega OpenAI",
+  "connectChatGptSubtitle": "Con il tuo abbonamento Go o Plus, oppure una chiave API",
+  "connectOpenAiSubtitle": "Con una chiave API. I dati partono solo quando fai una domanda",
+  "openAssistantSubtitle": "Chiedi dove spendi di più, consigli, se puoi permetterti una spesa. A voce: tieni premuto + e scorri verso l'alto.",
+  "model": "Modello",
+  "chosenAutomatically": "Scelto automaticamente",
+  "signOutChatGpt": "Esci da ChatGPT",
+  "disconnectOpenAi": "Scollega OpenAI",
+  "revokeAccessSubtitle": "Revoca l'accesso e cancella i token da questo dispositivo",
+  "deleteKeySubtitle": "Cancella la chiave da questo dispositivo",
+  "chatGptModel": "Modello ChatGPT",
+  "openAiNoModels": "OpenAI non ha restituito un elenco di modelli.",
+  "connectionFailed": "Collegamento non riuscito: {error}",
+  "@connectionFailed": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "checkingKey": "Verifico la chiave…",
+  "connectWithKey": "Collega con la chiave",
+  "connectTheAssistant": "Collega l'assistente",
+  "connectChatGptIntro": "Accedi con il tuo account ChatGPT: le domande usano il tuo abbonamento (Go, Plus, Pro o Business), senza costi in più.",
+  "connectWebIntro": "Sul web si usa una chiave API di OpenAI; \"Continua con ChatGPT\" è disponibile nell'app per telefono.",
+  "acceptDataSentToOpenAi": "Accetto che i miei dati finanziari vengano inviati a OpenAI",
+  "signingIn": "Accesso in corso…",
+  "continueWithChatGpt": "Continua con ChatGPT",
+  "openAiSignInHint": "Si apre la pagina di accesso di OpenAI. Puoi fissare un limite settimanale per Financee in ChatGPT, Impostazioni > Utilizzo.",
+  "hideApiKey": "Nascondi la chiave API",
+  "orUseApiKey": "Oppure usa una chiave API (a consumo)",
+  "copyKeyUrl": "Copia l'indirizzo per creare la chiave",
+  "copiedUrl": "Copiato: {url}",
+  "@copiedUrl": {
+    "placeholders": {
+      "url": {}
+    }
+  },
+  "apiKey": "Chiave API",
+  "apiCostsHelp": "I costi vanno sul tuo account API OpenAI",
+  "show": "Mostra",
+  "hide": "Nascondi",
+  "assistantPrivacyPoints": "• Quando fai una domanda, i tuoi movimenti (date, importi, categorie, descrizioni), conti, obiettivi e debiti vengono inviati a OpenAI per rispondere.\n• Chiave e accesso restano nel portachiavi di questo dispositivo e non finiscono nei backup.\n• Le conversazioni non vengono salvate nell'app e chiediamo a OpenAI di non conservarle.\n• Puoi scollegare l'assistente quando vuoi dalle impostazioni.",
+  "voiceNothingHeard": "Non ho sentito nulla. Tocca il microfono e riprova.",
+  "voiceNeedsMic": "Serve il permesso del microfono: attivalo nelle impostazioni del telefono.",
+  "voiceUnreachable": "Il riconoscimento vocale non è raggiungibile. Controlla la connessione.",
+  "voiceMicBusy": "Il microfono è occupato. Riprova tra un attimo.",
+  "voiceLanguageUnavailable": "L'italiano non è disponibile per la dettatura su questo dispositivo.",
+  "voiceNotUnderstood": "Non sono riuscito a capire. Riprova o scrivi la domanda.",
+  "voiceExample": "«Quanto ho speso al ristorante questo mese?»",
+  "voiceNotAvailable": "Il riconoscimento vocale non è disponibile: scrivi la domanda.",
+  "openFullChat": "Apri la chat completa",
+  "typeTheQuestion": "Scrivi la domanda",
+  "typeYourQuestion": "Scrivi la tua domanda",
+  "listening": "Ti ascolto…",
+  "tapMicAndAsk": "Tocca il microfono e fai una domanda",
+  "forExample": "Per esempio: {example}",
+  "@forExample": {
+    "placeholders": {
+      "example": {}
+    }
+  },
+  "imDone": "Ho finito",
+  "speak": "Parla",
+  "cannotReachOpenAi": "Impossibile contattare OpenAI. Controlla la connessione e riprova.",
+  "openAiResponseInterrupted": "La risposta di OpenAI si è interrotta.",
+  "chatGptUsageLimit": "Hai raggiunto il limite d'uso del tuo piano ChatGPT per Financee. Puoi controllarlo in ChatGPT, Impostazioni > Utilizzo.",
+  "chatGptPlanUnavailable": "Il piano ChatGPT non è disponibile in questo momento. Riprova tra poco.",
+  "chatGptNotEligible": "Il tuo account ChatGPT non può usare il piano in app esterne (serve Go, Plus, Pro o Business).",
+  "chatGptUnsupported": "Richiesta non supportata dal piano ChatGPT{param}: prova un altro modello.",
+  "@chatGptUnsupported": {
+    "placeholders": {
+      "param": {}
+    }
+  },
+  "chatGptSessionInvalid": "La sessione ChatGPT non è più valida: accedi di nuovo.",
+  "responseInterruptedRetry": "La risposta è stata interrotta prima della fine. Riprova.",
+  "chatGptPlanForbidden": "Il piano ChatGPT non è utilizzabile per questa richiesta.",
+  "modelNotFoundChoose": "Modello non trovato: scegline un altro nelle impostazioni.",
+  "usageLimitReached": "Limite d'uso raggiunto. Riprova più tardi.",
+  "openAiNotResponding": "OpenAI non risponde in questo momento. Riprova tra poco.",
+  "openAiErrorCode": "Errore OpenAI{code}.",
+  "@openAiErrorCode": {
+    "placeholders": {
+      "code": {}
+    }
+  },
+  "openAiEmptyResponse": "Risposta vuota da OpenAI.",
+  "invalidApiKey": "Chiave API non valida o revocata.",
+  "keyNoAccess": "La chiave non ha accesso a questa risorsa o al modello scelto.",
+  "modelNotFoundCheck": "Modello non trovato: controlla il nome nelle impostazioni.",
+  "openAiLimitOrCredit": "Limite raggiunto o credito esaurito sull'account OpenAI. Riprova più tardi o controlla la fatturazione.",
+  "openAiErrorStatus": "Errore OpenAI ({status}).",
+  "@openAiErrorStatus": {
+    "placeholders": {
+      "status": {}
+    }
+  },
+  "invalidSignInState": "Risposta di accesso non valida (state diverso). Riprova.",
+  "signInCancelled": "Accesso annullato.",
+  "signInFailedWith": "Accesso non riuscito: {error}",
+  "@signInFailedWith": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "signInMissingCode": "Accesso non riuscito: codice mancante.",
+  "signInNoClientId": "Accesso non riuscito: OpenAI non ha rilasciato un client ID.",
+  "invalidSignInClient": "Risposta di accesso non valida (client diverso). Riprova.",
+  "planNotAuthorized": "Non hai autorizzato l'uso del piano ChatGPT per Financee. Riprova e accetta tutte le autorizzazioni.",
+  "chatGptSignInFailed": "Accesso a ChatGPT non riuscito ({code}). Riprova.",
+  "@chatGptSignInFailed": {
+    "placeholders": {
+      "code": {}
+    }
+  },
+  "invalidIdToken": "ID token non valido.",
+  "invalidIdTokenClaims": "ID token non valido (emittente, destinatario, scadenza o nonce).",
+  "chatGptSessionExpired": "La sessione ChatGPT è scaduta: accedi di nuovo.",
+  "openAiNoToken": "OpenAI non ha restituito un token.",
+  "cannotReadReceipt": "Non sono riuscito a leggere lo scontrino.",
+  "aiLanguageName": "italiano",
+  "connectAssistantFirst": "Collega prima l'assistente AI nelle impostazioni.",
+  "noReadableReceipt": "Non ho trovato uno scontrino leggibile nella foto. Riprova con una foto più nitida e dritta.",
+  "assistantNotConnected": "Assistente AI non collegato.",
+  "signInCompleted": "Accesso completato.",
+  "backToFinancee": "Torna a Financee",
+  "signInTimedOut": "Accesso scaduto. Riprova.",
+  "signInNotCompleted": "Accesso non completato. Riprova.",
+  "notConnectedChatGpt": "Non sei collegato con ChatGPT.",
+  "noModelForPlan": "Nessun modello disponibile con il tuo piano ChatGPT.",
+  "preparingTransactions": "Preparo i movimenti…",
+  "savingBudget": "Salvo il budget…",
+  "recordingTransaction": "Registro il movimento…",
+  "readingYourTransactions": "Leggo i tuoi movimenti…",
+  "analyzingData": "Analizzo i tuoi dati…",
+  "openAiNoAnswer": "OpenAI non ha dato una risposta.",
+  "assistantCouldNotAnswer": "L'assistente non è riuscito a rispondere.",
+  "writing": "Scrivo…",
+  "aiNumberStyle": "all'italiana",
+  "fromSiri": "da Siri",
+  "fromGoogleAssistant": "dall'assistente Google",
+  "fromLink": "da un collegamento",
+  "oneExpenseAdded": "1 spesa aggiunta{from}",
+  "@oneExpenseAdded": {
+    "placeholders": {
+      "from": {}
+    }
+  },
+  "expensesAdded": "{count} spese aggiunte{from}",
+  "@expensesAdded": {
+    "placeholders": {
+      "count": {},
+      "from": {}
+    }
+  },
+  "oneExpenseToComplete": "1 spesa da completare",
+  "expensesToComplete": "{count} spese da completare",
+  "@expensesToComplete": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "checkAmountCategoryAccount": "Controlla che importo, categoria e conto siano giusti.",
+  "deletedFeminine": "Eliminata",
+  "fix": "Correggi",
+  "amountMissing": "Manca l'importo",
+  "complete": "Completa",
+  "allExpenses": "Tutte le uscite",
+  "allIncome": "Tutte le entrate",
+  "allTransactions": "Tutti i movimenti",
+  "wholePeriod": "Tutto il periodo",
+  "untilDate": "Fino al {date}",
+  "@untilDate": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "widgetTotalBalance": "Saldo totale",
+  "widgetBudgets": "Budget",
+  "widgetUpcoming": "Prossime spese",
+  "widgetAddExpense": "Aggiungi spesa"
+}

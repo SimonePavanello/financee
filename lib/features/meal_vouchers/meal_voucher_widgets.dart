@@ -10,6 +10,7 @@ import '../../data/app_database.dart';
 import '../../data/default_categories.dart';
 import '../../domain/analytics.dart';
 import '../../domain/meal_vouchers.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 import '../../widgets/category_widgets.dart';
 import '../../widgets/common.dart';
@@ -41,11 +42,11 @@ class MealVoucherSettingsCard extends ConsumerWidget {
     await ref.read(databaseProvider).enableMealVouchers();
     messenger.showSnackBar(
       SnackBar(
-        content: const Text(
-          'Conto "Buoni pasto" pronto: aggiungi i buoni che hai e usali nelle spese',
+        content: Text(
+          l10n.mealVoucherAccountReady,
         ),
         action: SnackBarAction(
-          label: 'Aggiungi buoni',
+          label: l10n.addVouchers,
           onPressed: () {
             if (context.mounted) showAddVouchersSheet(context);
           },
@@ -67,7 +68,7 @@ class MealVoucherSettingsCard extends ConsumerWidget {
     final picked = await showDialog<int>(
       context: context,
       builder: (context) => SimpleDialog(
-        title: const Text('Conto dei buoni pasto'),
+        title: Text(l10n.mealVoucherAccount),
         children: [
           for (final a in accounts)
             ListTile(
@@ -84,8 +85,8 @@ class MealVoucherSettingsCard extends ConsumerWidget {
           const Divider(),
           ListTile(
             leading: const Icon(Icons.block_rounded),
-            title: const Text('Nessuno: disattiva i buoni'),
-            subtitle: const Text('Il conto e i suoi movimenti restano'),
+            title: Text(l10n.noneDisableVouchers),
+            subtitle: Text(l10n.accountAndTransactionsStayShort),
             onTap: () => Navigator.pop(context, -1),
           ),
         ],
@@ -97,7 +98,7 @@ class MealVoucherSettingsCard extends ConsumerWidget {
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            'Buoni pasto disattivati. "${current.name}" resta tra i tuoi conti.',
+            l10n.vouchersDisabled(current.name),
           ),
         ),
       );
@@ -122,17 +123,17 @@ class MealVoucherSettingsCard extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: SectionHeader(
-              title: 'Buoni pasto',
+              title: l10n.mealVouchers,
               subtitle: account == null
-                  ? 'Gestiscili come un conto e usali per pagare una parte delle spese'
-                  : 'Nelle spese puoi pagare una parte con i buoni',
+                  ? l10n.mealVouchersSubtitleOff
+                  : l10n.mealVouchersSubtitleOn,
             ),
           ),
           const SizedBox(height: 8),
           ListTile(
             leading: const Icon(Icons.confirmation_number_rounded),
-            title: const Text('Valore di un buono'),
-            subtitle: const Text('Serve a contare i buoni nelle spese'),
+            title: Text(l10n.voucherValue),
+            subtitle: Text(l10n.voucherValueSubtitle),
             trailing: Text(
               formatMoney(value),
               style: theme.textTheme.titleSmall?.copyWith(
@@ -144,9 +145,9 @@ class MealVoucherSettingsCard extends ConsumerWidget {
           if (account == null)
             ListTile(
               leading: const Icon(Icons.add_card_rounded),
-              title: const Text('Attiva i buoni pasto'),
-              subtitle: const Text(
-                'Crea il conto "Buoni pasto" su cui caricare i buoni ricevuti',
+              title: Text(l10n.enableMealVouchers),
+              subtitle: Text(
+                l10n.enableMealVouchersSubtitle,
               ),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => _activate(context, ref),
@@ -154,20 +155,20 @@ class MealVoucherSettingsCard extends ConsumerWidget {
           else ...[
             ListTile(
               leading: CategoryAvatar.account(account, size: 36),
-              title: Text('Conto dei buoni: ${account.name}'),
+              title: Text(l10n.voucherAccountNamed(account.name)),
               subtitle: SensitiveText(
                 visibleText:
                     '${formatVoucherCount(balance, value)} · ${formatMoney(balance)}',
-                hiddenText: 'Saldo $kHiddenAmount',
+                hiddenText: l10n.balanceAmount(kHiddenAmount),
               ),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => _pickAccount(context, ref, account),
             ),
             ListTile(
               leading: const Icon(Icons.add_circle_outline_rounded),
-              title: const Text('Aggiungi buoni ricevuti'),
-              subtitle: const Text(
-                'Es. i buoni del mese: entrano nel conto come entrata',
+              title: Text(l10n.addReceivedVouchers),
+              subtitle: Text(
+                l10n.addReceivedVouchersSubtitle,
               ),
               onTap: () => showAddVouchersSheet(context),
             ),
@@ -202,7 +203,7 @@ class _VoucherValueDialogState extends State<_VoucherValueDialog> {
   void _submit() {
     final cents = parseAmountToCents(_controller.text);
     if (cents == null || cents <= 0) {
-      setState(() => _error = 'Inserisci un valore maggiore di zero');
+      setState(() => _error = l10n.enterValueAboveZero);
       return;
     }
     Navigator.pop(context, cents);
@@ -210,7 +211,7 @@ class _VoucherValueDialogState extends State<_VoucherValueDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Valore di un buono'),
+    title: Text(l10n.voucherValue),
     content: TextField(
       controller: _controller,
       autofocus: true,
@@ -218,9 +219,9 @@ class _VoucherValueDialogState extends State<_VoucherValueDialog> {
       inputFormatters: [_amountFormatter],
       decoration: InputDecoration(
         prefixText: '$currencySymbol ',
-        hintText: '8,00',
+        hintText: centsToInput(800),
         errorText: _error,
-        helperText: 'Quanto vale un singolo buono pasto',
+        helperText: l10n.singleVoucherValue,
       ),
       onChanged: (_) {
         if (_error != null) setState(() => _error = null);
@@ -230,9 +231,9 @@ class _VoucherValueDialogState extends State<_VoucherValueDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Annulla'),
+        child: Text(l10n.cancel),
       ),
-      FilledButton(onPressed: _submit, child: const Text('Salva')),
+      FilledButton(onPressed: _submit, child: Text(l10n.save)),
     ],
   );
 }
@@ -294,7 +295,7 @@ class _AddVouchersSheetState extends ConsumerState<_AddVouchersSheet> {
       initialDate: _date,
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),
-      helpText: 'Data in cui hai ricevuto i buoni',
+      helpText: l10n.dateVouchersReceived,
     );
     if (picked != null) setState(() => _date = picked);
   }
@@ -318,8 +319,7 @@ class _AddVouchersSheetState extends ConsumerState<_AddVouchersSheet> {
     messenger.showSnackBar(
       SnackBar(
         content: Text(
-          'Aggiunti ${plural(_count, 'buono', 'buoni')} '
-          '(${formatMoney(_count * value)}) a "${account.name}"',
+          l10n.vouchersAddedTo(plural(_count, l10n.voucherOne, l10n.voucherMany), formatMoney(_count * value), account.name),
         ),
       ),
     );
@@ -343,7 +343,7 @@ class _AddVouchersSheetState extends ConsumerState<_AddVouchersSheet> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Buoni ricevuti',
+              l10n.vouchersReceived,
               style: theme.textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.w800,
               ),
@@ -351,9 +351,8 @@ class _AddVouchersSheetState extends ConsumerState<_AddVouchersSheet> {
             const SizedBox(height: 4),
             Text(
               account == null
-                  ? 'Attiva prima i buoni pasto nelle impostazioni.'
-                  : 'Entrano nel conto "${account.name}" come entrata della '
-                        'categoria Buoni pasto.',
+                  ? l10n.enableVouchersFirst
+                  : l10n.vouchersGoIntoAccount(account.name),
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: scheme.onSurfaceVariant,
               ),
@@ -363,9 +362,9 @@ class _AddVouchersSheetState extends ConsumerState<_AddVouchersSheet> {
               AppCard(
                 color: Color(account.color).withValues(alpha: 0.06),
                 child: VoucherCounter(
-                  title: plural(_count, 'buono', 'buoni'),
+                  title: plural(_count, l10n.voucherOne, l10n.voucherMany),
                   subtitle:
-                      '${formatMoney(_count * value)} · ${formatMoney(value)} l\'uno',
+                      l10n.totalEach(formatMoney(_count * value), formatMoney(value)),
                   onRemove: _count > 1 ? () => setState(() => _count--) : null,
                   onAdd: _count < 999 ? () => setState(() => _count++) : null,
                 ),
@@ -376,7 +375,7 @@ class _AddVouchersSheetState extends ConsumerState<_AddVouchersSheet> {
                 runSpacing: 8,
                 children: [
                   ChoiceChip(
-                    label: const Text('Oggi'),
+                    label: Text(l10n.today),
                     selected: _date == todayDate,
                     onSelected: (_) => setState(() => _date = todayDate),
                   ),
@@ -384,7 +383,7 @@ class _AddVouchersSheetState extends ConsumerState<_AddVouchersSheet> {
                     avatar: const Icon(Icons.calendar_month_rounded, size: 18),
                     label: Text(
                       _date == todayDate
-                          ? 'Altra data'
+                          ? l10n.otherDate
                           : '${formatWeekday(_date)} ${formatDate(_date)}',
                     ),
                     onPressed: _pickDate,
@@ -397,14 +396,14 @@ class _AddVouchersSheetState extends ConsumerState<_AddVouchersSheet> {
                 maxLength: 120,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(
-                  hintText: 'Es. Buoni di ${formatMonthName(_date)}',
+                  hintText: l10n.vouchersOfMonthHint(formatMonthName(_date)),
                   prefixIcon: const Icon(Icons.notes_rounded),
                   counterText: '',
                 ),
               ),
               const SizedBox(height: 20),
               GradientButton(
-                label: 'Aggiungi ${plural(_count, 'buono', 'buoni')}',
+                label: l10n.addCountVouchers(plural(_count, l10n.voucherOne, l10n.voucherMany)),
                 icon: Icons.add_rounded,
                 loading: _saving,
                 onPressed: () => _save(account, value),
@@ -442,7 +441,7 @@ class VoucherCounter extends StatelessWidget {
     return Row(
       children: [
         IconButton.filledTonal(
-          tooltip: 'Un buono in meno',
+          tooltip: l10n.oneVoucherLess,
           onPressed: onRemove,
           icon: const Icon(Icons.remove_rounded),
         ),
@@ -469,7 +468,7 @@ class VoucherCounter extends StatelessWidget {
           ),
         ),
         IconButton.filledTonal(
-          tooltip: 'Un buono in più',
+          tooltip: l10n.oneVoucherMore,
           onPressed: onAdd,
           icon: const Icon(Icons.add_rounded),
         ),
@@ -541,16 +540,15 @@ class VoucherPaymentSection extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Paga in parte con i buoni',
+                      l10n.payPartlyWithVouchers,
                       style: theme.textTheme.bodyLarge?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     SensitiveText(
                       visibleText:
-                          'Disponibili: '
-                          '${formatVoucherCount(availableCents, valueCents)}',
-                      hiddenText: 'Disponibili: $kHiddenAmount',
+                          l10n.available(formatVoucherCount(availableCents, valueCents)),
+                      hiddenText: l10n.available(kHiddenAmount),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
@@ -574,8 +572,7 @@ class VoucherPaymentSection extends StatelessWidget {
                       VoucherCounter(
                         title: formatVoucherCount(voucherCents, valueCents),
                         subtitle:
-                            '${formatMoney(voucherCents)} · '
-                            '${formatMoney(valueCents)} l\'uno',
+                            l10n.totalEach(formatMoney(voucherCents), formatMoney(valueCents)),
                         onRemove: voucherCents > 0
                             ? () => onVoucherCentsChanged(
                                 removeVoucher(voucherCents, valueCents),
@@ -596,8 +593,7 @@ class VoucherPaymentSection extends StatelessWidget {
                               size: 18,
                             ),
                             label: Text(
-                              'Usa il massimo: '
-                              '${formatVoucherCount(maxCents, valueCents)}',
+                              l10n.useMax(formatVoucherCount(maxCents, valueCents)),
                             ),
                           ),
                         ),
@@ -619,7 +615,7 @@ class VoucherPaymentSection extends StatelessWidget {
                                 size: 28,
                               )
                             : CategoryAvatar.account(otherAccount!, size: 28),
-                        label: otherAccount?.name ?? 'Conto scelto sopra',
+                        label: otherAccount?.name ?? l10n.accountChosenAbove,
                         value: amount == null
                             ? '—'
                             : formatMoney(math.max(0, amount - voucherCents)),
@@ -638,8 +634,7 @@ class VoucherPaymentSection extends StatelessWidget {
                         Padding(
                           padding: const EdgeInsets.only(top: 10),
                           child: Text(
-                            'Tutta la spesa è pagata con i buoni: verrà '
-                            'registrata sul conto "${voucherAccount.name}".',
+                            l10n.allPaidWithVouchers(voucherAccount.name),
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: scheme.onSurfaceVariant,
                             ),
@@ -650,12 +645,9 @@ class VoucherPaymentSection extends StatelessWidget {
                           padding: const EdgeInsets.only(top: 10),
                           child: SensitiveText(
                             visibleText:
-                                'Sul conto ci sono solo '
-                                '${formatVoucherCount(math.max(0, availableCents), valueCents)}: '
-                                'il saldo dei buoni andrà sotto zero.',
+                                l10n.onlyVouchersLeft(formatVoucherCount(math.max(0, availableCents), valueCents)),
                             hiddenText:
-                                'Stai usando più buoni di quelli '
-                                'disponibili: il saldo andrà sotto zero.',
+                                l10n.moreVouchersThanAvailable,
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: AppColors.warning,
                             ),
@@ -751,18 +743,17 @@ class _MealVoucherCoverageCardState
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SectionHeader(
-            title: 'Buoni pasto',
+            title: l10n.mealVouchers,
             subtitle: rows.isEmpty
-                ? 'Quanto delle spese di $month copri con i buoni'
-                : '${formatMoney(total)} in buoni a $month · tocca una '
-                      'categoria per la percentuale',
+                ? l10n.vouchersCoverageEmpty(month)
+                : l10n.vouchersCoverageTotal(formatMoney(total), month),
           ),
           const SizedBox(height: 8),
           if (rows.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Text(
-                'A $month non hai pagato spese con i buoni pasto.',
+                l10n.noVoucherExpensesInMonth(month),
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -842,17 +833,17 @@ class _CoverageRow extends StatelessWidget {
                         Text.rich(
                           TextSpan(
                             children: [
-                              const TextSpan(text: 'Hai speso '),
+                              TextSpan(text: l10n.youSpentPrefix),
                               TextSpan(
                                 text: formatMoney(total.totalCents),
                                 style: bold,
                               ),
-                              const TextSpan(text: ' di cui '),
+                              TextSpan(text: l10n.ofWhichInfix),
                               TextSpan(
                                 text: formatMoney(total.voucherCents),
                                 style: bold.copyWith(color: color),
                               ),
-                              const TextSpan(text: ' in buoni pasto'),
+                              TextSpan(text: l10n.inMealVouchersSuffix),
                             ],
                           ),
                           style: theme.textTheme.bodyMedium,
@@ -896,8 +887,7 @@ class _CoverageRow extends StatelessWidget {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    'della spesa per ${total.category.name} '
-                                    'coperto dai buoni',
+                                    l10n.shareCoveredByVouchers(total.category.name),
                                     style: muted,
                                   ),
                                 ),
@@ -931,13 +921,12 @@ class _CoverageRow extends StatelessWidget {
                                 _LegendDot(
                                   color: color,
                                   text:
-                                      'Buoni ${formatMoney(total.voucherCents)} '
-                                      '(${formatVoucherCount(total.voucherCents, valueCents)})',
+                                      l10n.vouchersLegend(formatMoney(total.voucherCents), formatVoucherCount(total.voucherCents, valueCents)),
                                 ),
                                 _LegendDot(
                                   color: scheme.outlineVariant,
                                   text:
-                                      'Dai conti ${formatMoney(total.totalCents - total.voucherCents)}',
+                                      l10n.fromAccountsLegend(formatMoney(total.totalCents - total.voucherCents)),
                                 ),
                               ],
                             ),

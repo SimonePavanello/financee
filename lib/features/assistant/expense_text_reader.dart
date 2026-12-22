@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/utils/formatters.dart';
+import '../../l10n/l10n.dart';
 import 'assistant_providers.dart';
 import 'openai_client.dart';
 import 'receipt_scanner.dart';
@@ -24,7 +25,7 @@ class ExpenseTextReader {
       'relativi a oggi), null se non detto\n'
       '- "category": la categoria più adatta scelta ESATTAMENTE tra: '
       '${categories.join(', ')}; null se nessuna va bene\n'
-      '- "description": descrizione breve in italiano (max 5 parole, es. '
+      '- "description": descrizione breve in ${l10n.aiLanguageName} (max 5 parole, es. '
       '"Pizza" o "Benzina"), senza importo né data\n'
       '- "merchant": null';
 
@@ -36,7 +37,7 @@ class ExpenseTextReader {
   }) async {
     final connection = await _ref.read(assistantConnectionProvider.future);
     if (connection == null) {
-      throw const OpenAiException('Assistente AI non collegato.');
+      throw OpenAiException(l10n.assistantNotConnected);
     }
     final today = now ?? DateTime.now();
     final prompt = instructions(categories, today);

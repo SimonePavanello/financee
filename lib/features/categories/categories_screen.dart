@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/app_database.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 import '../../widgets/category_widgets.dart';
 import '../../widgets/common.dart';
@@ -40,7 +41,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen>
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Budget e categorie'),
+        title: Text(l10n.budgetsAndCategories),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(56),
           child: PageContainer(
@@ -55,7 +56,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen>
         heroTag: 'add-category',
         onPressed: () => showCategoryEditor(context, initialType: _currentType),
         icon: const Icon(Icons.add_rounded),
-        label: const Text('Nuova categoria'),
+        label: Text(l10n.newCategory),
       ),
       body: categories.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -109,7 +110,7 @@ class _PillTabBar extends StatelessWidget {
         labelColor: scheme.onSurface,
         unselectedLabelColor: scheme.onSurfaceVariant,
         labelStyle: const TextStyle(fontWeight: FontWeight.w700),
-        tabs: const [Tab(text: 'Spese'), Tab(text: 'Entrate')],
+        tabs: [Tab(text: l10n.expensesTab), Tab(text: l10n.incomePlural)],
       ),
     );
   }
@@ -132,10 +133,10 @@ class _CategoryGrid extends StatelessWidget {
       return Center(
         child: EmptyState(
           icon: Icons.category_rounded,
-          title: 'Nessuna categoria',
+          title: l10n.noCategories,
           message: type == TxType.income
-              ? 'Crea una categoria per classificare le tue entrate.'
-              : 'Crea una categoria per classificare le tue spese.',
+              ? l10n.createIncomeCategory
+              : l10n.createExpenseCategory,
         ),
       );
     }
@@ -214,9 +215,9 @@ class _CategoryCard extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   switch (count) {
-                    0 => 'Nessun movimento',
-                    1 => '1 movimento',
-                    _ => '$count movimenti',
+                    0 => l10n.noTransactions,
+                    1 => l10n.oneTransaction,
+                    _ => l10n.transactionsCount(count),
                   },
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,

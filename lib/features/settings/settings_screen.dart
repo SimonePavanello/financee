@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/l10n.dart';
 import '../tags/tags_screen.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
@@ -24,31 +25,31 @@ class SettingsScreen extends ConsumerWidget {
   Future<void> _loadSample(BuildContext context, WidgetRef ref) async {
     final ok = await _confirm(
       context,
-      title: 'Caricare i dati di esempio?',
+      title: l10n.loadSampleDataQ,
       message:
-          'Verranno aggiunti circa 170 movimenti e trasferimenti degli ultimi sei mesi, più i conti "Contanti" e "Risparmi" se mancano. I tuoi dati restano invariati.',
-      action: 'Carica',
+          l10n.loadSampleDataMessage,
+      action: l10n.load,
     );
     if (ok != true || !context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     final n = await insertSampleData(ref.read(databaseProvider));
-    messenger.showSnackBar(SnackBar(content: Text('Aggiunti $n movimenti e trasferimenti di esempio')));
+    messenger.showSnackBar(SnackBar(content: Text(l10n.sampleTransactionsTransfersAdded(n))));
   }
 
   Future<void> _deleteAll(BuildContext context, WidgetRef ref) async {
     final count = ref.read(transactionCountProvider).asData?.value ?? 0;
     final ok = await _confirm(
       context,
-      title: 'Eliminare tutti i movimenti?',
+      title: l10n.deleteAllTransactionsQ,
       message:
-          'Verranno eliminati definitivamente $count movimenti e tutti i trasferimenti tra conti. Conti, categorie, debiti e obiettivi restano (i debiti senza pagamenti). Se vuoi conservarli, esporta prima un backup.',
-      action: 'Elimina tutto',
+          l10n.deleteAllTransactionsMessage(count),
+      action: l10n.deleteAll,
       destructive: true,
     );
     if (ok != true || !context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     final n = await ref.read(databaseProvider).deleteAllMovements();
-    messenger.showSnackBar(SnackBar(content: Text('Eliminati $n movimenti')));
+    messenger.showSnackBar(SnackBar(content: Text(l10n.transactionsDeleted(n))));
   }
 
   Future<bool?> _confirm(
@@ -66,7 +67,7 @@ class SettingsScreen extends ConsumerWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Annulla'),
+              child: Text(l10n.cancel),
             ),
             FilledButton(
               style: destructive
@@ -86,7 +87,7 @@ class SettingsScreen extends ConsumerWidget {
     final count = ref.watch(transactionCountProvider).asData?.value;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Impostazioni')),
+      appBar: AppBar(title: Text(l10n.settings)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
         children: [
@@ -99,26 +100,26 @@ class SettingsScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const SectionHeader(
-                        title: 'Aspetto',
-                        subtitle: 'Scegli il tema dell\'app',
+                      SectionHeader(
+                        title: l10n.appearance,
+                        subtitle: l10n.chooseTheme,
                       ),
                       const SizedBox(height: 16),
                       SegmentedButton<ThemeMode>(
-                        segments: const [
+                        segments: [
                           ButtonSegment(
                             value: ThemeMode.system,
-                            label: Text('Sistema'),
+                            label: Text(l10n.themeSystem),
                             icon: Icon(Icons.brightness_auto_rounded),
                           ),
                           ButtonSegment(
                             value: ThemeMode.light,
-                            label: Text('Chiaro'),
+                            label: Text(l10n.themeLight),
                             icon: Icon(Icons.light_mode_rounded),
                           ),
                           ButtonSegment(
                             value: ThemeMode.dark,
-                            label: Text('Scuro'),
+                            label: Text(l10n.themeDark),
                             icon: Icon(Icons.dark_mode_rounded),
                           ),
                         ],
@@ -129,6 +130,8 @@ class SettingsScreen extends ConsumerWidget {
                     ],
                   ),
                 ),
+                const SizedBox(height: 20),
+                const _LanguageCard(),
                 const SizedBox(height: 20),
                 const _OrganizeCard(),
                 const SizedBox(height: 20),
@@ -141,18 +144,18 @@ class SettingsScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.symmetric(horizontal: 8),
                         child: SectionHeader(
-                          title: 'Privacy',
-                          subtitle: 'Saldi e conti coperti da •••• finché non tocchi l\'occhio',
+                          title: l10n.privacy,
+                          subtitle: l10n.privacySubtitle,
                         ),
                       ),
                       SwitchListTile(
                         secondary: const Icon(Icons.visibility_off_rounded),
-                        title: const Text('Nascondi saldi all\'avvio'),
-                        subtitle: const Text(
-                          'Saldo del mese, patrimonio e saldi dei conti non sono in chiaro quando apri l\'app',
+                        title: Text(l10n.hideBalancesOnStart),
+                        subtitle: Text(
+                          l10n.hideBalancesOnStartSubtitle,
                         ),
                         value: ref.watch(hideBalancesOnStartProvider),
                         onChanged: (v) =>
@@ -176,17 +179,17 @@ class SettingsScreen extends ConsumerWidget {
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         child: SectionHeader(
-                          title: 'Dati',
+                          title: l10n.data,
                           subtitle: count == null
-                              ? 'Salvati solo su questo dispositivo'
-                              : '${plural(count, 'movimento salvato', 'movimenti salvati')} su questo dispositivo',
+                              ? l10n.savedOnlyOnDevice
+                              : l10n.savedTransactionsOnDevice(plural(count, l10n.savedTransactionOne, l10n.savedTransactionMany)),
                         ),
                       ),
                       const SizedBox(height: 8),
                       ListTile(
                         leading: const Icon(Icons.science_rounded),
-                        title: const Text('Carica dati di esempio'),
-                        subtitle: const Text('Sei mesi di movimenti realistici'),
+                        title: Text(l10n.loadSampleData),
+                        subtitle: Text(l10n.sixMonthsRealistic),
                         onTap: () => _loadSample(context, ref),
                       ),
                       ListTile(
@@ -194,11 +197,11 @@ class SettingsScreen extends ConsumerWidget {
                           Icons.delete_sweep_rounded,
                           color: AppColors.expense,
                         ),
-                        title: const Text(
-                          'Elimina tutti i movimenti',
+                        title: Text(
+                          l10n.deleteAllTransactions,
                           style: TextStyle(color: AppColors.expense),
                         ),
-                        subtitle: const Text('Conti, categorie, debiti e obiettivi non vengono toccati'),
+                        subtitle: Text(l10n.deleteAllSubtitle),
                         enabled: (count ?? 0) > 0,
                         onTap: () => _deleteAll(context, ref),
                       ),
@@ -217,12 +220,12 @@ class SettingsScreen extends ConsumerWidget {
                       ),
                       applicationVersion: '1.0.0',
                     ),
-                    child: const Text('Licenze open source'),
+                    child: Text(l10n.openSourceLicenses),
                   ),
                 ),
                 Center(
                   child: Text(
-                    'Financee · versione 1.0.0',
+                    l10n.versionLabel,
                     style: theme.textTheme.labelMedium
                         ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                   ),
@@ -253,22 +256,21 @@ class _WorkCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(horizontal: 8),
             child: SectionHeader(
-              title: 'Lavoro',
-              subtitle: 'Contratto, retribuzione e benefit',
+              title: l10n.work,
+              subtitle: l10n.workSubtitle,
             ),
           ),
           const SizedBox(height: 8),
           ListTile(
             leading: const Icon(Icons.work_outline_rounded),
-            title: const Text('Stipendio: RAL e RAT'),
+            title: Text(l10n.salaryRalRat),
             subtitle: Text(
               current == null
-                  ? 'Com\'è composta la tua retribuzione, con lo storico'
-                  : '${current.title} · RAL '
-                        '${hidden ? kHiddenAmount : formatMoney(current.ralCents)}',
+                  ? l10n.salaryTileEmpty
+                  : l10n.salaryTileRal(current.title, hidden ? kHiddenAmount : formatMoney(current.ralCents)),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -295,11 +297,11 @@ class _OrganizeCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(horizontal: 8),
             child: SectionHeader(
-              title: 'Organizza',
-              subtitle: 'Categorie, budget, etichette e schede della barra',
+              title: l10n.organize,
+              subtitle: l10n.organizeSubtitle,
             ),
           ),
           const SizedBox(height: 8),
@@ -309,27 +311,26 @@ class _OrganizeCard extends ConsumerWidget {
               label: Text('$alerts'),
               child: const Icon(Icons.category_rounded),
             ),
-            title: const Text('Budget e categorie'),
+            title: Text(l10n.budgetsAndCategories),
             subtitle: Text(
               alerts > 0
                   ? alerts == 1
-                        ? '1 budget oltre la soglia'
-                        : '$alerts budget oltre la soglia'
-                  : 'Categorie di entrate e uscite, limiti di spesa mensili',
+                        ? l10n.oneBudgetOverThreshold
+                        : l10n.budgetsOverThreshold(alerts)
+                  : l10n.budgetsTileSubtitle,
             ),
             trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () => openBudgetsAndCategories(context),
           ),
           ListTile(
             leading: const Icon(Icons.sell_outlined),
-            title: const Text('Etichette'),
+            title: Text(l10n.tags),
             subtitle: Text(
               tags.isEmpty
-                  ? 'Raggruppa movimenti di categorie diverse'
+                  ? l10n.tagsTileSubtitle
                   : tags.length <= 3
                   ? tags.map((t) => t.name).join(', ')
-                  : '${tags.take(2).map((t) => t.name).join(', ')} e altre '
-                        '${tags.length - 2}',
+                  : l10n.tagsAndOthers(tags.take(2).map((t) => t.name).join(', '), tags.length - 2),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -338,16 +339,82 @@ class _OrganizeCard extends ConsumerWidget {
           ),
           ListTile(
             leading: const Icon(Icons.swap_horiz_rounded),
-            title: const Text('Ordine delle schede'),
-            subtitle: const Text(
-              'Tieni premuta una scheda della barra e trascinala dove vuoi',
+            title: Text(l10n.tabOrder),
+            subtitle: Text(
+              l10n.tabOrderSubtitle,
             ),
             trailing: order.isDefault
                 ? null
                 : TextButton(
                     onPressed: order.reset,
-                    child: const Text('Ripristina'),
+                    child: Text(l10n.reset),
                   ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Lingua dell'app: quella del dispositivo o una scelta.
+class _LanguageCard extends ConsumerWidget {
+  const _LanguageCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final choice = ref.watch(languageChoiceProvider);
+    final current = ref.watch(appLanguageProvider);
+    Future<void> pick() async {
+      final picked = await showDialog<(AppLanguage?,)>(
+        context: context,
+        builder: (context) => SimpleDialog(
+          title: Text(l10n.language),
+          children: [
+            RadioGroup<AppLanguage?>(
+              groupValue: choice,
+              onChanged: (v) => Navigator.pop(context, (v,)),
+              child: Column(
+                children: [
+                  for (final option in <AppLanguage?>[
+                    null,
+                    ...AppLanguage.values,
+                  ])
+                    RadioListTile<AppLanguage?>(
+                      value: option,
+                      title: Text(option?.nativeName ?? l10n.deviceLanguage),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+      if (picked == null) return;
+      ref.read(languageChoiceProvider.notifier).set(picked.$1);
+    }
+
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(12, 20, 12, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: SectionHeader(
+              title: l10n.language,
+              subtitle: l10n.languageSubtitle,
+            ),
+          ),
+          const SizedBox(height: 8),
+          ListTile(
+            leading: const Icon(Icons.translate_rounded),
+            title: Text(
+              choice == null
+                  ? l10n.deviceLanguageNow(current.nativeName)
+                  : current.nativeName,
+            ),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: pick,
           ),
         ],
       ),

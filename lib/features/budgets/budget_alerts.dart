@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/utils/formatters.dart';
 import '../../domain/budgets.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 
 /// Testo di un avviso, senza importi (le notifiche si vedono anche a
@@ -15,8 +16,8 @@ String budgetAlertMessage(BudgetStatus s) {
   final percent = '${(s.ratio * 100).round()}%';
   final month = formatMonthName(s.month);
   return s.level == BudgetLevel.over
-      ? '${s.category.name}: hai superato il budget di $month ($percent).'
-      : '${s.category.name}: hai usato il $percent del budget di $month.';
+      ? l10n.budgetOverMessage(s.category.name, month, percent)
+      : l10n.budgetUsedMessage(s.category.name, percent, month);
 }
 
 // -----------------------------------------------------------------------------
@@ -130,12 +131,12 @@ class LocalBudgetNotifications implements BudgetNotifications {
       id: id,
       title: title,
       body: body,
-      notificationDetails: const NotificationDetails(
+      notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           'budget',
-          'Budget',
+          l10n.budgetChannel,
           channelDescription:
-              'Avvisi quando una categoria si avvicina al budget o lo supera.',
+              l10n.budgetChannelDescription,
           importance: Importance.high,
           priority: Priority.high,
         ),
@@ -190,7 +191,7 @@ Future<void> notifyBudgetRises(Ref ref, List<BudgetStatus> rises) async {
   for (final s in rises) {
     await notifications.show(
       s.category.id * 100 + s.month.month,
-      s.level == BudgetLevel.over ? 'Budget superato' : 'Budget quasi finito',
+      s.level == BudgetLevel.over ? l10n.budgetExceeded : l10n.budgetAlmostUsed,
       budgetAlertMessage(s),
     );
   }

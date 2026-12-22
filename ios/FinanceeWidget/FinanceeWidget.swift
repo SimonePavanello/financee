@@ -27,6 +27,22 @@ struct WidgetSummary: Decodable {
     let pending: Bool
   }
 
+  /// Etichette nella lingua scelta nell'app (assenti nei riepiloghi scritti
+  /// da versioni precedenti).
+  struct Labels: Decodable, Hashable {
+    let totalBalance: String?
+    let expenses: String?
+    let income: String?
+    let budgets: String?
+    let upcoming: String?
+    let add: String?
+
+    enum CodingKeys: String, CodingKey {
+      case expenses, income, budgets, upcoming, add
+      case totalBalance = "total_balance"
+    }
+  }
+
   let month: String
   let balance: String
   let balanceNegative: Bool
@@ -34,9 +50,10 @@ struct WidgetSummary: Decodable {
   let monthIncome: String
   let budgets: [Budget]
   let upcoming: [Upcoming]
+  var labels: Labels? = nil
 
   enum CodingKeys: String, CodingKey {
-    case month, balance, budgets, upcoming
+    case month, balance, budgets, upcoming, labels
     case balanceNegative = "balance_negative"
     case monthExpense = "month_expense"
     case monthIncome = "month_income"
@@ -92,6 +109,16 @@ struct SummaryProvider: TimelineProvider {
   }
 }
 
+// MARK: - Testi
+
+/// `true` se il dispositivo è in italiano: vale per i testi che l'app non
+/// ha ancora scritto (widget appena aggiunto, galleria dei widget).
+private let deviceIsItalian = Locale.preferredLanguages.first?.hasPrefix("it") ?? false
+
+private func text(_ fromApp: String?, it: String, en: String) -> String {
+  fromApp ?? (deviceIsItalian ? it : en)
+}
+
 // MARK: - Vista
 
 private let accent = Color(red: 0x4F / 255, green: 0x46 / 255, blue: 0xE5 / 255)
@@ -118,11 +145,11 @@ struct FinanceeWidgetView: View {
       } else {
         VStack(alignment: .leading, spacing: 6) {
           Text("Financee").font(.headline)
-          Text("Apri l'app per vedere saldo e spese.")
+          Text(text(nil, it: "Apri l'app per vedere saldo e spese.", en: "Open the app to see your balance and expenses."))
             .font(.caption)
             .foregroundStyle(.secondary)
           Spacer(minLength: 0)
-          addButton
+          addButton(nil)
         }
       }
     }
@@ -141,7 +168,7 @@ struct FinanceeWidgetView: View {
           .foregroundStyle(expenseColor)
           .lineLimit(1)
           .minimumScaleFactor(0.7)
-        addButton
+        addButton(s.labels)
       }
     case .systemMedium:
       HStack(alignment: .top, spacing: 14) {
@@ -149,13 +176,13 @@ struct FinanceeWidgetView: View {
           header(s)
           monthTotals(s)
           Spacer(minLength: 0)
-          addButton
+          addButton(s.labels)
         }
         VStack(alignment: .leading, spacing: 4) {
           if !s.upcoming.isEmpty {
-            upcomingList(Array(s.upcoming.prefix(3)))
+            upcomingList(Array(s.upcoming.prefix(3)), s.labels)
           } else {
-            budgetList(s.budgets)
+            budgetList(s.budgets, s.labels)
           }
           Spacer(minLength: 0)
         }
@@ -166,14 +193,14 @@ struct FinanceeWidgetView: View {
         monthTotals(s)
         if !s.budgets.isEmpty {
           Divider()
-          budgetList(s.budgets)
+          budgetList(s.budgets, s.labels)
         }
         if !s.upcoming.isEmpty {
           Divider()
-          upcomingList(s.upcoming)
+          upcomingList(s.upcoming, s.labels)
         }
         Spacer(minLength: 0)
-        addButton
+        addButton(s.labels)
       }
     }
   }
@@ -181,7 +208,7 @@ struct FinanceeWidgetView: View {
   private func header(_ s: WidgetSummary) -> some View {
     VStack(alignment: .leading, spacing: 2) {
       HStack {
-        Text("Saldo totale").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+        Text(text(s.labels?.totalBalance, it: "Saldo totale", en: "Total balance")).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
         Spacer(minLength: 4)
         Text(s.month).font(.caption2).foregroundStyle(.secondary)
       }
@@ -195,17 +222,17 @@ struct FinanceeWidgetView: View {
 
   private func monthTotals(_ s: WidgetSummary) -> some View {
     VStack(alignment: .leading, spacing: 2) {
-      Text("Uscite \(s.monthExpense)").foregroundStyle(expenseColor)
-      Text("Entrate \(s.monthIncome)").foregroundStyle(incomeColor)
+      Text("\(text(s.labels?.expenses, it: "Uscite", en: "Expenses")) \(s.monthExpense)").foregroundStyle(expenseColor)
+      Text("\(text(s.labels?.income, it: "Entrate", en: "Income")) \(s.monthIncome)").foregroundStyle(incomeColor)
     }
     .font(.caption)
     .lineLimit(1)
     .minimumScaleFactor(0.7)
   }
 
-  private func budgetList(_ budgets: [WidgetSummary.Budget]) -> some View {
+  private func budgetList(_ budgets: [WidgetSummary.Budget], _ labels: WidgetSummary.Labels?) -> some View {
     VStack(alignment: .leading, spacing: 5) {
-      Text("Budget").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+      Text(text(labels?.budgets, it: "Budget", en: "Budgets")).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
       ForEach(budgets, id: \.self) { b in
         VStack(alignment: .leading, spacing: 2) {
           HStack {
@@ -221,9 +248,9 @@ struct FinanceeWidgetView: View {
     }
   }
 
-  private func upcomingList(_ items: [WidgetSummary.Upcoming]) -> some View {
+  private func upcomingList(_ items: [WidgetSummary.Upcoming], _ labels: WidgetSummary.Labels?) -> some View {
     VStack(alignment: .leading, spacing: 4) {
-      Text("Prossime spese").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+      Text(text(labels?.upcoming, it: "Prossime spese", en: "Upcoming expenses")).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
       ForEach(items, id: \.self) { o in
         HStack(spacing: 6) {
           Text(o.when)
@@ -238,9 +265,9 @@ struct FinanceeWidgetView: View {
     }
   }
 
-  private var addButton: some View {
+  private func addButton(_ labels: WidgetSummary.Labels?) -> some View {
     Link(destination: addExpenseURL) {
-      Label("Aggiungi spesa", systemImage: "plus")
+      Label(text(labels?.add, it: "Aggiungi spesa", en: "Add expense"), systemImage: "plus")
         .font(.caption.weight(.bold))
         .foregroundStyle(.white)
         .lineLimit(1)
@@ -275,7 +302,7 @@ struct FinanceeWidget: Widget {
       FinanceeWidgetView(entry: entry)
     }
     .configurationDisplayName("Financee")
-    .description("Saldo, spese del mese, budget e prossime spese ricorrenti.")
+    .description(text(nil, it: "Saldo, spese del mese, budget e prossime spese ricorrenti.", en: "Balance, monthly expenses, budgets and upcoming recurring expenses."))
     .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
   }
 }

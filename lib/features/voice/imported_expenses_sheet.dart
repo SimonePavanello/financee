@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../domain/pending_expenses.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 import '../../widgets/category_widgets.dart';
 import '../transactions/transaction_form_screen.dart';
@@ -66,7 +67,7 @@ class _ImportedExpensesSheetState extends ConsumerState<ImportedExpensesSheet> {
     final result = widget.result;
 
     Widget tile(ExpenseDraft d, {required Widget trailing, bool done = false}) {
-      final title = d.note.isEmpty ? (d.category?.name ?? 'Spesa') : d.note;
+      final title = d.note.isEmpty ? (d.category?.name ?? l10n.expenseKind) : d.note;
       final details = [
         if (d.note.isNotEmpty) d.category?.name,
         d.account?.name,
@@ -105,7 +106,7 @@ class _ImportedExpensesSheetState extends ConsumerState<ImportedExpensesSheet> {
           ),
           const SizedBox(height: 4),
           Text(
-            'Controlla che importo, categoria e conto siano giusti.',
+            l10n.checkAmountCategoryAccount,
             style: theme.textTheme.bodyMedium?.copyWith(color: muted),
           ),
           const SizedBox(height: 12),
@@ -114,7 +115,7 @@ class _ImportedExpensesSheetState extends ConsumerState<ImportedExpensesSheet> {
                 ? tile(
                     e.draft,
                     done: true,
-                    trailing: Text('Eliminata', style: TextStyle(color: muted)),
+                    trailing: Text(l10n.deletedFeminine, style: TextStyle(color: muted)),
                   )
                 : tile(
                     e.draft,
@@ -122,12 +123,12 @@ class _ImportedExpensesSheetState extends ConsumerState<ImportedExpensesSheet> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
-                          tooltip: 'Correggi',
+                          tooltip: l10n.fix,
                           onPressed: () => _edit(e),
                           icon: const Icon(Icons.edit_rounded),
                         ),
                         IconButton(
-                          tooltip: 'Elimina',
+                          tooltip: l10n.delete,
                           onPressed: () => _remove(e),
                           color: AppColors.expense,
                           icon: const Icon(Icons.delete_outline_rounded),
@@ -138,7 +139,7 @@ class _ImportedExpensesSheetState extends ConsumerState<ImportedExpensesSheet> {
           if (result.incomplete.isNotEmpty) ...[
             const SizedBox(height: 12),
             Text(
-              'Manca l\'importo',
+              l10n.amountMissing,
               style: theme.textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.w700,
               ),
@@ -151,7 +152,7 @@ class _ImportedExpensesSheetState extends ConsumerState<ImportedExpensesSheet> {
                     ? const Icon(Icons.check_rounded, color: AppColors.income)
                     : FilledButton.tonal(
                         onPressed: () => _complete(d),
-                        child: const Text('Completa'),
+                        child: Text(l10n.complete),
                       ),
               ),
           ],

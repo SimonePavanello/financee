@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/backup/backup.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 import '../../widgets/common.dart';
 import 'backup_widgets.dart';
@@ -28,8 +29,8 @@ class _RestoreBackupScreenState extends ConsumerState<RestoreBackupScreen> {
   bool _saveCurrentFirst = true;
   bool _done = false;
 
-  static const _jsonTypes = XTypeGroup(
-    label: 'Backup di Financee',
+  static XTypeGroup get _jsonTypes => XTypeGroup(
+    label: l10n.financeeBackup,
     extensions: ['json'],
     mimeTypes: ['application/json', 'text/plain', 'application/octet-stream'],
     uniformTypeIdentifiers: ['public.json'],
@@ -37,7 +38,7 @@ class _RestoreBackupScreenState extends ConsumerState<RestoreBackupScreen> {
 
   Future<void> _pickFile() async {
     setState(() => _error = null);
-    final file = await openFile(acceptedTypeGroups: const [_jsonTypes]);
+    final file = await openFile(acceptedTypeGroups: [_jsonTypes]);
     if (file == null) return;
     setState(() => _busy = true);
     try {
@@ -56,7 +57,7 @@ class _RestoreBackupScreenState extends ConsumerState<RestoreBackupScreen> {
         _error = e.message;
       });
     } catch (e) {
-      setState(() => _error = 'Impossibile leggere il file: $e');
+      setState(() => _error = l10n.cannotReadFile(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -66,22 +67,19 @@ class _RestoreBackupScreenState extends ConsumerState<RestoreBackupScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Sostituire tutti i dati?'),
+        title: Text(l10n.replaceAllDataQ),
         content: Text(
-          'Conti, movimenti, trasferimenti, categorie, debiti e obiettivi '
-          'attuali verranno sostituiti da quelli del backup del '
-          '${formatDate(backup.createdAt)}.'
-          '${_saveCurrentFirst ? ' Prima verrà scaricato un backup dei dati attuali.' : ' I dati attuali non si potranno recuperare.'}',
+          l10n.replaceAllDataMessage(formatDate(backup.createdAt), _saveCurrentFirst ? l10n.currentBackupFirst : l10n.currentDataUnrecoverable),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Annulla'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.expense),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Sostituisci i dati'),
+            child: Text(l10n.replaceData),
           ),
         ],
       ),
@@ -95,8 +93,7 @@ class _RestoreBackupScreenState extends ConsumerState<RestoreBackupScreen> {
     try {
       if (_saveCurrentFirst && !await exportBackup(context, ref)) {
         setState(
-          () => _error = 'Il backup dei dati attuali non è stato salvato: '
-              'ripristino annullato, nessun dato è stato modificato.',
+          () => _error = l10n.currentBackupNotSaved,
         );
         return;
       }
@@ -120,8 +117,7 @@ class _RestoreBackupScreenState extends ConsumerState<RestoreBackupScreen> {
       setState(() => _error = e.toString());
     } catch (e) {
       setState(
-        () => _error = 'Ripristino non riuscito, nessun dato è stato '
-            'modificato: $e',
+        () => _error = l10n.restoreFailed(e),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -132,7 +128,7 @@ class _RestoreBackupScreenState extends ConsumerState<RestoreBackupScreen> {
   Widget build(BuildContext context) {
     final backup = _backup;
     return Scaffold(
-      appBar: AppBar(title: const Text('Ripristina da un backup')),
+      appBar: AppBar(title: Text(l10n.restoreFromBackup)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
         children: [
@@ -147,11 +143,9 @@ class _RestoreBackupScreenState extends ConsumerState<RestoreBackupScreen> {
                   AppCard(
                     child: EmptyState(
                       icon: Icons.settings_backup_restore_rounded,
-                      title: 'Scegli un backup',
+                      title: l10n.chooseBackup,
                       message:
-                          'Seleziona un file financee-backup-….json creato '
-                          'con "Esporta backup". Prima di sostituire i dati '
-                          'vedrai cosa contiene.',
+                          l10n.chooseBackupMessage,
                       actions: [
                         FilledButton.icon(
                           onPressed: _busy ? null : _pickFile,
@@ -163,7 +157,7 @@ class _RestoreBackupScreenState extends ConsumerState<RestoreBackupScreen> {
                                   ),
                                 )
                               : const Icon(Icons.folder_open_rounded),
-                          label: const Text('Scegli il file'),
+                          label: Text(l10n.chooseFile),
                         ),
                       ],
                     ),
@@ -193,9 +187,7 @@ class _RestoreBackupScreenState extends ConsumerState<RestoreBackupScreen> {
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Text(
-                                  'Tutti i dati attuali verranno sostituiti '
-                                  'da quelli del backup: non si aggiungono, '
-                                  'li rimpiazzano.',
+                                  l10n.allDataReplaced,
                                   style: Theme.of(context).textTheme.bodyMedium,
                                 ),
                               ),
@@ -207,12 +199,11 @@ class _RestoreBackupScreenState extends ConsumerState<RestoreBackupScreen> {
                           onChanged: _busy
                               ? null
                               : (v) => setState(() => _saveCurrentFirst = v),
-                          title: const Text(
-                            'Prima scarica un backup dei dati attuali',
+                          title: Text(
+                            l10n.downloadCurrentFirst,
                           ),
-                          subtitle: const Text(
-                            'Così puoi tornare indietro se hai scelto il file '
-                            'sbagliato',
+                          subtitle: Text(
+                            l10n.downloadCurrentFirstSubtitle,
                           ),
                         ),
                       ],
@@ -220,7 +211,7 @@ class _RestoreBackupScreenState extends ConsumerState<RestoreBackupScreen> {
                   ),
                   const SizedBox(height: 24),
                   GradientButton(
-                    label: 'Ripristina il backup',
+                    label: l10n.restoreTheBackup,
                     icon: Icons.settings_backup_restore_rounded,
                     loading: _busy,
                     onPressed: () => _restore(backup),
@@ -279,11 +270,10 @@ class _PreviewCard extends ConsumerWidget {
           SectionHeader(
             title: fileName,
             subtitle:
-                'Creato il ${formatDate(backup.createdAt)} alle '
-                '${_time(backup.createdAt)}',
+                l10n.createdOnAt(formatDate(backup.createdAt), _time(backup.createdAt)),
             trailing: TextButton(
               onPressed: onChange,
-              child: const Text('Cambia'),
+              child: Text(l10n.changeAction),
             ),
           ),
           const SizedBox(height: 14),
@@ -291,44 +281,38 @@ class _PreviewCard extends ConsumerWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              _Pill(plural(backup.accounts, 'conto', 'conti')),
-              _Pill(plural(backup.transactions, 'movimento', 'movimenti')),
+              _Pill(plural(backup.accounts, l10n.accountOne, l10n.accountMany)),
+              _Pill(plural(backup.transactions, l10n.transactionOne, l10n.transactionMany)),
               _Pill(
-                plural(backup.transfers, 'trasferimento', 'trasferimenti'),
+                plural(backup.transfers, l10n.transferOne, l10n.transferMany),
               ),
-              _Pill(plural(backup.categories, 'categoria', 'categorie')),
+              _Pill(plural(backup.categories, l10n.categoryOne, l10n.categoryMany)),
               if (backup.debts > 0)
-                _Pill(plural(backup.debts, 'debito', 'debiti')),
+                _Pill(plural(backup.debts, l10n.debtOne, l10n.debtMany)),
               if (backup.savingsGoals > 0)
-                _Pill(plural(backup.savingsGoals, 'obiettivo', 'obiettivi')),
+                _Pill(plural(backup.savingsGoals, l10n.goalOne, l10n.goalMany)),
               if (backup.recurringExpenses > 0)
                 _Pill(
-                  plural(
-                    backup.recurringExpenses,
-                    'spesa ricorrente',
-                    'spese ricorrenti',
-                  ),
+                  plural(backup.recurringExpenses, l10n.recurringExpenseOne, l10n.recurringExpenseMany),
                 ),
               if (backup.tags > 0)
-                _Pill(plural(backup.tags, 'etichetta', 'etichette')),
+                _Pill(plural(backup.tags, l10n.tagOne, l10n.tagMany)),
               if (backup.attachments > 0)
-                _Pill(plural(backup.attachments, 'allegato', 'allegati')),
+                _Pill(plural(backup.attachments, l10n.attachmentOne, l10n.attachmentMany)),
             ],
           ),
           const SizedBox(height: 12),
           Text(
             range == null
-                ? 'Nessun movimento nel backup.'
-                : 'Movimenti dal ${formatDate(range.$1)} al '
-                      '${formatDate(range.$2)}.',
+                ? l10n.noTransactionsInBackup
+                : l10n.transactionsFromTo(formatDate(range.$1), formatDate(range.$2)),
             style: theme.textTheme.bodyMedium,
           ),
           if (currentAccounts != null)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(
-                'Ora nell\'app: ${plural(currentAccounts, 'conto', 'conti')} e '
-                '${plural(currentMovements, 'movimento', 'movimenti')}.',
+                l10n.nowInApp(plural(currentAccounts, l10n.accountOne, l10n.accountMany), plural(currentMovements, l10n.transactionOne, l10n.transactionMany)),
                 style: theme.textTheme.bodySmall?.copyWith(color: muted),
               ),
             ),
@@ -336,8 +320,7 @@ class _PreviewCard extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(
-                'Il backup non contiene allegati: '
-                '${currentAttachments == 1 ? 'quello attuale verrà eliminato' : 'i $currentAttachments attuali verranno eliminati'}.',
+                (currentAttachments == 1 ? l10n.backupNoAttachmentsOne : l10n.backupNoAttachmentsMany(currentAttachments)),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: AppColors.warning,
                   fontWeight: FontWeight.w700,
@@ -384,16 +367,13 @@ class _DoneCard extends StatelessWidget {
   Widget build(BuildContext context) => AppCard(
     child: EmptyState(
       icon: Icons.verified_rounded,
-      title: 'Backup ripristinato',
+      title: l10n.backupRestored,
       message:
-          'Ora l\'app contiene i dati del ${formatDate(backup.createdAt)}: '
-          '${plural(backup.accounts, 'conto', 'conti')}, '
-          '${plural(backup.transactions, 'movimento', 'movimenti')} e '
-          '${plural(backup.transfers, 'trasferimento', 'trasferimenti')}.',
+          l10n.backupRestoredMessage(formatDate(backup.createdAt), plural(backup.accounts, l10n.accountOne, l10n.accountMany), plural(backup.transactions, l10n.transactionOne, l10n.transactionMany), plural(backup.transfers, l10n.transferOne, l10n.transferMany)),
       actions: [
         FilledButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Fine'),
+          child: Text(l10n.done),
         ),
       ],
     ),

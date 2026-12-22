@@ -73,6 +73,7 @@ flutter_launcher_icons:
 
 flutter:
   uses-material-design: true
+  generate: true
 
   # Plus Jakarta Sans (SIL Open Font License, vedi assets/fonts/OFL.txt),
   # inclusa nell'app: niente download a runtime e funziona offline.

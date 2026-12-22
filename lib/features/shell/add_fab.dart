@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
+import '../../l10n/l10n.dart';
+
 /// Pulsante + con un gesto in più: un tocco apre il nuovo movimento; tenendo
 /// premuto compare l'assistente sopra il pulsante e, scorrendo verso l'alto
 /// fino a lui e lasciando, si apre l'assistente vocale.
@@ -71,10 +73,9 @@ class _AddFabState extends State<AddFab> {
         link: _link,
         child: Semantics(
           label:
-              'Nuovo movimento. Tieni premuto e scorri verso l\'alto '
-              'per l\'assistente.',
+              l10n.addFabSemantics,
           customSemanticsActions: {
-            const CustomSemanticsAction(label: 'Apri l\'assistente'):
+            CustomSemanticsAction(label: l10n.openAssistant):
                 widget.onAssistant,
           },
           child: GestureDetector(
@@ -116,7 +117,7 @@ class _AssistantTrack extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
           ),
           child: Text(
-            armed ? 'Lascia per parlare' : 'Scorri su per l\'assistente',
+            armed ? l10n.releaseToTalk : l10n.swipeUpForAssistant,
             style: theme.textTheme.labelMedium?.copyWith(
               color: scheme.onInverseSurface,
             ),

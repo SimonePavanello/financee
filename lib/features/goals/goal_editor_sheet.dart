@@ -7,6 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/app_database.dart';
 import '../../domain/savings_goals.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 import '../../widgets/category_widgets.dart';
 import '../../widgets/common.dart';
@@ -95,7 +96,7 @@ class _GoalEditorSheetState extends ConsumerState<GoalEditorSheet> {
           ? _deadline!
           : today,
       lastDate: DateTime(now.year + 50),
-      helpText: 'Entro quando vuoi raggiungerlo?',
+      helpText: l10n.byWhenReach,
     );
     if (picked != null) setState(() => _deadline = picked);
   }
@@ -114,9 +115,9 @@ class _GoalEditorSheetState extends ConsumerState<GoalEditorSheet> {
     final name = _name.text.trim();
     final cents = parseAmountToCents(_target.text);
     setState(() {
-      _nameError = name.isEmpty ? 'Dai un nome all\'obiettivo' : null;
+      _nameError = name.isEmpty ? l10n.nameTheGoal : null;
       _targetError = cents == null || cents <= 0
-          ? 'Inserisci un importo maggiore di zero'
+          ? l10n.enterAmountAboveZero
           : null;
       _accountError = _accountId == null;
     });
@@ -172,37 +173,35 @@ class _GoalEditorSheetState extends ConsumerState<GoalEditorSheet> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              _isNew ? 'Nuovo obiettivo di risparmio' : 'Modifica obiettivo',
+              _isNew ? l10n.newSavingsGoal : l10n.editGoal,
               style: theme.textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.w800,
               ),
             ),
             const SizedBox(height: 6),
             Text(
-              'Scegli il conto su cui metti da parte i soldi: il suo saldo è '
-              'quanto hai già risparmiato.',
+              l10n.chooseGoalAccount,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: scheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 20),
             SectionLabel(
-              'Conto',
-              error: _accountError ? 'Scegli un conto' : null,
+              l10n.account,
+              error: _accountError ? l10n.chooseAnAccount : null,
             ),
             if (accounts.isEmpty)
               AppCard(
                 color: color.withValues(alpha: 0.06),
                 child: EmptyState(
                   icon: Icons.savings_rounded,
-                  title: 'Tutti i conti hanno già un obiettivo',
-                  message: 'Crea un conto dedicato, ad esempio "Risparmi" o '
-                      '"Vacanze", e collega lì il nuovo obiettivo.',
+                  title: l10n.allAccountsHaveGoal,
+                  message: l10n.createDedicatedAccount,
                   actions: [
                     FilledButton.icon(
                       onPressed: _newAccount,
                       icon: const Icon(Icons.add_rounded),
-                      label: const Text('Crea un conto'),
+                      label: Text(l10n.createAccount),
                     ),
                   ],
                 ),
@@ -219,13 +218,13 @@ class _GoalEditorSheetState extends ConsumerState<GoalEditorSheet> {
                 onCreate: _newAccount,
               ),
             const SizedBox(height: 20),
-            const SectionLabel('Nome'),
+            SectionLabel(l10n.name),
             TextField(
               controller: _name,
               maxLength: 40,
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
-                hintText: 'Es. Fondo emergenza, Vacanze, Auto nuova',
+                hintText: l10n.goalNameHint,
                 errorText: _nameError,
                 counterText: '',
               ),
@@ -234,7 +233,7 @@ class _GoalEditorSheetState extends ConsumerState<GoalEditorSheet> {
               },
             ),
             const SizedBox(height: 16),
-            const SectionLabel('Saldo da raggiungere'),
+            SectionLabel(l10n.balanceToReach),
             TextField(
               controller: _target,
               keyboardType: const TextInputType.numberWithOptions(
@@ -249,14 +248,14 @@ class _GoalEditorSheetState extends ConsumerState<GoalEditorSheet> {
                 ),
               ],
               decoration: InputDecoration(
-                hintText: '0,00',
+                hintText: centsToInput(0),
                 prefixText: '$currencySymbol ',
                 errorText: _targetError,
               ),
               onChanged: (_) => setState(() => _targetError = null),
             ),
             const SizedBox(height: 20),
-            const SectionLabel('Scadenza (facoltativa)'),
+            SectionLabel(l10n.deadlineOptional),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -267,15 +266,15 @@ class _GoalEditorSheetState extends ConsumerState<GoalEditorSheet> {
                   icon: const Icon(Icons.event_rounded),
                   label: Text(
                     _deadline == null
-                        ? 'Scegli una data'
-                        : 'Entro il ${formatDate(_deadline!)}',
+                        ? l10n.chooseDate
+                        : l10n.byDate(formatDate(_deadline!)),
                   ),
                 ),
                 if (_deadline != null)
                   TextButton.icon(
                     onPressed: () => setState(() => _deadline = null),
                     icon: const Icon(Icons.close_rounded),
-                    label: const Text('Nessuna scadenza'),
+                    label: Text(l10n.noDeadline),
                   ),
               ],
             ),
@@ -288,7 +287,7 @@ class _GoalEditorSheetState extends ConsumerState<GoalEditorSheet> {
               ),
             const SizedBox(height: 28),
             GradientButton(
-              label: _isNew ? 'Crea obiettivo' : 'Salva modifiche',
+              label: _isNew ? l10n.createGoal : l10n.saveChanges,
               icon: Icons.check_rounded,
               loading: _saving,
               onPressed: _save,
@@ -321,25 +320,22 @@ class _Preview extends StatelessWidget {
     final String visible;
     final String hidden;
     if (target == null || target <= 0) {
-      visible = 'Su "${account.name}" ci sono già ${formatMoney(balanceCents)}.';
-      hidden = 'Il saldo di "${account.name}" conta già per l\'obiettivo.';
+      visible = l10n.alreadyOnAccount(account.name, formatMoney(balanceCents));
+      hidden = l10n.balanceCountsForGoal(account.name);
     } else if (balanceCents >= target) {
-      visible = 'Con ${formatMoney(balanceCents)} su "${account.name}" '
-          'l\'obiettivo è già raggiunto.';
-      hidden = 'Con il saldo attuale l\'obiettivo è già raggiunto.';
+      visible = l10n.goalAlreadyReachedWith(formatMoney(balanceCents), account.name);
+      hidden = l10n.goalAlreadyReachedCurrent;
     } else {
       final remaining = target - balanceCents;
       var perMonth = '';
       if (deadline case final d?) {
         final months = monthsUntil(DateTime.now(), d);
         if (months > 0) {
-          perMonth = ': circa ${formatMoney((remaining / months).ceil())} '
-              'al mese fino al ${formatDate(d)}';
+          perMonth = l10n.aboutPerMonthUntil(formatMoney((remaining / months).ceil()), formatDate(d));
         }
       }
-      visible = 'Hai già ${formatMoney(balanceCents)}, '
-          'mancano ${formatMoney(remaining)}$perMonth.';
-      hidden = 'Il saldo attuale del conto conta già per l\'obiettivo.';
+      visible = l10n.alreadyHaveMissing(formatMoney(balanceCents), formatMoney(remaining), perMonth);
+      hidden = l10n.currentBalanceCountsForGoal;
     }
     return Padding(
       padding: const EdgeInsets.only(top: 20),

@@ -17,6 +17,7 @@ import 'domain/meal_vouchers.dart';
 import 'domain/recurring_expenses.dart';
 import 'domain/salary.dart';
 import 'domain/savings_goals.dart';
+import 'l10n/l10n.dart';
 
 // -----------------------------------------------------------------------------
 // Infrastruttura
@@ -93,6 +94,64 @@ final currencyChosenProvider = Provider<bool>(
       ) !=
       null,
 );
+
+// -----------------------------------------------------------------------------
+// Lingua
+// -----------------------------------------------------------------------------
+
+const _languageKey = 'language';
+
+/// Lingua scelta nelle impostazioni (`null` = quella del dispositivo).
+class LanguageChoiceNotifier extends Notifier<AppLanguage?> {
+  @override
+  AppLanguage? build() => AppLanguage.fromCode(
+    ref.watch(sharedPreferencesProvider).getString(_languageKey),
+  );
+
+  void set(AppLanguage? language) {
+    final prefs = ref.read(sharedPreferencesProvider);
+    if (language == null) {
+      prefs.remove(_languageKey);
+    } else {
+      prefs.setString(_languageKey, language.name);
+    }
+    state = language;
+  }
+}
+
+final languageChoiceProvider =
+    NotifierProvider<LanguageChoiceNotifier, AppLanguage?>(
+      LanguageChoiceNotifier.new,
+    );
+
+/// Lingua del dispositivo, aggiornata se cambia mentre l'app è aperta.
+final deviceLocaleProvider = Provider<Locale>(
+  (ref) => WidgetsBinding.instance.platformDispatcher.locale,
+);
+
+/// Lingua in uso: quella scelta o, se non c'è, quella del dispositivo.
+final appLanguageProvider = Provider<AppLanguage>(
+  (ref) =>
+      ref.watch(languageChoiceProvider) ??
+      AppLanguage.forDevice(ref.watch(deviceLocaleProvider)),
+);
+
+const _dataLanguageKey = 'data_language';
+
+/// Tiene i nomi predefiniti di categorie e conti ("Spesa", "Conto
+/// principale"…) nella lingua dell'app: quando la lingua cambia li traduce,
+/// se l'utente non li ha rinominati. I dati creati prima del multilingua
+/// sono in italiano.
+final defaultNamesSyncProvider = FutureProvider<void>((ref) async {
+  final language = ref.watch(appLanguageProvider);
+  final prefs = ref.read(sharedPreferencesProvider);
+  final saved =
+      AppLanguage.fromCode(prefs.getString(_dataLanguageKey)) ?? AppLanguage.it;
+  if (saved != language) {
+    await ref.read(databaseProvider).translateDefaultNames(saved, language);
+  }
+  await prefs.setString(_dataLanguageKey, language.name);
+});
 
 // -----------------------------------------------------------------------------
 // Privacy: saldi nascosti

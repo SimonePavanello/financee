@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/app_database.dart';
 import '../../domain/budgets.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 import '../../widgets/category_widgets.dart';
 import '../../widgets/common.dart';
@@ -22,14 +23,13 @@ Color budgetLevelColor(BudgetLevel level) => switch (level) {
 
 /// Frase breve sullo stato: "Restano 120,00 €", "Superato di 30,00 €".
 String budgetStatusText(BudgetStatus s) => s.level == BudgetLevel.over
-    ? 'Superato di ${formatMoney(-s.remainingCents)}'
-    : 'Restano ${formatMoney(s.remainingCents)}';
+    ? l10n.overBy(formatMoney(-s.remainingCents))
+    : l10n.remaining(formatMoney(s.remainingCents));
 
 /// "A questo ritmo spenderai 420,00 € su 350,00 €", se c'è una proiezione.
 String? budgetProjectionText(BudgetStatus s) => s.projectedCents == null
     ? null
-    : 'A questo ritmo spenderai ${formatMoney(s.projectedCents!)} su '
-          '${formatMoney(s.limitCents)}';
+    : l10n.atThisPaceSpend(formatMoney(s.projectedCents!), formatMoney(s.limitCents));
 
 /// Riga di un budget: categoria, speso su budget, barra e proiezione.
 class BudgetTile extends StatelessWidget {
@@ -75,9 +75,8 @@ class BudgetTile extends StatelessWidget {
                         const SizedBox(height: 2),
                         SensitiveText(
                           visibleText:
-                              '${formatMoney(s.spentCents)} su '
-                              '${formatMoney(s.limitCents)}',
-                          hiddenText: '$kHiddenAmount su $kHiddenAmount',
+                              l10n.amountOf(formatMoney(s.spentCents), formatMoney(s.limitCents)),
+                          hiddenText: l10n.amountOf(kHiddenAmount, kHiddenAmount),
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: muted,
                           ),
@@ -111,8 +110,8 @@ class BudgetTile extends StatelessWidget {
                     SensitiveText(
                       visibleText: budgetStatusText(s),
                       hiddenText: s.level == BudgetLevel.over
-                          ? 'Budget superato'
-                          : 'Entro il budget',
+                          ? l10n.budgetExceeded
+                          : l10n.withinBudget,
                       style: theme.textTheme.labelMedium?.copyWith(
                         color: s.level == BudgetLevel.ok ? muted : color,
                         fontWeight: FontWeight.w600,
@@ -123,8 +122,8 @@ class BudgetTile extends StatelessWidget {
                       SensitiveText(
                         visibleText: projection,
                         hiddenText: s.willExceed
-                            ? 'A questo ritmo supererai il budget'
-                            : 'A questo ritmo resterai nel budget',
+                            ? l10n.willExceedAtPace
+                            : l10n.willStayAtPace,
                         style: theme.textTheme.labelMedium?.copyWith(
                           color: s.willExceed ? AppColors.warning : muted,
                           fontWeight: s.willExceed ? FontWeight.w600 : null,
@@ -164,7 +163,7 @@ class BudgetsSection extends ConsumerWidget {
     final add = TextButton.icon(
       onPressed: free.isEmpty ? null : () => showBudgetEditor(context),
       icon: const Icon(Icons.add_rounded),
-      label: const Text('Aggiungi'),
+      label: Text(l10n.add),
     );
 
     return AppCard(
@@ -173,17 +172,17 @@ class BudgetsSection extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SectionHeader(
-            title: 'Budget di ${formatMonthName(now)}',
+            title: l10n.budgetsOfMonth(formatMonthName(now)),
             subtitle: statuses.isEmpty
                 ? null
-                : 'Speso ${formatMoney(spent)} su ${formatMoney(limit)}',
-            hiddenSubtitle: 'Speso $kHiddenAmount su $kHiddenAmount',
+                : l10n.spentOf(formatMoney(spent), formatMoney(limit)),
+            hiddenSubtitle: l10n.spentOf(kHiddenAmount, kHiddenAmount),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 add,
                 IconButton(
-                  tooltip: 'Avvisi dei budget',
+                  tooltip: l10n.budgetAlerts,
                   onPressed: () => showBudgetSettings(context),
                   icon: const Icon(Icons.notifications_none_rounded),
                 ),
@@ -194,9 +193,7 @@ class BudgetsSection extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(0, 8, 0, 12),
               child: Text(
-                'Fissa un limite di spesa mensile per una categoria: vedrai '
-                'quanto ti resta e verrai avvisato quando ti avvicini al '
-                'limite.',
+                l10n.budgetsEmptyMessage,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -254,11 +251,11 @@ class BudgetAlertsCard extends ConsumerWidget {
                   child: Text(
                     over > 0
                         ? (over == 1
-                              ? '1 budget superato'
-                              : '$over budget superati')
+                              ? l10n.oneBudgetExceeded
+                              : l10n.budgetsExceeded(over))
                         : (alerts.length == 1
-                              ? '1 budget vicino al limite'
-                              : '${alerts.length} budget vicini al limite'),
+                              ? l10n.oneBudgetNearLimit
+                              : l10n.budgetsNearLimit(alerts.length)),
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),
@@ -337,12 +334,12 @@ class _BudgetEditorSheetState extends ConsumerState<BudgetEditorSheet> {
   Future<void> _save() async {
     final category = _category;
     if (category == null) {
-      setState(() => _error = 'Scegli una categoria');
+      setState(() => _error = l10n.chooseCategory);
       return;
     }
     final cents = parseAmountToCents(_amount.text);
     if (cents == null || cents <= 0) {
-      setState(() => _error = 'Inserisci un importo maggiore di zero');
+      setState(() => _error = l10n.enterAmountAboveZero);
       return;
     }
     setState(() => _saving = true);
@@ -376,14 +373,14 @@ class _BudgetEditorSheetState extends ConsumerState<BudgetEditorSheet> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              _isNew ? 'Nuovo budget' : 'Budget di ${widget.category!.name}',
+              _isNew ? l10n.newBudget : l10n.budgetOf(widget.category!.name),
               style: theme.textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.w800,
               ),
             ),
             const SizedBox(height: 6),
             Text(
-              'Limite di spesa per ogni mese.',
+              l10n.limitPerMonth,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -416,8 +413,8 @@ class _BudgetEditorSheetState extends ConsumerState<BudgetEditorSheet> {
               ),
               inputFormatters: [budgetAmountFormatter],
               decoration: InputDecoration(
-                labelText: 'Budget mensile',
-                hintText: '0,00',
+                labelText: l10n.monthlyBudget,
+                hintText: centsToInput(0),
                 prefixText: '$currencySymbol ',
                 errorText: _error,
               ),
@@ -428,7 +425,7 @@ class _BudgetEditorSheetState extends ConsumerState<BudgetEditorSheet> {
             ),
             const SizedBox(height: 24),
             GradientButton(
-              label: _isNew ? 'Crea budget' : 'Salva budget',
+              label: _isNew ? l10n.createBudget : l10n.saveBudget,
               icon: Icons.check_rounded,
               loading: _saving,
               onPressed: _save,
@@ -439,7 +436,7 @@ class _BudgetEditorSheetState extends ConsumerState<BudgetEditorSheet> {
                 onPressed: _delete,
                 style: TextButton.styleFrom(foregroundColor: AppColors.expense),
                 icon: const Icon(Icons.delete_outline_rounded),
-                label: const Text('Elimina budget'),
+                label: Text(l10n.deleteBudget),
               ),
             ],
           ],
@@ -471,15 +468,14 @@ class BudgetSettingsSheet extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            'Avvisi dei budget',
+            l10n.budgetAlerts,
             style: theme.textTheme.titleLarge?.copyWith(
               fontWeight: FontWeight.w800,
             ),
           ),
           const SizedBox(height: 6),
           Text(
-            'Ti avviso quando una categoria arriva a questa percentuale del '
-            'budget e quando lo supera.',
+            l10n.budgetAlertsExplanation,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -513,9 +509,9 @@ class BudgetNotificationsSwitch extends ConsumerWidget {
     final notifier = ref.read(budgetNotificationsEnabledProvider.notifier);
     return SwitchListTile(
       contentPadding: EdgeInsets.zero,
-      title: const Text('Notifiche'),
-      subtitle: const Text(
-        'Anche fuori dall\'app, senza importi nel testo.',
+      title: Text(l10n.notifications),
+      subtitle: Text(
+        l10n.alsoOutsideAppNoAmounts,
       ),
       value: enabled,
       onChanged: (on) async {
@@ -524,10 +520,9 @@ class BudgetNotificationsSwitch extends ConsumerWidget {
         final granted = await notifier.enable();
         if (!granted) {
           messenger.showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text(
-                'Permesso negato: attiva le notifiche di Financee nelle '
-                'impostazioni del telefono.',
+                l10n.notificationsPermissionDenied,
               ),
             ),
           );

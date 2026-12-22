@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../domain/forecast.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 import '../../widgets/category_widgets.dart';
 import '../../widgets/charts.dart';
@@ -36,10 +37,11 @@ String _negativeText(
 }) {
   final month = a.firstNegativeMonth!;
   final when = month == 0
-      ? 'entro fine mese'
-      : 'a fine ${_monthLabel(f.monthEnd(month), f.today)}';
-  final who = named ? 'Il conto "${a.account.name}"' : 'Il saldo';
-  return '$who potrebbe andare sotto zero $when';
+      ? l10n.byMonthEnd
+      : l10n.atEndOf(_monthLabel(f.monthEnd(month), f.today));
+  return named
+      ? l10n.accountMayGoNegative(a.account.name, when)
+      : l10n.balanceMayGoNegative(when);
 }
 
 /// Saldo previsto: totale o di un conto, con grafico, avvisi e come è
@@ -62,7 +64,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
     final forecast = ref.watch(forecastProvider);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Previsione del saldo'),
+        title: Text(l10n.balanceForecast),
         actions: const [PrivacyToggleButton(), SizedBox(width: 8)],
       ),
       body: forecast.when(
@@ -70,11 +72,11 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
         error: (e, _) => ErrorView(error: e),
         data: (f) {
           if (f.isEmpty) {
-            return const Center(
+            return Center(
               child: EmptyState(
                 icon: Icons.account_balance_wallet_outlined,
-                title: 'Nessun conto',
-                message: 'Aggiungi un conto per vedere la previsione.',
+                title: l10n.noAccount,
+                message: l10n.addAccountForForecast,
               ),
             );
           }
@@ -145,9 +147,9 @@ class _ForecastBody extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const SectionHeader(
-                      title: 'Andamento',
-                      subtitle: 'Saldo reale a fine mese e previsione',
+                    SectionHeader(
+                      title: l10n.trend,
+                      subtitle: l10n.forecastTrendSubtitle,
                     ),
                     const SizedBox(height: 16),
                     ForecastChart(
@@ -162,10 +164,10 @@ class _ForecastBody extends StatelessWidget {
                       spacing: 16,
                       runSpacing: 6,
                       children: [
-                        LegendDot(color: color, label: 'Reale'),
+                        LegendDot(color: color, label: l10n.actual),
                         LegendDot(
                           color: color.withValues(alpha: 0.5),
-                          label: 'Previsto',
+                          label: l10n.forecasted,
                         ),
                       ],
                     ),
@@ -206,7 +208,7 @@ class _AccountChips extends StatelessWidget {
       child: Row(
         children: [
           ChoiceChip(
-            label: const Text('Tutti i conti'),
+            label: Text(l10n.allAccounts),
             selected: selectedId == null,
             onSelected: (_) => onSelect(null),
           ),
@@ -249,7 +251,7 @@ class _HeroCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'A fine ${formatMonthName(f.monthEnd(0))}',
+            l10n.atEndOfCapital(formatMonthName(f.monthEnd(0))),
             style: theme.textTheme.labelLarge?.copyWith(
               color: scheme.onSurfaceVariant,
               fontWeight: FontWeight.w700,
@@ -265,8 +267,8 @@ class _HeroCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           SensitiveText(
-            visibleText: 'Oggi ${formatMoney(current)} · ${_signed(change)}',
-            hiddenText: 'Oggi $kHiddenAmount',
+            visibleText: l10n.todayAmountChange(formatMoney(current), _signed(change)),
+            hiddenText: l10n.todayAmount(kHiddenAmount),
             style: muted,
           ),
           const SizedBox(height: 16),
@@ -418,11 +420,11 @@ class ForecastChart extends ConsumerWidget {
     final labels = <double, String>{
       for (final (i, d) in f.pastMonthEndDates.indexed)
         (i - past.length).toDouble():
-            'Fine ${formatShortMonth(d).toLowerCase()} ${d.year}',
-      todayX: 'Oggi',
+            l10n.endOfMonthYear(formatShortMonth(d).toLowerCase(), d.year),
+      todayX: l10n.today,
       for (var i = 0; i < ends.length; i++)
         i.toDouble():
-            'Fine ${formatShortMonth(f.monthEnd(i)).toLowerCase()} ${f.monthEnd(i).year} (prevista)',
+            l10n.endOfMonthYearForecast(formatShortMonth(f.monthEnd(i)).toLowerCase(), f.monthEnd(i).year),
     };
 
     final values = [...past, current, ...ends];
@@ -604,10 +606,9 @@ class _AccountsCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SectionHeader(
-            title: 'Per conto',
+            title: l10n.perAccount,
             subtitle:
-                'Oggi, a fine ${formatMonthName(f.monthEnd(0))} e tra '
-                '$kForecastMonths mesi',
+                l10n.perAccountSubtitle(formatMonthName(f.monthEnd(0)), kForecastMonths),
           ),
           const SizedBox(height: 8),
           for (final (i, a) in f.accounts.indexed) ...[
@@ -632,8 +633,8 @@ class _AccountsCard extends StatelessWidget {
                             ),
                           ),
                           SensitiveText(
-                            visibleText: 'Oggi ${formatMoney(a.currentCents)}',
-                            hiddenText: 'Oggi $kHiddenAmount',
+                            visibleText: l10n.todayAmount(formatMoney(a.currentCents)),
+                            hiddenText: l10n.todayAmount(kHiddenAmount),
                             style: muted,
                           ),
                         ],
@@ -653,10 +654,9 @@ class _AccountsCard extends StatelessWidget {
                         ),
                         SensitiveText(
                           visibleText:
-                              '${formatMoney(a.monthEnds[kForecastMonths])} '
-                              'tra $kForecastMonths mesi',
+                              l10n.amountInMonths(formatMoney(a.monthEnds[kForecastMonths]), kForecastMonths),
                           hiddenText:
-                              '$kHiddenAmount tra $kForecastMonths mesi',
+                              l10n.amountInMonths(kHiddenAmount, kForecastMonths),
                           style: muted?.copyWith(
                             color: a.monthEnds[kForecastMonths] < 0
                                 ? AppColors.expense
@@ -706,16 +706,15 @@ class _UpcomingCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SectionHeader(
-            title: 'Scadenze in arrivo',
+            title: l10n.upcomingDues,
             subtitle:
-                'Spese ricorrenti e movimenti futuri fino a fine '
-                '${_monthLabel(until, f.today)}',
+                l10n.upcomingDuesSubtitle(_monthLabel(until, f.today)),
           ),
           const SizedBox(height: 8),
           if (events.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text('Nessuna scadenza.', style: muted),
+              child: Text(l10n.noDues, style: muted),
             ),
           for (final e in events.take(_shown))
             Padding(
@@ -725,7 +724,7 @@ class _UpcomingCard extends StatelessWidget {
                   SizedBox(
                     width: 64,
                     child: Text(
-                      e.date == f.today ? 'Da pagare' : formatShortDate(e.date),
+                      e.date == f.today ? l10n.toPay : formatShortDate(e.date),
                       style: muted?.copyWith(
                         color: e.date == f.today ? AppColors.warning : null,
                         fontWeight: FontWeight.w700,
@@ -751,7 +750,7 @@ class _UpcomingCard extends StatelessWidget {
               ),
             ),
           if (events.length > _shown)
-            Text('e altre ${events.length - _shown}', style: muted),
+            Text(l10n.andMore(events.length - _shown), style: muted),
         ],
       ),
     );
@@ -804,20 +803,20 @@ class _HowCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SectionHeader(
-            title: 'Come è calcolata',
+            title: l10n.howItIsCalculated,
             subtitle: f.monthsAveraged == 0
-                ? 'Nessun mese intero registrato: contano solo le scadenze'
+                ? l10n.noFullMonth
                 : f.monthsAveraged == 1
-                ? 'Ogni mese, secondo l\'ultimo mese intero'
-                : 'Ogni mese, in media negli ultimi ${f.monthsAveraged} mesi interi',
+                ? l10n.everyMonthLastFull
+                : l10n.everyMonthAverage(f.monthsAveraged),
           ),
           const SizedBox(height: 10),
-          row('Entrate', f.monthlyIncomeCents, color: AppColors.income),
-          row('Spese variabili', -f.monthlyVariableExpenseCents),
-          row('Spese ricorrenti', -f.recurringMonthlyCents),
+          row(l10n.incomePlural, f.monthlyIncomeCents, color: AppColors.income),
+          row(l10n.variableExpenses, -f.monthlyVariableExpenseCents),
+          row(l10n.recurringExpenses, -f.recurringMonthlyCents),
           const Divider(),
           row(
-            'Al mese',
+            l10n.perMonth,
             f.monthlyNetCents,
             bold: true,
             color: f.monthlyNetCents < 0 ? AppColors.expense : AppColors.income,
@@ -825,7 +824,7 @@ class _HowCard extends StatelessWidget {
           if (topExpenses.isNotEmpty) ...[
             const SizedBox(height: 12),
             Text(
-              'Spese variabili per categoria',
+              l10n.variableExpensesByCategory,
               style: theme.textTheme.labelLarge?.copyWith(
                 fontWeight: FontWeight.w700,
               ),
@@ -835,11 +834,7 @@ class _HowCard extends StatelessWidget {
           ],
           const SizedBox(height: 12),
           Text(
-            'È una stima: le spese ricorrenti e i movimenti con data futura '
-            'cadono nel loro giorno (quelle collegate a un debito si fermano '
-            'quando è saldato); entrate, altre spese e trasferimenti tra conti '
-            'seguono la media degli ultimi mesi. Nel mese in corso si conta '
-            'solo la parte che manca rispetto alla media.',
+            l10n.forecastExplanation,
             style: muted,
           ),
         ],
@@ -866,12 +861,11 @@ class ForecastOverviewCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SectionHeader(
-            title: 'Previsione del saldo',
+            title: l10n.balanceForecast,
             subtitle:
-                'A fine ${formatMonthName(f.monthEnd(0))}: '
-                '${formatMoney(ends[0])}',
+                l10n.atEndOfAmount(formatMonthName(f.monthEnd(0)), formatMoney(ends[0])),
             hiddenSubtitle:
-                'A fine ${formatMonthName(f.monthEnd(0))}: $kHiddenAmount',
+                l10n.atEndOfAmount(formatMonthName(f.monthEnd(0)), kHiddenAmount),
             trailing: Icon(
               Icons.chevron_right_rounded,
               color: theme.colorScheme.onSurfaceVariant,

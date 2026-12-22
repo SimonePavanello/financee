@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 
+import '../../l10n/l10n.dart';
 import 'openai_client.dart';
 
 /// "Sign in with ChatGPT" per app locali (flusso documentato da OpenAI in
@@ -91,20 +92,20 @@ class ChatGptAuth {
     Map<String, String> callback,
   ) async {
     if (callback['state'] != request.state) {
-      throw const OpenAiException(
-        'Risposta di accesso non valida (state diverso). Riprova.',
+      throw OpenAiException(
+        l10n.invalidSignInState,
       );
     }
     if (callback['error'] != null) {
       throw OpenAiException(
         callback['error'] == 'access_denied'
-            ? 'Accesso annullato.'
-            : 'Accesso non riuscito: ${callback['error_description'] ?? callback['error']}',
+            ? l10n.signInCancelled
+            : l10n.signInFailedWith(callback['error_description'] ?? callback['error'] ?? ''),
       );
     }
     final code = callback['code'];
     if (code == null || code.isEmpty) {
-      throw const OpenAiException('Accesso non riuscito: codice mancante.');
+      throw OpenAiException(l10n.signInMissingCode);
     }
 
     // Alla prima registrazione OpenAI rilascia il nostro client_id.
@@ -112,15 +113,15 @@ class ChatGptAuth {
     final String clientId;
     if (request.clientId == dynamicClientId) {
       if (returnedClientId == null || returnedClientId.isEmpty) {
-        throw const OpenAiException(
-          'Accesso non riuscito: OpenAI non ha rilasciato un client ID.',
+        throw OpenAiException(
+          l10n.signInNoClientId,
         );
       }
       clientId = returnedClientId;
     } else {
       if (returnedClientId != null && returnedClientId != request.clientId) {
-        throw const OpenAiException(
-          'Risposta di accesso non valida (client diverso). Riprova.',
+        throw OpenAiException(
+          l10n.invalidSignInClient,
         );
       }
       clientId = request.clientId;
@@ -137,9 +138,8 @@ class ChatGptAuth {
     final session = ChatGptSession.fromTokenResponse(json, clientId: clientId);
     _validateIdToken(session.idToken, clientId: clientId, nonce: request.nonce);
     if (!session.scope.split(' ').contains(planScope)) {
-      throw const OpenAiException(
-        'Non hai autorizzato l\'uso del piano ChatGPT per Financee. '
-        'Riprova e accetta tutte le autorizzazioni.',
+      throw OpenAiException(
+        l10n.planNotAuthorized,
       );
     }
     return session;
@@ -196,8 +196,8 @@ class ChatGptAuth {
           .post(tokenUri, body: form)
           .timeout(const Duration(seconds: 30));
     } catch (_) {
-      throw const OpenAiException(
-        'Impossibile contattare OpenAI. Controlla la connessione e riprova.',
+      throw OpenAiException(
+        l10n.cannotReachOpenAi,
       );
     }
     Map<String, Object?> json;
@@ -217,7 +217,7 @@ class ChatGptAuth {
       throw ChatGptSessionExpired(code ?? 'refresh_failed');
     }
     throw OpenAiException(
-      'Accesso a ChatGPT non riuscito (${code ?? res.statusCode}). Riprova.',
+      l10n.chatGptSignInFailed(code ?? res.statusCode),
       statusCode: res.statusCode,
     );
   }
@@ -233,7 +233,7 @@ class ChatGptAuth {
     if (idToken == null) return;
     final claims = decodeJwtPayload(idToken);
     if (claims == null) {
-      throw const OpenAiException('ID token non valido.');
+      throw OpenAiException(l10n.invalidIdToken);
     }
     final aud = claims['aud'];
     final audOk = aud == clientId || (aud is List && aud.contains(clientId));
@@ -246,8 +246,8 @@ class ChatGptAuth {
         !audOk ||
         expired ||
         claims['nonce'] != nonce) {
-      throw const OpenAiException(
-        'ID token non valido (emittente, destinatario, scadenza o nonce).',
+      throw OpenAiException(
+        l10n.invalidIdTokenClaims,
       );
     }
   }
@@ -255,8 +255,7 @@ class ChatGptAuth {
 
 /// Il refresh token non è più utilizzabile: serve un nuovo accesso.
 class ChatGptSessionExpired extends OpenAiException {
-  const ChatGptSessionExpired(this.code)
-    : super('La sessione ChatGPT è scaduta: accedi di nuovo.');
+  ChatGptSessionExpired(this.code) : super(l10n.chatGptSessionExpired);
 
   final String code;
 }
@@ -300,7 +299,7 @@ class ChatGptSession {
   }) {
     final access = json['access_token'] as String?;
     if (access == null || access.isEmpty) {
-      throw const OpenAiException('OpenAI non ha restituito un token.');
+      throw OpenAiException(l10n.openAiNoToken);
     }
     final idToken = json['id_token'] as String? ?? previous?.idToken;
     final claims = idToken == null ? null : decodeJwtPayload(idToken);

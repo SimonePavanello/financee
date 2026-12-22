@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../../l10n/l10n.dart';
 import 'openai_client.dart';
 
 /// Risultato di una chiamata a `/v1/responses`: testo e chiamate a
@@ -45,8 +46,8 @@ class ResponsesClient {
           )
           .timeout(const Duration(seconds: 30));
     } catch (_) {
-      throw const OpenAiException(
-        'Impossibile contattare OpenAI. Controlla la connessione e riprova.',
+      throw OpenAiException(
+        l10n.cannotReachOpenAi,
       );
     }
     final body = utf8.decode(res.bodyBytes);
@@ -117,8 +118,8 @@ class ResponsesClient {
     try {
       res = await _http.send(req).timeout(_timeout);
     } catch (_) {
-      throw const OpenAiException(
-        'Impossibile contattare OpenAI. Controlla la connessione e riprova.',
+      throw OpenAiException(
+        l10n.cannotReachOpenAi,
       );
     }
     if (res.statusCode < 200 || res.statusCode >= 300) {
@@ -165,7 +166,7 @@ class ResponsesClient {
       }
     }
     if (!completed) {
-      throw const OpenAiException('La risposta di OpenAI si è interrotta.');
+      throw OpenAiException(l10n.openAiResponseInterrupted);
     }
     return ResponsesTurn(text: text.toString(), functionCalls: calls);
   }
@@ -207,29 +208,25 @@ class ResponsesClient {
     final detail = error['message'] as String?;
     final message = switch (code) {
       'subscription_sharing_usage_limit_exceeded' =>
-        'Hai raggiunto il limite d\'uso del tuo piano ChatGPT per Financee. '
-            'Puoi controllarlo in ChatGPT, Impostazioni > Utilizzo.',
+        l10n.chatGptUsageLimit,
       'subscription_sharing_usage_unavailable' ||
-      'subscription_sharing_user_unavailable' => 'Il piano ChatGPT non è disponibile in questo momento. Riprova tra poco.',
+      'subscription_sharing_user_unavailable' => l10n.chatGptPlanUnavailable,
       'subscription_sharing_user_not_eligible' =>
-        'Il tuo account ChatGPT non può usare il piano in app esterne '
-            '(serve Go, Plus, Pro o Business).',
+        l10n.chatGptNotEligible,
       'subscription_sharing_unsupported_capability' =>
-        'Richiesta non supportata dal piano ChatGPT'
-            '${error['param'] == null ? '' : ' (${error['param']})'}: '
-            'prova un altro modello.',
+        l10n.chatGptUnsupported(error['param'] == null ? '' : ' (${error['param']})'),
       'subscription_sharing_invalid_user' =>
-        'La sessione ChatGPT non è più valida: accedi di nuovo.',
+        l10n.chatGptSessionInvalid,
       _ when eventType == 'response.incomplete' =>
-        'La risposta è stata interrotta prima della fine. Riprova.',
+        l10n.responseInterruptedRetry,
       _ => switch (status) {
-        401 => 'La sessione ChatGPT non è più valida: accedi di nuovo.',
-        403 => 'Il piano ChatGPT non è utilizzabile per questa richiesta.',
-        404 => 'Modello non trovato: scegline un altro nelle impostazioni.',
-        429 => 'Limite d\'uso raggiunto. Riprova più tardi.',
+        401 => l10n.chatGptSessionInvalid,
+        403 => l10n.chatGptPlanForbidden,
+        404 => l10n.modelNotFoundChoose,
+        429 => l10n.usageLimitReached,
         final s? when s >= 500 =>
-          'OpenAI non risponde in questo momento. Riprova tra poco.',
-        _ => 'Errore OpenAI${code == null ? '' : ' ($code)'}.',
+          l10n.openAiNotResponding,
+        _ => l10n.openAiErrorCode(code == null ? '' : ' ($code)'),
       },
     };
     return OpenAiException(

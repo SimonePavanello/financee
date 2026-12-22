@@ -9,6 +9,7 @@ import '../../core/utils/formatters.dart';
 import '../../data/app_database.dart';
 import '../../domain/debts.dart';
 import '../../domain/recurring_expenses.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 import '../../widgets/common.dart';
 import '../../widgets/privacy.dart';
@@ -123,7 +124,7 @@ class _RecurringExpenseEditorSheetState
       initialDate: _start,
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),
-      helpText: 'Prima scadenza',
+      helpText: l10n.firstDue,
     );
     if (picked != null) setState(() => _start = picked);
   }
@@ -134,7 +135,7 @@ class _RecurringExpenseEditorSheetState
       initialDate: _end ?? DateTime(_start.year + 1, _start.month, _start.day),
       firstDate: _start,
       lastDate: DateTime(2100),
-      helpText: 'Ultima scadenza entro il',
+      helpText: l10n.lastDueBy,
     );
     if (picked != null) {
       setState(() {
@@ -153,13 +154,13 @@ class _RecurringExpenseEditorSheetState
         accounts.where((a) => a.kind == AccountKind.standard).firstOrNull?.id ??
         accounts.firstOrNull?.id;
     setState(() {
-      _nameError = name.isEmpty ? 'Scrivi una descrizione' : null;
+      _nameError = name.isEmpty ? l10n.writeDescription : null;
       _amountError = amount == null || amount <= 0
-          ? 'Inserisci un importo maggiore di zero'
+          ? l10n.enterAmountAboveZero
           : null;
-      _categoryError = _categoryId == null ? 'Scegli una categoria' : null;
+      _categoryError = _categoryId == null ? l10n.chooseCategory : null;
       _endError = _end != null && _end!.isBefore(_start)
-          ? 'La fine non può essere prima dell\'inizio'
+          ? l10n.endBeforeStart
           : null;
     });
     if (_nameError != null ||
@@ -220,10 +221,9 @@ class _RecurringExpenseEditorSheetState
           .requestPermission();
       if (!granted) {
         messenger.showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'Notifiche non consentite: attivale nelle impostazioni del '
-              'telefono per ricevere il promemoria.',
+              l10n.notificationsNotAllowedReminder,
             ),
           ),
         );
@@ -237,20 +237,19 @@ class _RecurringExpenseEditorSheetState
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Eliminare "${e.name}"?'),
-        content: const Text(
-          'Non verranno più create spese per le prossime scadenze. Le spese '
-          'già registrate restano tra i movimenti.',
+        title: Text(l10n.deleteNamedQ(e.name)),
+        content: Text(
+          l10n.deleteRecurringMessage,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Annulla'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.expense),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Elimina'),
+            child: Text(l10n.delete),
           ),
         ],
       ),
@@ -301,20 +300,20 @@ class _RecurringExpenseEditorSheetState
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              _isNew ? 'Nuova spesa ricorrente' : 'Modifica spesa ricorrente',
+              _isNew ? l10n.newRecurringExpense : l10n.editRecurringExpense,
               style: theme.textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.w800,
               ),
             ),
             const SizedBox(height: 20),
-            const _Label('Descrizione'),
+            _Label(l10n.description),
             TextField(
               controller: _name,
               autofocus: _isNew,
               maxLength: 40,
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
-                hintText: 'Es. Affitto, Bolletta luce, Netflix',
+                hintText: l10n.recurringNameHint,
                 errorText: _nameError,
                 counterText: '',
               ),
@@ -323,7 +322,7 @@ class _RecurringExpenseEditorSheetState
               },
             ),
             const SizedBox(height: 16),
-            const _Label('Importo'),
+            _Label(l10n.amount),
             TextField(
               controller: _amount,
               keyboardType: const TextInputType.numberWithOptions(
@@ -335,8 +334,7 @@ class _RecurringExpenseEditorSheetState
                 prefixText: '$currencySymbol ',
                 errorText: _amountError,
                 helperText:
-                    'L\'importo previsto: confermando una scadenza puoi '
-                    'cambiarlo (es. una bolletta più alta).',
+                    l10n.expectedAmountHelp,
                 helperMaxLines: 2,
               ),
               onChanged: (_) {
@@ -344,7 +342,7 @@ class _RecurringExpenseEditorSheetState
               },
             ),
             const SizedBox(height: 20),
-            const _Label('Categoria'),
+            _Label(l10n.category),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -377,7 +375,7 @@ class _RecurringExpenseEditorSheetState
               ),
             if (accounts.length > 1) ...[
               const SizedBox(height: 20),
-              const _Label('Conto'),
+              _Label(l10n.account),
               AccountPicker(
                 accounts: accounts,
                 balances: balances,
@@ -387,13 +385,13 @@ class _RecurringExpenseEditorSheetState
             ],
             if (debts.isNotEmpty) ...[
               const SizedBox(height: 20),
-              const _Label('Debito collegato'),
+              _Label(l10n.linkedDebt),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
                   ChoiceChip(
-                    label: const Text('Nessuno'),
+                    label: Text(l10n.noneMasculine),
                     selected: linkedDebt == null,
                     onSelected: (_) => _selectDebt(null),
                   ),
@@ -413,20 +411,15 @@ class _RecurringExpenseEditorSheetState
               const SizedBox(height: 8),
               Text(
                 linkedDebt == null
-                    ? 'Se è la rata di un prestito o un rimborso, collegala: '
-                          'ogni scadenza registrata riduce il debito.'
+                    ? l10n.linkDebtHelp
                     : linkedDebt.isPaidOff
-                    ? '${linkedDebt.debt.name} è saldato: non ci sono più '
-                          'scadenze.'
-                    : 'Ogni scadenza registrata è un pagamento di '
-                          '${linkedDebt.debt.name} (restano '
-                          '${ref.watch(balancesHiddenProvider) ? kHiddenAmount : formatMoney(linkedDebt.remainingCents)}). '
-                          'Quando è saldato, le scadenze si fermano da sole.',
+                    ? l10n.linkedDebtPaidOff(linkedDebt.debt.name)
+                    : l10n.linkedDebtHelp(linkedDebt.debt.name, ref.watch(balancesHiddenProvider) ? kHiddenAmount : formatMoney(linkedDebt.remainingCents)),
                 style: muted,
               ),
             ],
             const SizedBox(height: 20),
-            const _Label('Frequenza'),
+            _Label(l10n.frequency),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -447,7 +440,7 @@ class _RecurringExpenseEditorSheetState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const _Label('Prima scadenza'),
+                      _Label(l10n.firstDue),
                       OutlinedButton.icon(
                         onPressed: _pickStart,
                         icon: const Icon(Icons.event_rounded),
@@ -461,12 +454,12 @@ class _RecurringExpenseEditorSheetState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const _Label('Fine (facoltativa)'),
+                      _Label(l10n.endOptional),
                       if (_end == null)
                         OutlinedButton.icon(
                           onPressed: _pickEnd,
                           icon: const Icon(Icons.event_busy_rounded),
-                          label: const Text('Nessuna'),
+                          label: Text(l10n.noneFeminine),
                         )
                       else
                         InputChip(
@@ -476,7 +469,7 @@ class _RecurringExpenseEditorSheetState
                             _end = null;
                             _endError = null;
                           }),
-                          deleteButtonTooltipMessage: 'Togli la fine',
+                          deleteButtonTooltipMessage: l10n.removeEnd,
                         ),
                     ],
                   ),
@@ -487,9 +480,8 @@ class _RecurringExpenseEditorSheetState
             Text(
               _endError ??
                   (next == null
-                      ? 'Nessuna scadenza da oggi in poi.'
-                      : 'Prossima scadenza: ${formatWeekday(next)} '
-                            '${formatDate(next)}.'),
+                      ? l10n.noDuesFromToday
+                      : l10n.nextDueDate(formatWeekday(next), formatDate(next))),
               style: _endError == null
                   ? muted
                   : theme.textTheme.bodySmall?.copyWith(color: scheme.error),
@@ -502,26 +494,26 @@ class _RecurringExpenseEditorSheetState
                 onChanged: (v) => setState(() => _includePast = v),
                 title: Text(
                   pastCount == 1
-                      ? 'Registra anche la scadenza passata'
-                      : 'Registra anche le $pastCount scadenze passate',
+                      ? l10n.recordPastDueToo
+                      : l10n.recordPastDuesToo(pastCount),
                 ),
-                subtitle: const Text(
-                  'Se le hai già inserite tra i movimenti lascialo spento.',
+                subtitle: Text(
+                  l10n.leaveOffIfAlreadyEntered,
                 ),
               ),
             ],
             const SizedBox(height: 20),
-            const _Label('Alla scadenza'),
+            _Label(l10n.onDueDate),
             SegmentedButton<bool>(
-              segments: const [
+              segments: [
                 ButtonSegment(
                   value: false,
-                  label: Text('Chiedi conferma'),
+                  label: Text(l10n.askConfirmation),
                   icon: Icon(Icons.touch_app_rounded),
                 ),
                 ButtonSegment(
                   value: true,
-                  label: Text('Registra da sola'),
+                  label: Text(l10n.recordAutomatically),
                   icon: Icon(Icons.bolt_rounded),
                 ),
               ],
@@ -531,21 +523,18 @@ class _RecurringExpenseEditorSheetState
             const SizedBox(height: 8),
             Text(
               _autoRecord
-                  ? 'La spesa viene aggiunta ai movimenti da sola, il giorno '
-                        'della scadenza (o alla prima apertura dell\'app dopo).'
-                  : 'La scadenza compare tra quelle da confermare: la '
-                        'registri con un tocco, cambiando l\'importo se serve, '
-                        'o la salti.',
+                  ? l10n.autoRecordHelp
+                  : l10n.confirmRecordHelp,
               style: muted,
             ),
             const SizedBox(height: 20),
-            const _Label('Promemoria'),
+            _Label(l10n.reminder),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
                 ChoiceChip(
-                  label: const Text('Nessuno'),
+                  label: Text(l10n.noneMasculine),
                   selected: _reminder == null,
                   onSelected: (_) => setState(() => _reminder = null),
                 ),
@@ -560,13 +549,13 @@ class _RecurringExpenseEditorSheetState
             const SizedBox(height: 8),
             Text(
               recurringRemindersSupported
-                  ? 'Una notifica alle $kReminderHour del mattino.'
-                  : 'Le notifiche arrivano sull\'app per Android e iPhone.',
+                  ? l10n.reminderAtHour(kReminderHour)
+                  : l10n.notificationsOnApps,
               style: muted,
             ),
             const SizedBox(height: 28),
             GradientButton(
-              label: _isNew ? 'Crea spesa ricorrente' : 'Salva modifiche',
+              label: _isNew ? l10n.createRecurringExpense : l10n.saveChanges,
               icon: Icons.check_rounded,
               loading: _saving,
               onPressed: _save,
@@ -577,7 +566,7 @@ class _RecurringExpenseEditorSheetState
                 style: TextButton.styleFrom(foregroundColor: AppColors.expense),
                 onPressed: _saving ? null : _delete,
                 icon: const Icon(Icons.delete_outline_rounded),
-                label: const Text('Elimina spesa ricorrente'),
+                label: Text(l10n.deleteRecurringExpense),
               ),
             ],
           ],

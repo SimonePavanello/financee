@@ -1,6 +1,7 @@
 import '../core/utils/formatters.dart';
 import '../data/app_database.dart';
 import '../data/models.dart';
+import '../l10n/l10n.dart';
 import 'budgets.dart';
 import 'debts.dart';
 import 'forecast.dart';
@@ -105,7 +106,7 @@ class FinanceSnapshot {
     final b = StringBuffer()
       ..writeln(
         'Sei l\'assistente finanziario di Financee, un\'app di finanze '
-        'personali. Rispondi sempre in italiano, in modo chiaro e conciso, '
+        'personali. Rispondi sempre in ${l10n.aiLanguageName}, in modo chiaro e conciso, '
         'usando il Markdown leggero (elenchi, grassetto) quando aiuta.',
       )
       ..writeln()
@@ -121,7 +122,7 @@ class FinanceSnapshot {
       )
       ..writeln(
         '- Gli importi sono in ${displayCurrency.name} '
-        '(${displayCurrency.code}). Scrivili all\'italiana: '
+        '(${displayCurrency.code}). Scrivili ${l10n.aiNumberStyle}: '
         '${formatMoney(123456)}.',
       )
       ..writeln('- I trasferimenti tra conti non sono né entrate né spese.')

@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/category_style.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/app_database.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 import '../../widgets/category_widgets.dart';
 import '../../widgets/common.dart';
@@ -76,11 +77,11 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
     );
     setState(() {
       _nameError = name.isEmpty
-          ? 'Dai un titolo al conto'
+          ? l10n.giveAccountTitle
           : duplicate
-              ? 'Esiste già un conto con questo nome'
+              ? l10n.accountNameExists
               : null;
-      _initialError = initial == null ? 'Importo non valido' : null;
+      _initialError = initial == null ? l10n.invalidAmount : null;
     });
     if (_nameError != null || initial == null) return;
 
@@ -133,7 +134,7 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              _isNew ? 'Nuovo conto' : 'Modifica conto',
+              _isNew ? l10n.newAccount : l10n.editAccount,
               style: theme.textTheme.titleLarge
                   ?.copyWith(fontWeight: FontWeight.w800),
             ),
@@ -152,7 +153,7 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
                   ValueListenableBuilder(
                     valueListenable: _name,
                     builder: (context, value, _) => Text(
-                      value.text.trim().isEmpty ? 'Anteprima' : value.text.trim(),
+                      value.text.trim().isEmpty ? l10n.preview : value.text.trim(),
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w700,
                         color: value.text.trim().isEmpty
@@ -163,8 +164,8 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
                   ),
                   if (balance != null)
                     SensitiveText(
-                      visibleText: 'Saldo attuale ${formatMoney(balance)}',
-                      hiddenText: 'Saldo attuale $kHiddenAmount',
+                      visibleText: l10n.currentBalance(formatMoney(balance)),
+                      hiddenText: l10n.currentBalance(kHiddenAmount),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: balance < 0
                             ? AppColors.expense
@@ -176,14 +177,14 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
             ),
             const SizedBox(height: 20),
 
-            const _Label('Titolo'),
+            _Label(l10n.title),
             TextField(
               controller: _name,
               autofocus: _isNew,
               maxLength: 40,
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
-                hintText: 'Es. Conto corrente, Contanti, Carta di credito',
+                hintText: l10n.accountNameHint,
                 errorText: _nameError,
                 counterText: '',
               ),
@@ -193,7 +194,7 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
             ),
             const SizedBox(height: 16),
 
-            const _Label('Saldo iniziale'),
+            _Label(l10n.initialBalance),
             TextField(
               controller: _initial,
               keyboardType: const TextInputType.numberWithOptions(
@@ -209,12 +210,12 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
                 ),
               ],
               decoration: InputDecoration(
-                hintText: '0,00',
+                hintText: centsToInput(0),
                 prefixText: '$currencySymbol ',
                 errorText: _initialError,
                 helperText: _isNew
-                    ? 'Quanto c\'è oggi sul conto. Usa il segno meno per una carta di credito o un debito.'
-                    : 'Il saldo del conto prima di tutti i movimenti registrati.',
+                    ? l10n.initialBalanceHelpNew
+                    : l10n.initialBalanceHelp,
                 helperMaxLines: 2,
               ),
               onChanged: (_) {
@@ -223,7 +224,7 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
             ),
             const SizedBox(height: 20),
 
-            const _Label('Colore'),
+            _Label(l10n.color),
             Wrap(
               spacing: 10,
               runSpacing: 10,
@@ -238,7 +239,7 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
             ),
             const SizedBox(height: 20),
 
-            const _Label('Icona'),
+            _Label(l10n.icon),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -255,7 +256,7 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
             const SizedBox(height: 28),
 
             GradientButton(
-              label: _isNew ? 'Crea conto' : 'Salva modifiche',
+              label: _isNew ? l10n.createAccountAction : l10n.saveChanges,
               icon: Icons.check_rounded,
               loading: _saving,
               onPressed: _save,
@@ -266,7 +267,7 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
                 onPressed: _delete,
                 style: TextButton.styleFrom(foregroundColor: AppColors.expense),
                 icon: const Icon(Icons.delete_outline_rounded),
-                label: const Text('Elimina conto'),
+                label: Text(l10n.deleteAccount),
               ),
             ],
           ],

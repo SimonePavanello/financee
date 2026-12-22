@@ -1,0 +1,206 @@
+{
+  "sourceLanguage": "it",
+  "strings": {
+    "Aggiungi una spesa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add an expense"
+          }
+        }
+      }
+    },
+    "Registra una spesa in Financee senza aprire l'app.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record an expense in Financee without opening the app."
+          }
+        }
+      }
+    },
+    "Importo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amount"
+          }
+        }
+      }
+    },
+    "Quanto hai speso, nella valuta scelta in Financee.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How much you spent, in the currency chosen in Financee."
+          }
+        }
+      }
+    },
+    "Quanto hai speso?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How much did you spend?"
+          }
+        }
+      }
+    },
+    "Descrizione": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Description"
+          }
+        }
+      }
+    },
+    "Per cosa hai speso (es. pizza).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What you spent it on (e.g. pizza)."
+          }
+        }
+      }
+    },
+    "Per cosa?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What for?"
+          }
+        }
+      }
+    },
+    "Aggiungi una spesa di ${amount} per ${note}": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add an expense of ${amount} for ${note}"
+          }
+        }
+      }
+    },
+    "Dimmi un importo valido.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tell me a valid amount."
+          }
+        }
+      }
+    },
+    "Detta una spesa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dictate an expense"
+          }
+        }
+      }
+    },
+    "Detta una spesa in una frase: Financee la interpreta quando la apri.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dictate an expense in one sentence: Financee interprets it when you open it."
+          }
+        }
+      }
+    },
+    "Spesa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expense"
+          }
+        }
+      }
+    },
+    "Per esempio: 12 euro di pizza ieri.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For example: 12 euros of pizza yesterday."
+          }
+        }
+      }
+    },
+    "Cosa hai speso?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What did you spend?"
+          }
+        }
+      }
+    },
+    "Fatto. La registro in Financee quando la apri.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done. I'll record it in Financee when you open it."
+          }
+        }
+      }
+    },
+    "Spese previste del mese": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This month's upcoming expenses"
+          }
+        }
+      }
+    },
+    "Ti dice le spese ricorrenti di questo mese ancora da pagare.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tells you this month's recurring expenses still to pay."
+          }
+        }
+      }
+    },
+    "Aggiungi spesa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add expense"
+          }
+        }
+      }
+    },
+    "Spese previste": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upcoming expenses"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

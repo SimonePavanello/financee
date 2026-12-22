@@ -1,12 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Testi in inglese; quelli italiani sono in values-it. -->
 <resources>
-    <string name="shortcut_add_short">Aggiungi spesa</string>
-    <string name="shortcut_add_long">Aggiungi una spesa</string>
-    <string name="shortcut_voice_short">Assistente</string>
-    <string name="shortcut_voice_long">Detta una spesa all\'assistente</string>
-    <string name="tile_voice_label">Spesa a voce</string>
+    <string name="shortcut_add_short">Add expense</string>
+    <string name="shortcut_add_long">Add an expense</string>
+    <string name="shortcut_voice_short">Assistant</string>
+    <string name="shortcut_voice_long">Dictate an expense to the assistant</string>
+    <string name="tile_voice_label">Voice expense</string>
     <string name="widget_label">Financee</string>
-    <string name="widget_description">Saldo, spese del mese, budget e prossime spese ricorrenti</string>
-    <string name="widget_add">Aggiungi spesa</string>
-    <string name="widget_add_button">+  Aggiungi spesa</string>
+    <string name="widget_description">Balance, monthly expenses, budgets and upcoming recurring expenses</string>
+    <string name="widget_add">Add expense</string>
+    <string name="widget_add_button">+  Add expense</string>
+    <string name="widget_total_balance">Total balance</string>
+    <string name="widget_budgets">Budgets</string>
+    <string name="widget_upcoming">Upcoming expenses</string>
+    <string name="widget_expenses">Expenses</string>
+    <string name="widget_income">Income</string>
+    <string name="widget_open_app">Open Financee</string>
 </resources>

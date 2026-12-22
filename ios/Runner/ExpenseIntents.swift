@@ -57,12 +57,19 @@ enum ExpenseQueue {
     UserDefaults.standard.string(forKey: "flutter.currency_code") ?? "EUR"
   }
 
+  /// `true` se Siri parla italiano: le risposte composte qui (con importi e
+  /// nomi) seguono la lingua del dispositivo, come le frasi di Siri; i testi
+  /// fissi sono tradotti in Localizable.xcstrings e AppShortcuts.xcstrings.
+  static var italian: Bool {
+    Locale.preferredLanguages.first?.hasPrefix("it") ?? true
+  }
+
   /// "12,50 €", "12,50 $"… nella valuta scelta.
   static func money(_ amount: Double) -> String {
     let f = NumberFormatter()
     f.numberStyle = .currency
     f.currencyCode = currencyCode
-    f.locale = Locale(identifier: "it_IT")
+    f.locale = Locale(identifier: italian ? "it_IT" : "en_GB")
     return f.string(from: NSNumber(value: amount))
       ?? String(format: "%.2f \(currencyCode)", amount)
   }
@@ -106,9 +113,12 @@ struct AddExpenseIntent: AppIntent {
       // Il testo serve a dedurre la categoria all'import.
       "text": description,
     ])
+    let money = ExpenseQueue.money(amount)
     return .result(
       dialog: IntentDialog(
-        "Fatto: \(ExpenseQueue.money(amount)) per \(description). La trovi in Financee."
+        stringLiteral: ExpenseQueue.italian
+          ? "Fatto: \(money) per \(description). La trovi in Financee."
+          : "Done: \(money) for \(description). You'll find it in Financee."
       )
     )
   }
@@ -198,9 +208,14 @@ enum RecurringSummary {
   /// La risposta di Siri per il mese di [today].
   static func answer(_ summary: Summary?, today: Date = Date()) -> String {
     let calendar = Calendar.current
-    let openApp = "Apri Financee una volta, così aggiorno le spese previste, e chiedimelo di nuovo."
+    let it = ExpenseQueue.italian
+    let openApp = it
+      ? "Apri Financee una volta, così aggiorno le spese previste, e chiedimelo di nuovo."
+      : "Open Financee once so I can update the upcoming expenses, then ask me again."
     guard let summary else {
-      return "Non ho ancora le tue spese ricorrenti. \(openApp)"
+      return it
+        ? "Non ho ancora le tue spese ricorrenti. \(openApp)"
+        : "I don't have your recurring expenses yet. \(openApp)"
     }
     // Il file copre solo [months] mesi da quando è stato scritto.
     let start = calendar.dateInterval(of: .month, for: today)!.start
@@ -209,20 +224,27 @@ enum RecurringSummary {
       calendar.dateComponents([.month], from: $0, to: start).month ?? 0
     } ?? Int.max
     if monthsOld >= months || monthsOld < 0 {
-      return "Le spese previste che ho sono troppo vecchie. \(openApp)"
+      return it
+        ? "Le spese previste che ho sono troppo vecchie. \(openApp)"
+        : "The upcoming expenses I have are too old. \(openApp)"
     }
     let month = summary.items.filter {
       calendar.isDate($0.date, equalTo: today, toGranularity: .month)
     }
     let due = month.filter(\.isDue).sorted { $0.date < $1.date }
     if due.isEmpty {
+      if it {
+        return month.isEmpty
+          ? "Questo mese non hai spese ricorrenti previste."
+          : "Questo mese non ti restano spese previste: sono già tutte registrate."
+      }
       return month.isEmpty
-        ? "Questo mese non hai spese ricorrenti previste."
-        : "Questo mese non ti restano spese previste: sono già tutte registrate."
+        ? "You have no recurring expenses due this month."
+        : "You have no expenses left to pay this month: they're all recorded."
     }
     let total = due.reduce(0) { $0 + $1.amountCents }
     let format = DateFormatter()
-    format.locale = Locale(identifier: "it_IT")
+    format.locale = Locale(identifier: it ? "it_IT" : "en_GB")
     format.dateFormat = "d MMMM"
     let todayStart = calendar.startOfDay(for: today)
     let shown = 5
@@ -231,25 +253,34 @@ enum RecurringSummary {
       let days = calendar.dateComponents(
         [.day], from: todayStart, to: calendar.startOfDay(for: o.date)
       ).day ?? 0
+      let date = format.string(from: o.date)
       let when = switch days {
-      case ..<0: "scaduta il \(format.string(from: o.date)), da registrare"
-      case 0: "oggi"
-      case 1: "domani"
-      default: "il \(format.string(from: o.date))"
+      case ..<0: it ? "scaduta il \(date), da registrare" : "overdue since \(date), to record"
+      case 0: it ? "oggi" : "today"
+      case 1: it ? "domani" : "tomorrow"
+      default: it ? "il \(date)" : "on \(date)"
       }
       return "\(o.name), \(amount), \(when)"
     }
     var list = parts.joined(separator: "; ")
     if due.count > shown {
       let others = due.count - shown
-      list += others == 1 ? "; e un'altra." : "; e altre \(others)."
+      if it {
+        list += others == 1 ? "; e un'altra." : "; e altre \(others)."
+      } else {
+        list += others == 1 ? "; and one more." : "; and \(others) more."
+      }
     } else {
       list += "."
     }
     let totalText = ExpenseQueue.money(Double(total) / 100)
-    let head = due.count == 1
-      ? "Questo mese ti resta una spesa prevista"
-      : "Questo mese ti restano \(due.count) spese previste, in tutto \(totalText)"
+    let head = it
+      ? (due.count == 1
+        ? "Questo mese ti resta una spesa prevista"
+        : "Questo mese ti restano \(due.count) spese previste, in tutto \(totalText)")
+      : (due.count == 1
+        ? "This month you have one expense left to pay"
+        : "This month you have \(due.count) expenses left to pay, \(totalText) in total")
     return "\(head): \(list)"
   }
 }

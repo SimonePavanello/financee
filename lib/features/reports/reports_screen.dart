@@ -5,6 +5,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/period.dart';
 import '../../domain/analytics.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
 import '../../widgets/category_widgets.dart';
 import '../../widgets/common.dart';
@@ -25,7 +26,7 @@ class ReportsScreen extends ConsumerWidget {
     final async = ref.watch(reportDataProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Report')),
+      appBar: AppBar(title: Text(l10n.tabReports)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 120),
         children: [
@@ -64,8 +65,8 @@ class _PeriodControls extends ConsumerWidget {
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),
       initialDateRange: DateTimeRange(start: period.start, end: period.lastDay),
-      helpText: 'Scegli il periodo',
-      saveText: 'Applica',
+      helpText: l10n.choosePeriod,
+      saveText: l10n.apply,
     );
     if (range != null) {
       ref.read(reportPeriodProvider.notifier).setCustom(range.start, range.end);
@@ -82,10 +83,10 @@ class _PeriodControls extends ConsumerWidget {
       children: [
         SegmentedButton<PeriodKind>(
           showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(value: PeriodKind.month, label: Text('Mese')),
-            ButtonSegment(value: PeriodKind.year, label: Text('Anno')),
-            ButtonSegment(value: PeriodKind.custom, label: Text('Intervallo')),
+          segments: [
+            ButtonSegment(value: PeriodKind.month, label: Text(l10n.month)),
+            ButtonSegment(value: PeriodKind.year, label: Text(l10n.year)),
+            ButtonSegment(value: PeriodKind.custom, label: Text(l10n.range)),
           ],
           selected: {period.kind},
           onSelectionChanged: (s) {
@@ -103,7 +104,7 @@ class _PeriodControls extends ConsumerWidget {
         ),
         if (period.kind == PeriodKind.custom)
           IconButton.filledTonal(
-            tooltip: 'Cambia periodo',
+            tooltip: l10n.changePeriod,
             onPressed: () => _pickRange(context, ref),
             icon: const Icon(Icons.date_range_rounded),
           ),
@@ -124,16 +125,16 @@ class _ReportBody extends StatelessWidget {
 
     final kpis = _KpiGrid(data: data);
     final expenses = _CategoryCard(
-      title: 'Uscite per categoria',
+      title: l10n.expensesByCategory,
       totals: s.expenseByCategory,
       total: s.expenseCents,
-      emptyText: 'Nessuna uscita nel periodo.',
+      emptyText: l10n.noExpensesInPeriod,
     );
     final incomes = _CategoryCard(
-      title: 'Entrate per categoria',
+      title: l10n.incomeByCategory,
       totals: s.incomeByCategory,
       total: s.incomeCents,
-      emptyText: 'Nessuna entrata nel periodo.',
+      emptyText: l10n.noIncomeInPeriod,
     );
     final trend = data.months.length > 1
         ? Column(
@@ -141,7 +142,7 @@ class _ReportBody extends StatelessWidget {
             children: [
               TrendCard(
                 buckets: data.months,
-                title: 'Andamento mensile',
+                title: l10n.monthlyTrend,
                 subtitle: data.period.label,
               ),
               gap,
@@ -201,47 +202,47 @@ class _KpiGrid extends StatelessWidget {
       StatTile(
         icon: Icons.arrow_upward_rounded,
         color: AppColors.income,
-        label: 'Entrate',
+        label: l10n.incomePlural,
         value: formatMoney(s.incomeCents),
         valueColor: AppColors.income,
-        caption: plural(s.incomeCount, 'movimento', 'movimenti'),
+        caption: plural(s.incomeCount, l10n.transactionOne, l10n.transactionMany),
       ),
       StatTile(
         icon: Icons.arrow_downward_rounded,
         color: AppColors.expense,
-        label: 'Uscite',
+        label: l10n.expensesPlural,
         value: formatMoney(s.expenseCents),
         valueColor: AppColors.expense,
-        caption: plural(s.expenseCount, 'movimento', 'movimenti'),
+        caption: plural(s.expenseCount, l10n.transactionOne, l10n.transactionMany),
       ),
       StatTile(
         icon: Icons.account_balance_wallet_rounded,
         color: AppColors.indigo,
-        label: 'Saldo',
+        label: l10n.balance,
         value: formatMoney(s.balanceCents),
-        caption: s.balanceCents >= 0 ? 'Risparmiati' : 'In negativo',
+        caption: s.balanceCents >= 0 ? l10n.saved : l10n.inNegative,
       ),
       StatTile(
         icon: Icons.savings_rounded,
         color: AppColors.violet,
-        label: 'Tasso di risparmio',
+        label: l10n.savingsRateLabel,
         value: rate == null ? '—' : formatPercent(rate),
-        caption: rate == null ? 'Nessuna entrata' : 'delle entrate',
+        caption: rate == null ? l10n.noIncome : l10n.ofIncome,
       ),
       StatTile(
         icon: Icons.calendar_today_rounded,
         color: const Color(0xFF0EA5E9),
-        label: 'Spesa media al giorno',
+        label: l10n.avgDailyExpense,
         value: formatMoney(data.dailyAverageExpense),
-        caption: 'su ${plural(data.averageDays, 'giorno', 'giorni')}',
+        caption: l10n.overDays(plural(data.averageDays, l10n.dayOne, l10n.dayMany)),
       ),
       StatTile(
         icon: Icons.local_fire_department_rounded,
         color: AppColors.warning,
-        label: 'Spesa più alta',
+        label: l10n.biggestExpense,
         value: biggest == null ? '—' : formatMoney(biggest.tx.amountCents),
         caption: biggest == null
-            ? 'Nessuna spesa'
+            ? l10n.noExpenses
             : '${biggest.title} · ${formatShortDate(biggest.tx.date)}',
       ),
     ];
@@ -289,7 +290,7 @@ class _CategoryCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: SectionHeader(
               title: title,
-              subtitle: 'Totale ${formatMoney(total)}',
+              subtitle: l10n.totalAmount(formatMoney(total)),
             ),
           ),
           const SizedBox(height: 12),
@@ -310,7 +311,7 @@ class _CategoryCard extends StatelessWidget {
                 totalCents: t.totalCents,
                 share: t.share,
                 caption:
-                    '${plural(t.count, 'movimento', 'movimenti')} · media ${formatMoney(t.averageCents)}',
+                    l10n.transactionsAverage(plural(t.count, l10n.transactionOne, l10n.transactionMany), formatMoney(t.averageCents)),
               ),
         ],
       ),
@@ -336,11 +337,11 @@ class _TagsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(horizontal: 8),
             child: SectionHeader(
-              title: 'Per etichetta',
-              subtitle: 'Un movimento con più etichette conta in ognuna',
+              title: l10n.byTag,
+              subtitle: l10n.multiTagCountsInEach,
             ),
           ),
           const SizedBox(height: 8),
@@ -370,7 +371,7 @@ class _TagsCard extends StatelessWidget {
                           const SizedBox(height: 6),
                           Text(
                             [
-                              plural(t.count, 'movimento', 'movimenti'),
+                              plural(t.count, l10n.transactionOne, l10n.transactionMany),
                               if (t.expenseByCategory.isNotEmpty)
                                 t.expenseByCategory
                                     .take(3)
@@ -454,16 +455,16 @@ class _MonthlyTable extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(horizontal: 8),
-            child: SectionHeader(title: 'Mese per mese'),
+            child: SectionHeader(title: l10n.monthByMonth),
           ),
           const SizedBox(height: 8),
           row([
-            Text('Mese', style: head),
-            Text('Entrate', style: head),
-            Text('Uscite', style: head),
-            Text('Saldo', style: head),
+            Text(l10n.month, style: head),
+            Text(l10n.incomePlural, style: head),
+            Text(l10n.expensesPlural, style: head),
+            Text(l10n.balance, style: head),
           ]),
           const Divider(),
           for (final m in months)
@@ -511,7 +512,7 @@ class _ExportCardState extends State<_ExportCard> {
       messenger.showSnackBar(SnackBar(content: Text(message)));
     } catch (e) {
       messenger.showSnackBar(
-        SnackBar(content: Text('Esportazione non riuscita: $e')),
+        SnackBar(content: Text(l10n.exportFailed(e))),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -540,9 +541,9 @@ class _ExportCardState extends State<_ExportCard> {
               const SizedBox(width: 14),
               Expanded(
                 child: SectionHeader(
-                  title: 'Esporta in CSV',
+                  title: l10n.exportCsv,
                   subtitle:
-                      '${widget.data.period.label} · ${plural(widget.data.transactions.length + widget.data.transfers.length, 'voce', 'voci')} · pronto per Excel, Numbers e Google Sheets',
+                      l10n.exportSubtitle(widget.data.period.label, plural(widget.data.transactions.length + widget.data.transfers.length, l10n.itemOne, l10n.itemMany)),
                 ),
               ),
             ],
@@ -553,16 +554,16 @@ class _ExportCardState extends State<_ExportCard> {
               final options = [
                 _ExportOption(
                   icon: Icons.summarize_rounded,
-                  title: 'Report completo',
+                  title: l10n.fullReport,
                   description:
-                      'Riepilogo con spiegazioni, saldi dei conti, totali per categoria, andamento mensile, trasferimenti e tutti i movimenti con saldo progressivo.',
+                      l10n.fullReportSubtitle,
                   onTap: empty || _busy ? null : () => _export(full: true),
                 ),
                 _ExportOption(
                   icon: Icons.table_rows_rounded,
-                  title: 'Solo movimenti',
+                  title: l10n.transactionsOnly,
                   description:
-                      'Una riga per movimento con conto e importo positivo o negativo: ideale per filtri e tabelle pivot.',
+                      l10n.transactionsOnlySubtitle,
                   onTap: empty || _busy ? null : () => _export(full: false),
                 ),
               ];
@@ -587,7 +588,7 @@ class _ExportCardState extends State<_ExportCard> {
             Padding(
               padding: const EdgeInsets.only(top: 12),
               child: Text(
-                'Non ci sono movimenti da esportare in questo periodo.',
+                l10n.noTransactionsToExport,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall
                     ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
@@ -686,10 +687,10 @@ class _AccountsCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: SectionHeader(
-              title: 'Conti',
+              title: l10n.tabAccounts,
               subtitle:
-                  'Patrimonio da ${formatMoney(start)} a ${formatMoney(end)}',
-              hiddenSubtitle: 'Patrimonio da $kHiddenAmount a $kHiddenAmount',
+                  l10n.netWorthFromTo(formatMoney(start), formatMoney(end)),
+              hiddenSubtitle: l10n.netWorthFromTo(kHiddenAmount, kHiddenAmount),
               trailing: const PrivacyToggleButton(size: 20),
             ),
           ),
@@ -735,7 +736,7 @@ class _AccountsCard extends StatelessWidget {
                       ),
                       Text(
                         a.changeCents == 0
-                            ? 'invariato'
+                            ? l10n.unchanged
                             : formatSignedMoney(a.changeCents,
                                 isIncome: a.changeCents > 0),
                         style: theme.textTheme.labelSmall?.copyWith(

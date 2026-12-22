@@ -1,4 +1,5 @@
 import '../data/app_database.dart';
+import '../l10n/l10n.dart';
 
 /// Un debito con i suoi pagamenti: quanto è stato restituito e quanto resta.
 class DebtSummary {
@@ -154,6 +155,4 @@ int remainingAfterPayment(
 
 /// Testo breve sulle rate: "14 rate su 60 pagate".
 String installmentsLabel(DebtSummary d) =>
-    '${d.paidInstallments} ${d.paidInstallments == 1 ? 'rata' : 'rate'} '
-    'su ${d.installmentCount} '
-    '${d.paidInstallments == 1 ? 'pagata' : 'pagate'}';
+    d.paidInstallments == 1 ? l10n.installmentsPaidOne(d.paidInstallments, d.installmentCount) : l10n.installmentsPaidMany(d.paidInstallments, d.installmentCount);

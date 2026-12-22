@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../l10n/l10n.dart';
 import 'auto_backup_target_stub.dart' show AutoBackupWriteResult;
 
 const autoBackupSupported = true;
@@ -16,8 +17,8 @@ const _androidChannel = MethodChannel('com.financee.app/auto_backup');
 const _folderName = 'Financee';
 
 String autoBackupLocationLabel() => Platform.isAndroid
-    ? 'Download → $_folderName'
-    : 'app File → Su iPhone/iPad → $_folderName';
+    ? l10n.autoBackupLocationAndroid(_folderName)
+    : l10n.autoBackupLocationIos(_folderName);
 
 Future<AutoBackupWriteResult> writeAutoBackup(
   String fileName,
@@ -37,7 +38,7 @@ Future<AutoBackupWriteResult> _writeDocumentsFolder(
   await folder.create(recursive: true);
   final file = File('${folder.path}${Platform.pathSeparator}$fileName');
   await file.writeAsBytes(bytes, flush: true);
-  return (saved: true, message: 'Backup automatico salvato in $_folderName');
+  return (saved: true, message: l10n.autoBackupSavedIn(_folderName));
 }
 
 Future<AutoBackupWriteResult> _writeAndroidDownloads(
@@ -52,17 +53,17 @@ Future<AutoBackupWriteResult> _writeAndroidDownloads(
     return ok == true
         ? (
             saved: true,
-            message: 'Backup automatico salvato in Download/$_folderName',
+            message: l10n.autoBackupSavedIn('Download/$_folderName'),
           )
         : (
             saved: false,
             message:
-                'Backup automatico non riuscito (serve Android 10 o più recente)',
+                l10n.autoBackupNeedsAndroid10,
           );
   } on PlatformException catch (e) {
     return (
       saved: false,
-      message: 'Backup automatico non riuscito: ${e.message}',
+      message: l10n.autoBackupFailed(e.message ?? ''),
     );
   }
 }

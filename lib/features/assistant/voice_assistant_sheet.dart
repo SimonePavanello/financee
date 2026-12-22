@@ -4,6 +4,7 @@ import 'package:speech_to_text/speech_recognition_error.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 import '../../domain/movements_filter.dart';
+import '../../l10n/l10n.dart';
 import '../transactions/transactions_screen.dart';
 import 'assistant_providers.dart';
 import 'assistant_screen.dart';
@@ -51,10 +52,11 @@ final voiceRecognizerProvider = Provider<VoiceRecognizer>(
 );
 
 /// [VoiceRecognizer] con il riconoscimento vocale del sistema (Google su
-/// Android, Apple su iOS) tramite speech_to_text, in italiano.
+/// Android, Apple su iOS) tramite speech_to_text, nella lingua dell'app.
 class SpeechToTextRecognizer implements VoiceRecognizer {
   final _speech = SpeechToText();
-  static String? _localeId;
+  /// Lingua di dettatura trovata per ogni lingua dell'app.
+  static final _localeIds = <AppLanguage, String?>{};
 
   void Function(bool listening)? _onListening;
   void Function()? _onDone;
@@ -81,11 +83,14 @@ class SpeechToTextRecognizer implements VoiceRecognizer {
       return false;
     }
     if (!ok) return false;
-    _localeId ??= await _italianLocale();
+    final language = appLanguage;
+    if (!_localeIds.containsKey(language)) {
+      _localeIds[language] = await _localeFor(language);
+    }
     await _speech.listen(
       onResult: (r) => onResult(r.recognizedWords, r.finalResult),
       listenOptions: SpeechListenOptions(
-        localeId: _localeId,
+        localeId: _localeIds[language],
         partialResults: true,
         cancelOnError: true,
         listenMode: ListenMode.dictation,
@@ -96,15 +101,17 @@ class SpeechToTextRecognizer implements VoiceRecognizer {
     return true;
   }
 
-  Future<String?> _italianLocale() async {
+  Future<String?> _localeFor(AppLanguage language) async {
+    final prefix = language.name;
     try {
       final system = await _speech.systemLocale();
-      if (system != null && system.localeId.toLowerCase().startsWith('it')) {
+      if (system != null &&
+          system.localeId.toLowerCase().startsWith(prefix)) {
         return system.localeId;
       }
       final locales = await _speech.locales();
       for (final l in locales) {
-        if (l.localeId.toLowerCase().startsWith('it')) return l.localeId;
+        if (l.localeId.toLowerCase().startsWith(prefix)) return l.localeId;
       }
       return system?.localeId;
     } catch (_) {
@@ -136,31 +143,28 @@ String voiceErrorMessage(String code) {
   switch (code) {
     case 'error_no_match':
     case 'error_speech_timeout':
-      return 'Non ho sentito nulla. Tocca il microfono e riprova.';
+      return l10n.voiceNothingHeard;
     case 'error_permission':
     case 'error_insufficient_permissions':
-      return 'Serve il permesso del microfono: attivalo nelle impostazioni '
-          'del telefono.';
+      return l10n.voiceNeedsMic;
     case 'error_network':
     case 'error_network_timeout':
     case 'error_server':
     case 'error_server_disconnected':
-      return 'Il riconoscimento vocale non è raggiungibile. Controlla la '
-          'connessione.';
+      return l10n.voiceUnreachable;
     case 'error_busy':
     case 'error_recognizer_busy':
-      return 'Il microfono è occupato. Riprova tra un attimo.';
+      return l10n.voiceMicBusy;
     case 'error_language_not_supported':
     case 'error_language_unavailable':
-      return 'L\'italiano non è disponibile per la dettatura su questo '
-          'dispositivo.';
+      return l10n.voiceLanguageUnavailable;
     default:
-      return 'Non sono riuscito a capire. Riprova o scrivi la domanda.';
+      return l10n.voiceNotUnderstood;
   }
 }
 
 /// Esempio mostrato mentre l'assistente ascolta.
-const kVoiceExample = '«Quanto ho speso al ristorante questo mese?»';
+String get kVoiceExample => l10n.voiceExample;
 
 class VoiceAssistantSheet extends ConsumerStatefulWidget {
   const VoiceAssistantSheet({super.key});
@@ -255,8 +259,7 @@ class _VoiceAssistantSheetState extends ConsumerState<VoiceAssistantSheet>
         _voiceAvailable = false;
         _typing = true;
         _error =
-            'Il riconoscimento vocale non è disponibile: scrivi la '
-            'domanda.';
+            l10n.voiceNotAvailable;
       });
     }
   }
@@ -377,19 +380,19 @@ class _VoiceAssistantSheetState extends ConsumerState<VoiceAssistantSheet>
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Assistente',
+                          l10n.assistant,
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
                       IconButton(
-                        tooltip: 'Apri la chat completa',
+                        tooltip: l10n.openFullChat,
                         onPressed: _openFullChat,
                         icon: const Icon(Icons.open_in_full_rounded, size: 20),
                       ),
                       IconButton(
-                        tooltip: 'Chiudi',
+                        tooltip: l10n.close,
                         onPressed: () => Navigator.of(context).pop(),
                         icon: const Icon(Icons.close_rounded),
                       ),
@@ -450,7 +453,7 @@ class _VoiceAssistantSheetState extends ConsumerState<VoiceAssistantSheet>
                               ),
                             ),
                             IconButton(
-                              tooltip: 'Scrivi la domanda',
+                              tooltip: l10n.typeTheQuestion,
                               onPressed: () {
                                 if (_listening) _voice.cancel();
                                 _setListening(false);
@@ -497,17 +500,17 @@ class _Prompt extends StatelessWidget {
       children: [
         Text(
           typing
-              ? 'Scrivi la tua domanda'
+              ? l10n.typeYourQuestion
               : listening
-              ? 'Ti ascolto…'
-              : 'Tocca il microfono e fai una domanda',
+              ? l10n.listening
+              : l10n.tapMicAndAsk,
           style: theme.textTheme.titleLarge?.copyWith(
             fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: 6),
         Text(
-          'Per esempio: $kVoiceExample',
+          l10n.forExample(kVoiceExample),
           style: theme.textTheme.bodyMedium?.copyWith(color: muted),
         ),
       ],
@@ -610,7 +613,7 @@ class _MicButton extends StatelessWidget {
       child: SizedBox.square(
         dimension: 64,
         child: IconButton.filled(
-          tooltip: listening ? 'Ho finito' : 'Parla',
+          tooltip: listening ? l10n.imDone : l10n.speak,
           onPressed: enabled ? onPressed : null,
           icon: Icon(
             listening ? Icons.stop_rounded : Icons.mic_rounded,
@@ -641,7 +644,7 @@ class _TextComposer extends StatelessWidget {
       children: [
         if (onMic != null)
           IconButton(
-            tooltip: 'Parla',
+            tooltip: l10n.speak,
             onPressed: enabled ? onMic : null,
             icon: const Icon(Icons.mic_none_rounded),
           ),
@@ -655,7 +658,7 @@ class _TextComposer extends StatelessWidget {
             textInputAction: TextInputAction.send,
             textCapitalization: TextCapitalization.sentences,
             decoration: InputDecoration(
-              hintText: 'Fai una domanda…',
+              hintText: l10n.askAQuestion,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(24),
               ),
@@ -669,7 +672,7 @@ class _TextComposer extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         IconButton.filled(
-          tooltip: 'Invia',
+          tooltip: l10n.send,
           onPressed: enabled ? () => onSend(controller.text) : null,
           icon: const Icon(Icons.arrow_upward_rounded),
         ),
