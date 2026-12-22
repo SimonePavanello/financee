@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../onboarding/section_hints.dart';
 import '../../core/utils/formatters.dart';
 import '../../domain/movements_filter.dart';
 import '../../l10n/l10n.dart';
@@ -11,7 +12,12 @@ import 'tag_widgets.dart';
 
 /// Apre la gestione delle etichette (dalle impostazioni).
 Future<void> openTags(BuildContext context) => Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const TagsScreen()),
+      MaterialPageRoute<void>(
+        builder: (_) => const SectionHintTrigger(
+          hint: SectionHint.tags,
+          child: TagsScreen(),
+        ),
+      ),
     );
 
 class TagsScreen extends ConsumerWidget {

@@ -1538,18 +1538,6 @@ abstract class AppLocalizations {
   /// **'Benvenuto in Financee'**
   String get welcomeToFinancee;
 
-  /// No description provided for @whichCurrency.
-  ///
-  /// In it, this message translates to:
-  /// **'In che valuta tieni i conti? Potrai cambiarla quando vuoi dalle impostazioni.'**
-  String get whichCurrency;
-
-  /// No description provided for @startWithCurrency.
-  ///
-  /// In it, this message translates to:
-  /// **'Inizia con {code}'**
-  String startWithCurrency(Object code);
-
   /// No description provided for @currency.
   ///
   /// In it, this message translates to:
@@ -7183,6 +7171,390 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Aggiungi spesa'**
   String get widgetAddExpense;
+
+  /// No description provided for @onboardingWelcomeMessage.
+  ///
+  /// In it, this message translates to:
+  /// **'Tieni traccia di spese, entrate e risparmi in un posto solo, con calma e senza fogli di calcolo.'**
+  String get onboardingWelcomeMessage;
+
+  /// No description provided for @onboardingFeatureTrack.
+  ///
+  /// In it, this message translates to:
+  /// **'Registri una spesa in pochi secondi, anche a voce'**
+  String get onboardingFeatureTrack;
+
+  /// No description provided for @onboardingFeatureBudgets.
+  ///
+  /// In it, this message translates to:
+  /// **'Imposti dei budget e vedi in anticipo le scadenze'**
+  String get onboardingFeatureBudgets;
+
+  /// No description provided for @onboardingFeatureReports.
+  ///
+  /// In it, this message translates to:
+  /// **'Capisci dove vanno i soldi con report e previsioni'**
+  String get onboardingFeatureReports;
+
+  /// No description provided for @onboardingDataTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Come sono organizzati i dati'**
+  String get onboardingDataTitle;
+
+  /// No description provided for @onboardingDataMessage.
+  ///
+  /// In it, this message translates to:
+  /// **'Pochi concetti, sempre gli stessi in tutta l\'app.'**
+  String get onboardingDataMessage;
+
+  /// No description provided for @onboardingDataAccounts.
+  ///
+  /// In it, this message translates to:
+  /// **'Dove stanno i soldi: conto corrente, contanti, carte, buoni pasto.'**
+  String get onboardingDataAccounts;
+
+  /// No description provided for @onboardingDataMovements.
+  ///
+  /// In it, this message translates to:
+  /// **'Spese, entrate e trasferimenti tra conti, ognuno con data e categoria.'**
+  String get onboardingDataMovements;
+
+  /// No description provided for @onboardingDataCategoriesTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Categorie e budget'**
+  String get onboardingDataCategoriesTitle;
+
+  /// No description provided for @onboardingDataCategories.
+  ///
+  /// In it, this message translates to:
+  /// **'Raggruppano i movimenti; a ogni categoria di spesa puoi dare un tetto mensile.'**
+  String get onboardingDataCategories;
+
+  /// No description provided for @onboardingDataPlanningTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Ricorrenti, debiti e obiettivi'**
+  String get onboardingDataPlanningTitle;
+
+  /// No description provided for @onboardingDataPlanning.
+  ///
+  /// In it, this message translates to:
+  /// **'Spese che si ripetono, prestiti da restituire e risparmi da mettere da parte.'**
+  String get onboardingDataPlanning;
+
+  /// No description provided for @onboardingPrivacyTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'I tuoi dati restano tuoi'**
+  String get onboardingPrivacyTitle;
+
+  /// No description provided for @onboardingPrivacyMessage.
+  ///
+  /// In it, this message translates to:
+  /// **'Financee funziona senza account e senza connessione.'**
+  String get onboardingPrivacyMessage;
+
+  /// No description provided for @onboardingPrivacyDevice.
+  ///
+  /// In it, this message translates to:
+  /// **'Tutto è salvato solo su questo dispositivo'**
+  String get onboardingPrivacyDevice;
+
+  /// No description provided for @onboardingPrivacyBackup.
+  ///
+  /// In it, this message translates to:
+  /// **'Il backup è un file che conservi dove vuoi, anche in automatico'**
+  String get onboardingPrivacyBackup;
+
+  /// No description provided for @onboardingPrivacyAssistant.
+  ///
+  /// In it, this message translates to:
+  /// **'L\'assistente AI è facoltativo: lo colleghi tu, se ti serve'**
+  String get onboardingPrivacyAssistant;
+
+  /// No description provided for @onboardingSetupTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Prepariamo i conti'**
+  String get onboardingSetupTitle;
+
+  /// No description provided for @onboardingSetupMessage.
+  ///
+  /// In it, this message translates to:
+  /// **'Bastano un paio di scelte. Potrai cambiare tutto dalle impostazioni.'**
+  String get onboardingSetupMessage;
+
+  /// No description provided for @onboardingFirstAccount.
+  ///
+  /// In it, this message translates to:
+  /// **'Il tuo primo conto'**
+  String get onboardingFirstAccount;
+
+  /// No description provided for @onboardingFirstAccountSubtitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Altri conti, come contanti o carte, li aggiungi quando vuoi.'**
+  String get onboardingFirstAccountSubtitle;
+
+  /// No description provided for @onboardingAccountName.
+  ///
+  /// In it, this message translates to:
+  /// **'Nome del conto'**
+  String get onboardingAccountName;
+
+  /// No description provided for @onboardingHaveBackup.
+  ///
+  /// In it, this message translates to:
+  /// **'Hai già un backup? Ripristinalo'**
+  String get onboardingHaveBackup;
+
+  /// No description provided for @onboardingRestored.
+  ///
+  /// In it, this message translates to:
+  /// **'Dati ripristinati dal backup: conti e movimenti sono già pronti.'**
+  String get onboardingRestored;
+
+  /// No description provided for @onboardingStart.
+  ///
+  /// In it, this message translates to:
+  /// **'Inizia'**
+  String get onboardingStart;
+
+  /// No description provided for @tourStepCounter.
+  ///
+  /// In it, this message translates to:
+  /// **'{current} di {total}'**
+  String tourStepCounter(Object current, Object total);
+
+  /// No description provided for @tourNext.
+  ///
+  /// In it, this message translates to:
+  /// **'Avanti'**
+  String get tourNext;
+
+  /// No description provided for @tourBack.
+  ///
+  /// In it, this message translates to:
+  /// **'Indietro'**
+  String get tourBack;
+
+  /// No description provided for @tourOverviewTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'La tua panoramica'**
+  String get tourOverviewTitle;
+
+  /// No description provided for @tourOverviewMessage.
+  ///
+  /// In it, this message translates to:
+  /// **'Il saldo di tutti i conti con entrate e uscite del mese. Cambi mese dalle frecce in alto; più sotto trovi budget, scadenze e grafici.'**
+  String get tourOverviewMessage;
+
+  /// No description provided for @tourAddTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi un movimento'**
+  String get tourAddTitle;
+
+  /// No description provided for @tourAddMessage.
+  ///
+  /// In it, this message translates to:
+  /// **'Tocca qui per registrare una spesa, un\'entrata o un trasferimento tra conti. Bastano importo e categoria.'**
+  String get tourAddMessage;
+
+  /// No description provided for @tourAccountsTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'I tuoi conti'**
+  String get tourAccountsTitle;
+
+  /// No description provided for @tourAccountsMessage.
+  ///
+  /// In it, this message translates to:
+  /// **'Ogni movimento appartiene a un conto. Tocca un conto per vederne i movimenti; aggiungine altri dalla scheda Conti.'**
+  String get tourAccountsMessage;
+
+  /// No description provided for @tourSectionsTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Le sezioni'**
+  String get tourSectionsTitle;
+
+  /// No description provided for @tourSectionsMessage.
+  ///
+  /// In it, this message translates to:
+  /// **'Movimenti, Conti, Report e Ricorrenti. Tieni premuta una scheda e trascinala per cambiarne l\'ordine.'**
+  String get tourSectionsMessage;
+
+  /// No description provided for @tourBudgetsTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Budget e impostazioni'**
+  String get tourBudgetsTitle;
+
+  /// No description provided for @tourBudgetsMessage.
+  ///
+  /// In it, this message translates to:
+  /// **'Qui imposti i budget per categoria e gestisci categorie, valuta, lingua e backup. Un numero sul pulsante segnala i budget oltre la soglia.'**
+  String get tourBudgetsMessage;
+
+  /// No description provided for @tourAssistantTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Assistente AI'**
+  String get tourAssistantTitle;
+
+  /// No description provided for @tourAssistantMessage.
+  ///
+  /// In it, this message translates to:
+  /// **'Facoltativo: collegalo dalle impostazioni per dettare spese, leggere scontrini e fare domande sui tuoi conti.'**
+  String get tourAssistantMessage;
+
+  /// No description provided for @tourAssistantMessagePhone.
+  ///
+  /// In it, this message translates to:
+  /// **'Facoltativo: collegalo dalle impostazioni per dettare spese, leggere scontrini e fare domande sui tuoi conti. Poi tieni premuto + e scorri verso l\'alto.'**
+  String get tourAssistantMessagePhone;
+
+  /// No description provided for @guide.
+  ///
+  /// In it, this message translates to:
+  /// **'Guida'**
+  String get guide;
+
+  /// No description provided for @guideSubtitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Il tour e i suggerimenti per scoprire l\'app'**
+  String get guideSubtitle;
+
+  /// No description provided for @replayTour.
+  ///
+  /// In it, this message translates to:
+  /// **'Rivedi il tour'**
+  String get replayTour;
+
+  /// No description provided for @replayTourSubtitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Le funzioni principali, evidenziate sulla Home'**
+  String get replayTourSubtitle;
+
+  /// No description provided for @showHintsAgain.
+  ///
+  /// In it, this message translates to:
+  /// **'Mostra di nuovo i suggerimenti'**
+  String get showHintsAgain;
+
+  /// No description provided for @showHintsAgainSubtitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Ricompaiono la prima volta che riapri ogni sezione'**
+  String get showHintsAgainSubtitle;
+
+  /// No description provided for @hintsWillShowAgain.
+  ///
+  /// In it, this message translates to:
+  /// **'I suggerimenti ricompariranno aprendo le sezioni'**
+  String get hintsWillShowAgain;
+
+  /// No description provided for @hintMovementsTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Tutti i movimenti'**
+  String get hintMovementsTitle;
+
+  /// No description provided for @hintMovementsMessage.
+  ///
+  /// In it, this message translates to:
+  /// **'Cerca per descrizione e filtra per conto, tipo o etichetta. Tocca un movimento per modificarlo, scorrilo di lato per eliminarlo.'**
+  String get hintMovementsMessage;
+
+  /// No description provided for @hintAccountsTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Conti, obiettivi e debiti'**
+  String get hintAccountsTitle;
+
+  /// No description provided for @hintAccountsMessage.
+  ///
+  /// In it, this message translates to:
+  /// **'Qui vedi il saldo di ogni conto e puoi aggiungerne di nuovi. Più sotto tieni traccia degli obiettivi di risparmio e dei debiti da restituire.'**
+  String get hintAccountsMessage;
+
+  /// No description provided for @hintReportsTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Dove vanno i soldi'**
+  String get hintReportsTitle;
+
+  /// No description provided for @hintReportsMessage.
+  ///
+  /// In it, this message translates to:
+  /// **'Scegli un mese, un anno o un intervallo per vedere spese ed entrate per categoria ed etichetta, l\'andamento e il tasso di risparmio. Da qui esporti anche in CSV.'**
+  String get hintReportsMessage;
+
+  /// No description provided for @hintRecurringTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Spese ricorrenti'**
+  String get hintRecurringTitle;
+
+  /// No description provided for @hintRecurringMessage.
+  ///
+  /// In it, this message translates to:
+  /// **'Affitto, bollette, abbonamenti: aggiungili una volta e l\'app ti ricorda le scadenze, nell\'elenco o sul calendario. Puoi anche farli registrare da soli.'**
+  String get hintRecurringMessage;
+
+  /// No description provided for @hintBudgetsTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Budget e categorie'**
+  String get hintBudgetsTitle;
+
+  /// No description provided for @hintBudgetsMessage.
+  ///
+  /// In it, this message translates to:
+  /// **'Con «Aggiungi» dai un budget mensile a una categoria di spesa: un avviso ti segnala quando ti avvicini al limite. Qui crei e modifichi anche le categorie.'**
+  String get hintBudgetsMessage;
+
+  /// No description provided for @hintSalaryTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Il tuo stipendio'**
+  String get hintSalaryTitle;
+
+  /// No description provided for @hintSalaryMessage.
+  ///
+  /// In it, this message translates to:
+  /// **'Inserisci il tuo contratto per tenere sotto controllo RAL e RAT e avere una stima del netto in busta paga.'**
+  String get hintSalaryMessage;
+
+  /// No description provided for @hintForecastTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Previsione del saldo'**
+  String get hintForecastTitle;
+
+  /// No description provided for @hintForecastMessage.
+  ///
+  /// In it, this message translates to:
+  /// **'Dal saldo di oggi, dalle spese ricorrenti e dalla media delle spese variabili stima come andrà il saldo nei prossimi mesi e se rischia di scendere sotto zero.'**
+  String get hintForecastMessage;
+
+  /// No description provided for @hintTagsTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Etichette'**
+  String get hintTagsTitle;
+
+  /// No description provided for @hintTagsMessage.
+  ///
+  /// In it, this message translates to:
+  /// **'Le etichette raggruppano movimenti di categorie diverse, come una vacanza o un progetto. Le aggiungi dal modulo del movimento e le ritrovi nei filtri e nei report.'**
+  String get hintTagsMessage;
 }
 
 class _AppLocalizationsDelegate

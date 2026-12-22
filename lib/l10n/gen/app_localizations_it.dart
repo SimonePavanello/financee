@@ -842,15 +842,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get welcomeToFinancee => 'Benvenuto in Financee';
 
   @override
-  String get whichCurrency =>
-      'In che valuta tieni i conti? Potrai cambiarla quando vuoi dalle impostazioni.';
-
-  @override
-  String startWithCurrency(Object code) {
-    return 'Inizia con $code';
-  }
-
-  @override
   String get currency => 'Valuta';
 
   @override
@@ -4283,4 +4274,232 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get widgetAddExpense => 'Aggiungi spesa';
+
+  @override
+  String get onboardingWelcomeMessage =>
+      'Tieni traccia di spese, entrate e risparmi in un posto solo, con calma e senza fogli di calcolo.';
+
+  @override
+  String get onboardingFeatureTrack =>
+      'Registri una spesa in pochi secondi, anche a voce';
+
+  @override
+  String get onboardingFeatureBudgets =>
+      'Imposti dei budget e vedi in anticipo le scadenze';
+
+  @override
+  String get onboardingFeatureReports =>
+      'Capisci dove vanno i soldi con report e previsioni';
+
+  @override
+  String get onboardingDataTitle => 'Come sono organizzati i dati';
+
+  @override
+  String get onboardingDataMessage =>
+      'Pochi concetti, sempre gli stessi in tutta l\'app.';
+
+  @override
+  String get onboardingDataAccounts =>
+      'Dove stanno i soldi: conto corrente, contanti, carte, buoni pasto.';
+
+  @override
+  String get onboardingDataMovements =>
+      'Spese, entrate e trasferimenti tra conti, ognuno con data e categoria.';
+
+  @override
+  String get onboardingDataCategoriesTitle => 'Categorie e budget';
+
+  @override
+  String get onboardingDataCategories =>
+      'Raggruppano i movimenti; a ogni categoria di spesa puoi dare un tetto mensile.';
+
+  @override
+  String get onboardingDataPlanningTitle => 'Ricorrenti, debiti e obiettivi';
+
+  @override
+  String get onboardingDataPlanning =>
+      'Spese che si ripetono, prestiti da restituire e risparmi da mettere da parte.';
+
+  @override
+  String get onboardingPrivacyTitle => 'I tuoi dati restano tuoi';
+
+  @override
+  String get onboardingPrivacyMessage =>
+      'Financee funziona senza account e senza connessione.';
+
+  @override
+  String get onboardingPrivacyDevice =>
+      'Tutto è salvato solo su questo dispositivo';
+
+  @override
+  String get onboardingPrivacyBackup =>
+      'Il backup è un file che conservi dove vuoi, anche in automatico';
+
+  @override
+  String get onboardingPrivacyAssistant =>
+      'L\'assistente AI è facoltativo: lo colleghi tu, se ti serve';
+
+  @override
+  String get onboardingSetupTitle => 'Prepariamo i conti';
+
+  @override
+  String get onboardingSetupMessage =>
+      'Bastano un paio di scelte. Potrai cambiare tutto dalle impostazioni.';
+
+  @override
+  String get onboardingFirstAccount => 'Il tuo primo conto';
+
+  @override
+  String get onboardingFirstAccountSubtitle =>
+      'Altri conti, come contanti o carte, li aggiungi quando vuoi.';
+
+  @override
+  String get onboardingAccountName => 'Nome del conto';
+
+  @override
+  String get onboardingHaveBackup => 'Hai già un backup? Ripristinalo';
+
+  @override
+  String get onboardingRestored =>
+      'Dati ripristinati dal backup: conti e movimenti sono già pronti.';
+
+  @override
+  String get onboardingStart => 'Inizia';
+
+  @override
+  String tourStepCounter(Object current, Object total) {
+    return '$current di $total';
+  }
+
+  @override
+  String get tourNext => 'Avanti';
+
+  @override
+  String get tourBack => 'Indietro';
+
+  @override
+  String get tourOverviewTitle => 'La tua panoramica';
+
+  @override
+  String get tourOverviewMessage =>
+      'Il saldo di tutti i conti con entrate e uscite del mese. Cambi mese dalle frecce in alto; più sotto trovi budget, scadenze e grafici.';
+
+  @override
+  String get tourAddTitle => 'Aggiungi un movimento';
+
+  @override
+  String get tourAddMessage =>
+      'Tocca qui per registrare una spesa, un\'entrata o un trasferimento tra conti. Bastano importo e categoria.';
+
+  @override
+  String get tourAccountsTitle => 'I tuoi conti';
+
+  @override
+  String get tourAccountsMessage =>
+      'Ogni movimento appartiene a un conto. Tocca un conto per vederne i movimenti; aggiungine altri dalla scheda Conti.';
+
+  @override
+  String get tourSectionsTitle => 'Le sezioni';
+
+  @override
+  String get tourSectionsMessage =>
+      'Movimenti, Conti, Report e Ricorrenti. Tieni premuta una scheda e trascinala per cambiarne l\'ordine.';
+
+  @override
+  String get tourBudgetsTitle => 'Budget e impostazioni';
+
+  @override
+  String get tourBudgetsMessage =>
+      'Qui imposti i budget per categoria e gestisci categorie, valuta, lingua e backup. Un numero sul pulsante segnala i budget oltre la soglia.';
+
+  @override
+  String get tourAssistantTitle => 'Assistente AI';
+
+  @override
+  String get tourAssistantMessage =>
+      'Facoltativo: collegalo dalle impostazioni per dettare spese, leggere scontrini e fare domande sui tuoi conti.';
+
+  @override
+  String get tourAssistantMessagePhone =>
+      'Facoltativo: collegalo dalle impostazioni per dettare spese, leggere scontrini e fare domande sui tuoi conti. Poi tieni premuto + e scorri verso l\'alto.';
+
+  @override
+  String get guide => 'Guida';
+
+  @override
+  String get guideSubtitle => 'Il tour e i suggerimenti per scoprire l\'app';
+
+  @override
+  String get replayTour => 'Rivedi il tour';
+
+  @override
+  String get replayTourSubtitle =>
+      'Le funzioni principali, evidenziate sulla Home';
+
+  @override
+  String get showHintsAgain => 'Mostra di nuovo i suggerimenti';
+
+  @override
+  String get showHintsAgainSubtitle =>
+      'Ricompaiono la prima volta che riapri ogni sezione';
+
+  @override
+  String get hintsWillShowAgain =>
+      'I suggerimenti ricompariranno aprendo le sezioni';
+
+  @override
+  String get hintMovementsTitle => 'Tutti i movimenti';
+
+  @override
+  String get hintMovementsMessage =>
+      'Cerca per descrizione e filtra per conto, tipo o etichetta. Tocca un movimento per modificarlo, scorrilo di lato per eliminarlo.';
+
+  @override
+  String get hintAccountsTitle => 'Conti, obiettivi e debiti';
+
+  @override
+  String get hintAccountsMessage =>
+      'Qui vedi il saldo di ogni conto e puoi aggiungerne di nuovi. Più sotto tieni traccia degli obiettivi di risparmio e dei debiti da restituire.';
+
+  @override
+  String get hintReportsTitle => 'Dove vanno i soldi';
+
+  @override
+  String get hintReportsMessage =>
+      'Scegli un mese, un anno o un intervallo per vedere spese ed entrate per categoria ed etichetta, l\'andamento e il tasso di risparmio. Da qui esporti anche in CSV.';
+
+  @override
+  String get hintRecurringTitle => 'Spese ricorrenti';
+
+  @override
+  String get hintRecurringMessage =>
+      'Affitto, bollette, abbonamenti: aggiungili una volta e l\'app ti ricorda le scadenze, nell\'elenco o sul calendario. Puoi anche farli registrare da soli.';
+
+  @override
+  String get hintBudgetsTitle => 'Budget e categorie';
+
+  @override
+  String get hintBudgetsMessage =>
+      'Con «Aggiungi» dai un budget mensile a una categoria di spesa: un avviso ti segnala quando ti avvicini al limite. Qui crei e modifichi anche le categorie.';
+
+  @override
+  String get hintSalaryTitle => 'Il tuo stipendio';
+
+  @override
+  String get hintSalaryMessage =>
+      'Inserisci il tuo contratto per tenere sotto controllo RAL e RAT e avere una stima del netto in busta paga.';
+
+  @override
+  String get hintForecastTitle => 'Previsione del saldo';
+
+  @override
+  String get hintForecastMessage =>
+      'Dal saldo di oggi, dalle spese ricorrenti e dalla media delle spese variabili stima come andrà il saldo nei prossimi mesi e se rischia di scendere sotto zero.';
+
+  @override
+  String get hintTagsTitle => 'Etichette';
+
+  @override
+  String get hintTagsMessage =>
+      'Le etichette raggruppano movimenti di categorie diverse, come una vacanza o un progetto. Le aggiungi dal modulo del movimento e le ritrovi nei filtri e nei report.';
 }

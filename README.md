@@ -275,6 +275,15 @@ dopo, cambiando lingua), quelli creati o rinominati da te restano come li
 hai scritti. Tradotti anche i widget, le notifiche, le scorciatoie e le
 frasi di Siri; le spese dette a voce si capiscono in tutte e due le lingue.
 
+### 🧭 Primo avvio e guida
+Al primo avvio qualche pagina spiega cosa fa l'app e come sono organizzati i
+dati, poi si scelgono lingua e valuta, si dà un nome al primo conto con il
+suo saldo (o si ripristina un backup). Segue un breve tour sulla Home che
+evidenzia saldo, pulsante +, conti, sezioni, budget e assistente; si può
+saltare e rivedere da **Impostazioni → Guida**. La prima volta che apri
+movimenti, conti, report, ricorrenti, budget, stipendio, previsione ed
+etichette compare un suggerimento su cosa trovi lì.
+
 ### 🔒 Privacy e valuta
 All'apertura saldi e patrimonio sono coperti da •••• finché non tocchi
 l'occhio (si può spegnere nelle Impostazioni). La valuta si sceglie al

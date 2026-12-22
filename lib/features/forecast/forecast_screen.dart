@@ -4,6 +4,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../onboarding/section_hints.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../domain/forecast.dart';
@@ -17,7 +18,12 @@ import '../../widgets/privacy.dart';
 /// Apre la previsione del saldo, eventualmente su un conto.
 Future<void> openForecast(BuildContext context, {int? accountId}) =>
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => ForecastScreen(accountId: accountId)),
+      MaterialPageRoute(
+        builder: (_) => SectionHintTrigger(
+          hint: SectionHint.forecast,
+          child: ForecastScreen(accountId: accountId),
+        ),
+      ),
     );
 
 /// "+120,00 €" / "-45,00 €".

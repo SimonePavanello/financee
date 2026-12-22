@@ -19,6 +19,7 @@ import '../meal_vouchers/meal_voucher_widgets.dart';
 import '../recurring/recurring_widgets.dart';
 import '../settings/settings_screen.dart';
 import '../transactions/transaction_form_screen.dart';
+import '../onboarding/app_tour.dart';
 import 'dashboard_widgets.dart';
 
 class DashboardScreen extends ConsumerWidget {
@@ -88,7 +89,10 @@ class _DashboardContent extends ConsumerWidget {
         onTapLabel: monthNotifier.reset,
       ),
     );
-    final hero = BalanceCard(data: data);
+    final hero = KeyedSubtree(
+      key: TourTargets.balance,
+      child: BalanceCard(data: data),
+    );
     final stats = QuickStats(data: data);
     final breakdown = CategoryBreakdownCard(summary: data.current);
     final trend = TrendCard(buckets: data.trend);
@@ -98,11 +102,14 @@ class _DashboardContent extends ConsumerWidget {
       showAccount: accountList.length > 1,
       onTapItem: (m) => openMovementForm(context, m),
     );
-    final accounts = AccountsOverviewCard(
-      accounts: accountList,
-      balances: balances,
-      onManage: onManageAccounts,
-      onTapAccount: onShowAccount,
+    final accounts = KeyedSubtree(
+      key: TourTargets.accounts,
+      child: AccountsOverviewCard(
+        accounts: accountList,
+        balances: balances,
+        onManage: onManageAccounts,
+        onTapAccount: onShowAccount,
+      ),
     );
     final welcome = totalCount == 0 ? const _WelcomeCard() : null;
     // Si nasconde da sola se nessun budget è oltre la soglia.
@@ -252,6 +259,7 @@ class _Header extends ConsumerWidget {
     // oltre la soglia si vede sul pulsante.
     final budgetAlerts = ref.watch(budgetAlertCountProvider);
     final settings = IconButton.filledTonal(
+      key: TourTargets.settings,
       tooltip: l10n.settings,
       onPressed: () => Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => const SettingsScreen()),

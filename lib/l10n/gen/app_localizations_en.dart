@@ -840,15 +840,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get welcomeToFinancee => 'Welcome to Financee';
 
   @override
-  String get whichCurrency =>
-      'Which currency do you keep your accounts in? You can change it any time in the settings.';
-
-  @override
-  String startWithCurrency(Object code) {
-    return 'Start with $code';
-  }
-
-  @override
   String get currency => 'Currency';
 
   @override
@@ -4282,4 +4273,231 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get widgetAddExpense => 'Add expense';
+
+  @override
+  String get onboardingWelcomeMessage =>
+      'Keep track of expenses, income and savings in one place, calmly and without spreadsheets.';
+
+  @override
+  String get onboardingFeatureTrack =>
+      'Log an expense in seconds, even by voice';
+
+  @override
+  String get onboardingFeatureBudgets =>
+      'Set budgets and see upcoming payments ahead of time';
+
+  @override
+  String get onboardingFeatureReports =>
+      'See where your money goes with reports and forecasts';
+
+  @override
+  String get onboardingDataTitle => 'How your data is organised';
+
+  @override
+  String get onboardingDataMessage =>
+      'A few ideas, the same throughout the app.';
+
+  @override
+  String get onboardingDataAccounts =>
+      'Where your money is: current account, cash, cards, meal vouchers.';
+
+  @override
+  String get onboardingDataMovements =>
+      'Expenses, income and transfers between accounts, each with a date and a category.';
+
+  @override
+  String get onboardingDataCategoriesTitle => 'Categories and budgets';
+
+  @override
+  String get onboardingDataCategories =>
+      'They group your transactions; each expense category can have a monthly limit.';
+
+  @override
+  String get onboardingDataPlanningTitle => 'Recurring, debts and goals';
+
+  @override
+  String get onboardingDataPlanning =>
+      'Payments that repeat, loans to pay back and savings to put aside.';
+
+  @override
+  String get onboardingPrivacyTitle => 'Your data stays yours';
+
+  @override
+  String get onboardingPrivacyMessage =>
+      'Financee works without an account and without a connection.';
+
+  @override
+  String get onboardingPrivacyDevice =>
+      'Everything is saved only on this device';
+
+  @override
+  String get onboardingPrivacyBackup =>
+      'Backups are a file you keep wherever you like, automatically too';
+
+  @override
+  String get onboardingPrivacyAssistant =>
+      'The AI assistant is optional: connect it yourself if you need it';
+
+  @override
+  String get onboardingSetupTitle => 'Let\'s get set up';
+
+  @override
+  String get onboardingSetupMessage =>
+      'Just a couple of choices. You can change everything later in the settings.';
+
+  @override
+  String get onboardingFirstAccount => 'Your first account';
+
+  @override
+  String get onboardingFirstAccountSubtitle =>
+      'Add more accounts, such as cash or cards, whenever you like.';
+
+  @override
+  String get onboardingAccountName => 'Account name';
+
+  @override
+  String get onboardingHaveBackup => 'Already have a backup? Restore it';
+
+  @override
+  String get onboardingRestored =>
+      'Data restored from the backup: your accounts and transactions are ready.';
+
+  @override
+  String get onboardingStart => 'Get started';
+
+  @override
+  String tourStepCounter(Object current, Object total) {
+    return '$current of $total';
+  }
+
+  @override
+  String get tourNext => 'Next';
+
+  @override
+  String get tourBack => 'Back';
+
+  @override
+  String get tourOverviewTitle => 'Your overview';
+
+  @override
+  String get tourOverviewMessage =>
+      'The balance of all your accounts with this month\'s income and expenses. Change month with the arrows at the top; further down you\'ll find budgets, upcoming payments and charts.';
+
+  @override
+  String get tourAddTitle => 'Add a transaction';
+
+  @override
+  String get tourAddMessage =>
+      'Tap here to record an expense, some income or a transfer between accounts. An amount and a category are enough.';
+
+  @override
+  String get tourAccountsTitle => 'Your accounts';
+
+  @override
+  String get tourAccountsMessage =>
+      'Every transaction belongs to an account. Tap an account to see its transactions; add more from the Accounts tab.';
+
+  @override
+  String get tourSectionsTitle => 'The sections';
+
+  @override
+  String get tourSectionsMessage =>
+      'Transactions, Accounts, Reports and Recurring. Press and hold a tab, then drag it to change the order.';
+
+  @override
+  String get tourBudgetsTitle => 'Budgets and settings';
+
+  @override
+  String get tourBudgetsMessage =>
+      'Here you set budgets for each category and manage categories, currency, language and backups. A number on the button flags budgets over the threshold.';
+
+  @override
+  String get tourAssistantTitle => 'AI assistant';
+
+  @override
+  String get tourAssistantMessage =>
+      'Optional: connect it in the settings to dictate expenses, read receipts and ask questions about your money.';
+
+  @override
+  String get tourAssistantMessagePhone =>
+      'Optional: connect it in the settings to dictate expenses, read receipts and ask questions about your money. Then press and hold + and slide up.';
+
+  @override
+  String get guide => 'Guide';
+
+  @override
+  String get guideSubtitle => 'The tour and tips for getting to know the app';
+
+  @override
+  String get replayTour => 'Replay the tour';
+
+  @override
+  String get replayTourSubtitle => 'The main features, highlighted on Home';
+
+  @override
+  String get showHintsAgain => 'Show tips again';
+
+  @override
+  String get showHintsAgainSubtitle =>
+      'They come back the first time you reopen each section';
+
+  @override
+  String get hintsWillShowAgain =>
+      'Tips will show again when you open each section';
+
+  @override
+  String get hintMovementsTitle => 'All your transactions';
+
+  @override
+  String get hintMovementsMessage =>
+      'Search by description and filter by account, type or tag. Tap a transaction to edit it, swipe it sideways to delete it.';
+
+  @override
+  String get hintAccountsTitle => 'Accounts, goals and debts';
+
+  @override
+  String get hintAccountsMessage =>
+      'Here you see each account\'s balance and can add new ones. Further down, keep track of savings goals and debts to pay back.';
+
+  @override
+  String get hintReportsTitle => 'Where your money goes';
+
+  @override
+  String get hintReportsMessage =>
+      'Choose a month, a year or a range to see expenses and income by category and tag, the trend and your savings rate. You can also export to CSV from here.';
+
+  @override
+  String get hintRecurringTitle => 'Recurring payments';
+
+  @override
+  String get hintRecurringMessage =>
+      'Rent, bills, subscriptions: add them once and the app reminds you when they\'re due, in the list or on the calendar. They can also be recorded automatically.';
+
+  @override
+  String get hintBudgetsTitle => 'Budgets and categories';
+
+  @override
+  String get hintBudgetsMessage =>
+      'Use “Add” to give an expense category a monthly budget: you\'ll get a warning as you approach the limit. You can also create and edit categories here.';
+
+  @override
+  String get hintSalaryTitle => 'Your salary';
+
+  @override
+  String get hintSalaryMessage =>
+      'Enter your contract details to keep track of your gross and total pay and get an estimate of your net pay.';
+
+  @override
+  String get hintForecastTitle => 'Balance forecast';
+
+  @override
+  String get hintForecastMessage =>
+      'Using today\'s balance, your recurring payments and your average variable spending, it estimates how your balance will develop over the coming months and whether it may drop below zero.';
+
+  @override
+  String get hintTagsTitle => 'Tags';
+
+  @override
+  String get hintTagsMessage =>
+      'Tags group transactions from different categories, such as a holiday or a project. Add them from the transaction form and find them in filters and reports.';
 }

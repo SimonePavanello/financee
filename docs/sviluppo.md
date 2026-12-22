@@ -102,6 +102,19 @@ l'italiano.
   di Siri inglesi sono in `ios/Runner/en.lproj/AppShortcuts.strings`, titoli
   e permessi in `Localizable.xcstrings` e `InfoPlist.xcstrings`.
 
+## Guida al primo avvio
+
+`lib/features/onboarding/`: il benvenuto (`OnboardingScreen`) prende il
+posto della Home finché `onboardingDoneProvider` è falso; chi aveva già
+scelto la valuta lo salta. Il tour è un percorso trasparente sopra la Home
+che evidenzia i widget marcati con le chiavi di `TourTargets`: per aggiungere
+un passo si mette la chiave sul widget e un `TourStep` in `homeTourSteps`
+(i passi senza widget a schermo vengono saltati). I suggerimenti sono
+`SectionHint`: le schede li mostrano da `HomeShell`, le schermate aperte con
+push sono avvolte in `SectionHintTrigger`. Lo stato (`onboarding_done`,
+`tour_pending`, `dismissed_hints`) sta nelle preferenze del dispositivo e
+non entra nel backup.
+
 ## Export CSV
 
 In italiano separatore `;` e decimali con la virgola (in inglese `,` e il
@@ -140,6 +153,7 @@ lib/
   features/
     dashboard/  transactions/  accounts/  categories/  reports/  settings/  shell/
     backup/  debts/  goals/  meal_vouchers/  forecast/  home_widget/  salary/
+    onboarding/ (benvenuto, tour della Home, suggerimenti delle sezioni)
   widgets/                              componenti condivisi (card, grafici, logo, righe movimento)
 assets/branding/                        immagini sorgente dell'icona
 web/sqlite3.wasm, web/drift_worker.js   database sul web

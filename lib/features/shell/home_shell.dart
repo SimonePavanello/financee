@@ -16,6 +16,9 @@ import '../budgets/budget_alerts.dart';
 import '../categories/categories_screen.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../home_widget/home_widget_sync.dart';
+import '../onboarding/app_tour.dart';
+import '../onboarding/onboarding_state.dart';
+import '../onboarding/section_hints.dart';
 import '../recurring/recurring_screen.dart';
 import '../recurring/recurring_service.dart';
 import '../recurring/siri_summary.dart';
@@ -61,6 +64,12 @@ class _HomeShellState extends ConsumerState<HomeShell>
     ref.listenManual(homeWidgetSyncProvider, (_, _) {});
     // Nomi predefiniti di categorie e conti nella lingua dell'app.
     ref.listenManual(defaultNamesSyncProvider, (_, _) {});
+    // Tour della Home: dopo il benvenuto o chiesto dalle impostazioni.
+    ref.listenManual(tourPendingProvider, (_, pending) {
+      if (pending) _startTour();
+    });
+    // Suggerimento della scheda aperta, la prima volta.
+    ref.listenManual(currentTabProvider, (_, tab) => _showTabHint(tab));
     _links = ref.read(appLinksProvider).listen(
           _openLink,
           onError: (Object _) {},
@@ -69,7 +78,40 @@ class _HomeShellState extends ConsumerState<HomeShell>
       maybeRunAutomaticBackup(ref);
       _importPending();
       _recordRecurring();
+      if (ref.read(tourPendingProvider)) _startTour();
     });
+  }
+
+  bool _tourRunning = false;
+
+  /// Mostra il tour sulla Home appena la dashboard è pronta.
+  Future<void> _startTour() async {
+    if (_tourRunning || !mounted) return;
+    _tourRunning = true;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    _select(AppTab.home);
+    // La dashboard carica i dati: si aspetta che il saldo sia a schermo.
+    for (var i = 0; i < 50 && TourTargets.balance.currentContext == null; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      if (!mounted) return;
+    }
+    if (!mounted) return;
+    final wide = MediaQuery.sizeOf(context).width >= 840;
+    await showAppTour(context, homeTourSteps(wide: wide));
+    _tourRunning = false;
+    ref.read(tourPendingProvider.notifier).complete();
+  }
+
+  void _showTabHint(AppTab tab) {
+    final hint = switch (tab) {
+      AppTab.home => null,
+      AppTab.movements => SectionHint.movements,
+      AppTab.accounts => SectionHint.accounts,
+      AppTab.reports => SectionHint.reports,
+      AppTab.recurring => SectionHint.recurring,
+    };
+    if (hint == null || _tourRunning) return;
+    maybeShowSectionHint(context, ref, hint);
   }
 
   /// Registra le spese ricorrenti automatiche arrivate a scadenza.
@@ -244,6 +286,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
         body: Row(
           children: [
             NavigationRail(
+              key: TourTargets.navigation,
               extended: extended,
               minExtendedWidth: 220,
               selectedIndex: index,
@@ -255,7 +298,9 @@ class _HomeShellState extends ConsumerState<HomeShell>
                   children: [
                     _Logo(extended: extended),
                     const SizedBox(height: 24),
-                    extended
+                    KeyedSubtree(
+                      key: TourTargets.add,
+                      child: extended
                         ? FloatingActionButton.extended(
                             heroTag: 'add-rail',
                             elevation: 0,
@@ -270,6 +315,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
                             onPressed: _addTransaction,
                             child: const Icon(Icons.add_rounded),
                           ),
+                    ),
                   ],
                 ),
               ),
@@ -296,10 +342,12 @@ class _HomeShellState extends ConsumerState<HomeShell>
           current == AppTab.accounts || current == AppTab.recurring
           ? null
           : AddFab(
+              key: TourTargets.add,
               onAdd: _addTransaction,
               onAssistant: () => openVoiceAssistant(context, ref),
             ),
       bottomNavigationBar: NavigationBar(
+        key: TourTargets.navigation,
         selectedIndex: index,
         onDestinationSelected: (i) => _select(order[i]),
         destinations: [
