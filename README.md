@@ -114,10 +114,26 @@ quanto resta, e quando il debito è saldato le scadenze **si fermano da
 sole**. Scollegandola o eliminandola, i pagamenti già registrati restano sul
 debito.
 
+Se una spesa fissa la inserisci **a mano** (o con la voce), il modulo la
+**collega da solo** alla scadenza vicina della stessa categoria e con un
+importo simile, o con la descrizione nella nota: la scadenza risulta pagata,
+non è più da confermare e non si registra di nuovo. Puoi scollegarla con un
+tocco. Quando un pagamento è **molto diverso dal solito** (oltre il 20%
+rispetto alla mediana degli ultimi pagamenti, es. una bolletta più alta) lo
+vedi già nel modulo, in Home e nell'elenco, tra gli **importi insoliti**.
+
+In Home e in cima all'elenco, **Questo mese** mette le spese fisse a
+confronto con le entrate: entrate previste (quelle ricevute o la media degli
+ultimi 3 mesi), spese fisse pagate e ancora da pagare, quanto resta di
+**spendibile** e, tolte le altre spese, quanto **resta da spendere**.
+
 ### 🚦 Budget per categoria
 Un limite di spesa mensile per categoria, con una barra verde, arancio e
 rossa, quanto resta e, dal quinto giorno del mese, la proiezione di fine
-mese («a questo ritmo spenderai 420 € su 350 €»). Avviso a una soglia a
+mese («a questo ritmo spenderai 420 € su 350 €»). Le spese ricorrenti
+della categoria ancora da pagare nel mese contano come **già impegnate**
+(«80 € di spese fisse ancora da pagare · liberi 66 €») e nella proiezione
+si aggiungono così come sono, senza moltiplicarle. Avviso a una soglia a
 scelta (50, 70, 80 o 90%) e al 100%: in Home, con un banner e, se vuoi,
 con una notifica. I budget si impostano da **Impostazioni → Organizza →
 Budget e categorie**; quanti sono oltre la soglia lo vedi sul pulsante

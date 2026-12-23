@@ -98,6 +98,7 @@ class _RecurringList extends StatelessWidget {
     final active = items.where((i) => !i.isEnded(today)).toList();
     final ended = items.where((i) => i.isEnded(today)).toList();
     final monthly = monthlyRecurringCents(items, today);
+    final anomalies = recentAnomalies(items, today);
     const gap = SizedBox(height: 20);
 
     return ListView(
@@ -114,6 +115,8 @@ class _RecurringList extends StatelessWidget {
                 hiddenSubtitle: l10n.aboutPerMonth(kHiddenAmount),
                 trailing: const PrivacyToggleButton(size: 20),
               ),
+              const SizedBox(height: 12),
+              const FixedMonthSummary(),
               if (pending.isNotEmpty) ...[
                 gap,
                 AppCard(
@@ -132,6 +135,26 @@ class _RecurringList extends StatelessWidget {
                       for (final (i, o) in pending.indexed) ...[
                         if (i > 0) const Divider(indent: 58),
                         RecurringOccurrenceTile(occurrence: o),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+              if (anomalies.isNotEmpty) ...[
+                gap,
+                AppCard(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SectionHeader(
+                        title: l10n.unusualAmounts,
+                        subtitle: l10n.unusualAmountsSubtitle,
+                      ),
+                      const SizedBox(height: 4),
+                      for (final (i, a) in anomalies.indexed) ...[
+                        if (i > 0) const Divider(indent: 58),
+                        RecurringAnomalyTile(anomaly: a),
                       ],
                     ],
                   ),

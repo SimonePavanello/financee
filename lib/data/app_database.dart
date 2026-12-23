@@ -1248,6 +1248,11 @@ class AppDatabase extends _$AppDatabase {
   Future<void> skipRecurringOccurrence(int expenseId, DateTime date) =>
       _markRecurringHandled(expenseId, date);
 
+  /// Segna come pagata la scadenza [date] da una spesa inserita a mano e
+  /// collegata alla spesa ricorrente: non è più da confermare.
+  Future<void> markRecurringOccurrencePaid(int expenseId, DateTime date) =>
+      _markRecurringHandled(expenseId, date);
+
   /// Sposta in avanti (mai indietro) l'ultima scadenza gestita.
   Future<void> _markRecurringHandled(int expenseId, DateTime date) async {
     final day = _day(date);

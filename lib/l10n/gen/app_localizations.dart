@@ -7555,6 +7555,144 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Le etichette raggruppano movimenti di categorie diverse, come una vacanza o un progetto. Le aggiungi dal modulo del movimento e le ritrovi nei filtri e nei report.'**
   String get hintTagsMessage;
+
+  /// No description provided for @budgetFixedDue.
+  ///
+  /// In it, this message translates to:
+  /// **'{due} di spese fisse ancora da pagare · liberi {free}'**
+  String budgetFixedDue(Object due, Object free);
+
+  /// No description provided for @budgetFixedDueOver.
+  ///
+  /// In it, this message translates to:
+  /// **'{due} di spese fisse ancora da pagare: sforerai di {over}'**
+  String budgetFixedDueOver(Object due, Object over);
+
+  /// No description provided for @budgetFixedDueHidden.
+  ///
+  /// In it, this message translates to:
+  /// **'Ci sono spese fisse ancora da pagare'**
+  String get budgetFixedDueHidden;
+
+  /// No description provided for @linkedRecurringPayment.
+  ///
+  /// In it, this message translates to:
+  /// **'Pagamento di «{name}» del {date}'**
+  String linkedRecurringPayment(Object name, Object date);
+
+  /// No description provided for @linkedRecurringHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Collegato in automatico: la scadenza risulterà pagata.'**
+  String get linkedRecurringHint;
+
+  /// No description provided for @linkedRecurringExisting.
+  ///
+  /// In it, this message translates to:
+  /// **'Collegato alla spesa ricorrente «{name}»'**
+  String linkedRecurringExisting(Object name);
+
+  /// No description provided for @unlink.
+  ///
+  /// In it, this message translates to:
+  /// **'Scollega'**
+  String get unlink;
+
+  /// No description provided for @changeFromUsual.
+  ///
+  /// In it, this message translates to:
+  /// **'{change} rispetto al solito ({usual})'**
+  String changeFromUsual(Object change, Object usual);
+
+  /// No description provided for @higherThanUsual.
+  ///
+  /// In it, this message translates to:
+  /// **'Più alto del solito'**
+  String get higherThanUsual;
+
+  /// No description provided for @lowerThanUsual.
+  ///
+  /// In it, this message translates to:
+  /// **'Più basso del solito'**
+  String get lowerThanUsual;
+
+  /// No description provided for @unusualAmounts.
+  ///
+  /// In it, this message translates to:
+  /// **'Importi insoliti'**
+  String get unusualAmounts;
+
+  /// No description provided for @unusualAmountsSubtitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Pagamenti recenti diversi dal solito'**
+  String get unusualAmountsSubtitle;
+
+  /// No description provided for @amountInsteadOf.
+  ///
+  /// In it, this message translates to:
+  /// **'{amount} invece di {usual}'**
+  String amountInsteadOf(Object amount, Object usual);
+
+  /// No description provided for @thisMonthCapital.
+  ///
+  /// In it, this message translates to:
+  /// **'Questo mese'**
+  String get thisMonthCapital;
+
+  /// No description provided for @expectedIncome.
+  ///
+  /// In it, this message translates to:
+  /// **'Entrate previste'**
+  String get expectedIncome;
+
+  /// No description provided for @incomeAverageNote.
+  ///
+  /// In it, this message translates to:
+  /// **'media degli ultimi 3 mesi'**
+  String get incomeAverageNote;
+
+  /// No description provided for @incomeReceivedNote.
+  ///
+  /// In it, this message translates to:
+  /// **'già ricevute'**
+  String get incomeReceivedNote;
+
+  /// No description provided for @fixedExpensesLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Spese fisse'**
+  String get fixedExpensesLabel;
+
+  /// No description provided for @fixedStillDue.
+  ///
+  /// In it, this message translates to:
+  /// **'{amount} ancora da pagare'**
+  String fixedStillDue(Object amount);
+
+  /// No description provided for @fixedAllPaid.
+  ///
+  /// In it, this message translates to:
+  /// **'tutte pagate'**
+  String get fixedAllPaid;
+
+  /// No description provided for @spendableLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Spendibile'**
+  String get spendableLabel;
+
+  /// No description provided for @otherExpensesSoFar.
+  ///
+  /// In it, this message translates to:
+  /// **'Altre spese finora'**
+  String get otherExpensesSoFar;
+
+  /// No description provided for @leftToSpend.
+  ///
+  /// In it, this message translates to:
+  /// **'Resta da spendere'**
+  String get leftToSpend;
 }
 
 class _AppLocalizationsDelegate

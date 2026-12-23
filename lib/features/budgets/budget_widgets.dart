@@ -44,7 +44,10 @@ class BudgetTile extends StatelessWidget {
     final muted = theme.colorScheme.onSurfaceVariant;
     final s = status;
     final color = budgetLevelColor(s.level);
-    final projection = budgetProjectionText(s);
+    // Superato il budget, la proiezione non aggiunge niente.
+    final projection = s.level == BudgetLevel.over
+        ? null
+        : budgetProjectionText(s);
 
     return Semantics(
       container: true,
@@ -117,6 +120,25 @@ class BudgetTile extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
+                    if (s.fixedDueCents > 0) ...[
+                      const SizedBox(height: 2),
+                      SensitiveText(
+                        visibleText: s.freeCents < 0
+                            ? l10n.budgetFixedDueOver(
+                                formatMoney(s.fixedDueCents),
+                                formatMoney(-s.freeCents),
+                              )
+                            : l10n.budgetFixedDue(
+                                formatMoney(s.fixedDueCents),
+                                formatMoney(s.freeCents),
+                              ),
+                        hiddenText: l10n.budgetFixedDueHidden,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: s.freeCents < 0 ? AppColors.warning : muted,
+                          fontWeight: s.freeCents < 0 ? FontWeight.w600 : null,
+                        ),
+                      ),
+                    ],
                     if (projection != null) ...[
                       const SizedBox(height: 2),
                       SensitiveText(

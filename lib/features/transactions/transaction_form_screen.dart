@@ -10,6 +10,7 @@ import '../../core/utils/formatters.dart';
 import '../../data/app_database.dart';
 import '../../data/models.dart';
 import '../../domain/debts.dart';
+import '../../domain/recurring_expenses.dart';
 import '../../domain/meal_vouchers.dart';
 import '../../domain/pending_expenses.dart';
 import '../../l10n/l10n.dart';
@@ -26,6 +27,7 @@ import '../attachments/attachment_widgets.dart';
 import '../categories/category_editor_sheet.dart';
 import '../debts/debt_editor_sheet.dart';
 import '../debts/debt_widgets.dart';
+import '../recurring/recurring_widgets.dart';
 import '../meal_vouchers/meal_voucher_widgets.dart';
 import '../tags/tag_widgets.dart';
 
@@ -140,6 +142,12 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
   /// Debito di cui la spesa è un pagamento.
   int? _debtId;
 
+  /// Spesa ricorrente a cui il movimento è già collegato (modificandolo).
+  int? _linkedRecurringId;
+
+  /// Spese ricorrenti proposte e scollegate: non si ripropongono.
+  final Set<int> _dismissedRecurring = {};
+
   /// Etichette del movimento.
   Set<int> _tagIds = {};
 
@@ -182,6 +190,7 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
       _useVouchers = tx.usesVouchers;
       _voucherCents = tx.voucherCents;
       _debtId = tx.tx.debtId;
+      _linkedRecurringId = tx.tx.recurringExpenseId;
       _tagIds = {for (final t in tx.tags) t.id};
       _loadAttachments(tx.tx.id);
     } else if (_transfer case final tr?) {
@@ -471,8 +480,18 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
     }
     final voucherAccountId = useVouchers ? voucherAccount!.id : null;
     final voucherCents = useVouchers ? _voucherCents : 0;
-    // Solo una spesa può essere il pagamento di un debito.
-    final debtId = _kind == MovementKind.expense ? _debtId : null;
+    // Pagamento di una scadenza di una spesa ricorrente.
+    final match = _recurringMatch(
+      ref.read(recurringExpensesProvider).asData?.value ?? const [],
+    );
+    final recurringId = _kind == MovementKind.expense
+        ? match?.item.id ?? _linkedRecurringId
+        : null;
+    // Solo una spesa può essere il pagamento di un debito; una spesa
+    // ricorrente collegata a un debito porta con sé il debito.
+    final debtId = _kind == MovementKind.expense
+        ? _debtId ?? match?.item.expense.debtId
+        : null;
 
     setState(() => _saving = true);
     final db = ref.read(databaseProvider);
@@ -511,6 +530,7 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
           voucherAccountId: Value(voucherAccountId),
           voucherCents: voucherCents,
           debtId: Value(debtId),
+          recurringExpenseId: Value(recurringId),
           date: _date,
           note: note,
         ),
@@ -524,11 +544,20 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
         voucherAccountId: voucherAccountId,
         voucherCents: voucherCents,
         debtId: debtId,
+        recurringExpenseId: recurringId,
         date: _date,
         note: note,
         tagIds: _tagIds,
       );
       await _saveAttachments(db, id);
+    }
+    // Pagando la prima scadenza aperta, non è più da confermare; per una
+    // successiva basta il collegamento (quelle prima restano da confermare).
+    if (match != null &&
+        match.isFirstOpen &&
+        !_isTransfer &&
+        _kind == MovementKind.expense) {
+      await db.markRecurringOccurrencePaid(match.item.id, match.dueDate);
     }
     navigator.pop(true);
   }
@@ -615,6 +644,113 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
     );
   }
 
+  /// La scadenza ricorrente che questa spesa probabilmente paga, se non è
+  /// già collegata a una spesa ricorrente.
+  RecurringMatch? _recurringMatch(List<RecurringExpenseItem> items) {
+    if (_kind != MovementKind.expense || _linkedRecurringId != null) {
+      return null;
+    }
+    final categoryId = _categoryId;
+    final cents = parseAmountToCents(_amount.text);
+    if (categoryId == null || cents == null) return null;
+    final match = matchRecurringExpense(
+      items,
+      categoryId: categoryId,
+      amountCents: cents,
+      date: _date,
+      note: _note.text,
+    );
+    if (match == null || _dismissedRecurring.contains(match.item.id)) {
+      return null;
+    }
+    return match;
+  }
+
+  /// Riquadro del collegamento a una spesa ricorrente: quello proposto in
+  /// automatico o quello già salvato, con l'importo se diverso dal solito.
+  Widget? _recurringLink(List<RecurringExpenseItem> items) {
+    if (_kind != MovementKind.expense) return null;
+    final match = _recurringMatch(items);
+    final linked = _linkedRecurringId == null
+        ? null
+        : items.where((i) => i.id == _linkedRecurringId).firstOrNull;
+    final item = match?.item ?? linked;
+    if (item == null) return null;
+    final cents = parseAmountToCents(_amount.text) ?? 0;
+    final anomaly = match != null
+        ? match.anomalyFor(cents)
+        : AmountAnomaly.check(
+            cents,
+            item.usualCentsBefore(
+              _date.subtract(
+                Duration(days: matchWindowDays(item.expense.frequency)),
+              ),
+            ),
+          );
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+        decoration: BoxDecoration(
+          color: AppColors.indigo.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.event_repeat_rounded, color: AppColors.indigo),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    match != null
+                        ? l10n.linkedRecurringPayment(
+                            item.expense.name,
+                            formatShortDate(match.dueDate),
+                          )
+                        : l10n.linkedRecurringExisting(item.expense.name),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if (match != null)
+                    Text(
+                      l10n.linkedRecurringHint,
+                      style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                    ),
+                  if (anomaly != null)
+                    SensitiveText(
+                      visibleText: anomalyChangeText(anomaly),
+                      hiddenText: anomaly.isHigher
+                          ? l10n.higherThanUsual
+                          : l10n.lowerThanUsual,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.warning,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            TextButton(
+              onPressed: () => setState(() {
+                if (match != null) {
+                  _dismissedRecurring.add(match.item.id);
+                } else {
+                  _linkedRecurringId = null;
+                }
+              }),
+              child: Text(l10n.unlink),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   /// Scegliendo un debito a rate con l'importo ancora vuoto, propone la rata.
   void _selectDebt(List<DebtSummary> debts, int? id) {
     _debtId = id;
@@ -648,6 +784,8 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
     final debts = (ref.watch(debtsProvider).asData?.value ?? const [])
         .where((d) => !d.isPaidOff || d.id == _debtId)
         .toList();
+    final recurring =
+        ref.watch(recurringExpensesProvider).asData?.value ?? const [];
     final voucherAccount = _voucherAccount;
     final effectiveAccountId = _effectiveAccountId(accounts);
     // Il saldo dei buoni, con quelli già usati da questa spesa restituiti.
@@ -780,6 +918,7 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
                       _NewChoice(label: l10n.newFeminine, onTap: _newCategory),
                     ],
                   ),
+                  ?_recurringLink(recurring),
                   if (_kind == MovementKind.expense && debts.isNotEmpty) ...[
                     const SizedBox(height: 24),
                     SectionLabel(l10n.debtPayment),
@@ -858,6 +997,10 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
                     prefixIcon: const Icon(Icons.notes_rounded),
                     counterText: '',
                   ),
+                  // La nota può collegare la spesa a una spesa ricorrente.
+                  onChanged: (_) {
+                    if (_kind == MovementKind.expense) setState(() {});
+                  },
                   onSubmitted: (_) => _save(accounts),
                 ),
                 if (_isTransfer)
