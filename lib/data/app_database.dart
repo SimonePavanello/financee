@@ -1636,7 +1636,10 @@ class AppDatabase extends _$AppDatabase {
       voucherAccountId: type == TxType.expense ? voucherAccountId : null,
       voucherCents: voucherCents,
     );
-    final insert = into(transactions).insert(
+    // Una funzione, non un Future già avviato: dentro la transazione
+    // l'inserimento deve partire lì, altrimenti aspetterebbe la transazione
+    // che a sua volta aspetta lui.
+    Future<int> insert() => into(transactions).insert(
       TransactionsCompanion.insert(
         type: type,
         amountCents: amountCents,
@@ -1651,9 +1654,9 @@ class AppDatabase extends _$AppDatabase {
         note: Value(note),
       ),
     );
-    if (tagIds.isEmpty) return insert;
+    if (tagIds.isEmpty) return insert();
     return transaction(() async {
-      final id = await insert;
+      final id = await insert();
       await setTransactionTags(id, tagIds);
       return id;
     });

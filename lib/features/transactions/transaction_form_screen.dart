@@ -496,68 +496,81 @@ class _MovementFormScreenState extends ConsumerState<MovementFormScreen> {
     setState(() => _saving = true);
     final db = ref.read(databaseProvider);
     final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
     final note = _note.text.trim();
 
-    if (_isTransfer) {
-      if (_transfer case final tr?) {
-        await db.updateTransfer(
-          tr.transfer.copyWith(
-            fromAccountId: _fromId,
-            toAccountId: _toId,
+    // Tutto o niente: se qualcosa va storto non resta un movimento a metà e
+    // si può riprovare senza duplicarlo.
+    try {
+      await db.transaction(() async {
+        if (_isTransfer) {
+          if (_transfer case final tr?) {
+            await db.updateTransfer(
+              tr.transfer.copyWith(
+                fromAccountId: _fromId,
+                toAccountId: _toId,
+                amountCents: cents,
+                date: _date,
+                note: note,
+              ),
+            );
+          } else {
+            await db.addTransfer(
+              fromAccountId: _fromId!,
+              toAccountId: _toId!,
+              amountCents: cents,
+              date: _date,
+              note: note,
+            );
+          }
+        } else if (_tx case final tx?) {
+          await db.setTransactionTags(tx.tx.id, _tagIds);
+          await _saveAttachments(db, tx.tx.id);
+          await db.updateTransaction(
+            tx.tx.copyWith(
+              type: _txType,
+              amountCents: cents,
+              categoryId: _categoryId,
+              accountId: accountId,
+              voucherAccountId: Value(voucherAccountId),
+              voucherCents: voucherCents,
+              debtId: Value(debtId),
+              recurringExpenseId: Value(recurringId),
+              date: _date,
+              note: note,
+            ),
+          );
+        } else {
+          final id = await db.addTransaction(
+            type: _txType,
             amountCents: cents,
+            categoryId: _categoryId!,
+            accountId: accountId!,
+            voucherAccountId: voucherAccountId,
+            voucherCents: voucherCents,
+            debtId: debtId,
+            recurringExpenseId: recurringId,
             date: _date,
             note: note,
-          ),
-        );
-      } else {
-        await db.addTransfer(
-          fromAccountId: _fromId!,
-          toAccountId: _toId!,
-          amountCents: cents,
-          date: _date,
-          note: note,
-        );
-      }
-    } else if (_tx case final tx?) {
-      await db.setTransactionTags(tx.tx.id, _tagIds);
-      await _saveAttachments(db, tx.tx.id);
-      await db.updateTransaction(
-        tx.tx.copyWith(
-          type: _txType,
-          amountCents: cents,
-          categoryId: _categoryId,
-          accountId: accountId,
-          voucherAccountId: Value(voucherAccountId),
-          voucherCents: voucherCents,
-          debtId: Value(debtId),
-          recurringExpenseId: Value(recurringId),
-          date: _date,
-          note: note,
-        ),
+            tagIds: _tagIds,
+          );
+          await _saveAttachments(db, id);
+        }
+        // Pagando la prima scadenza aperta, non è più da confermare; per una
+        // successiva basta il collegamento (quelle prima restano da confermare).
+        if (match != null &&
+            match.isFirstOpen &&
+            !_isTransfer &&
+            _kind == MovementKind.expense) {
+          await db.markRecurringOccurrencePaid(match.item.id, match.dueDate);
+        }
+      });
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.errorMessage(e))),
       );
-    } else {
-      final id = await db.addTransaction(
-        type: _txType,
-        amountCents: cents,
-        categoryId: _categoryId!,
-        accountId: accountId!,
-        voucherAccountId: voucherAccountId,
-        voucherCents: voucherCents,
-        debtId: debtId,
-        recurringExpenseId: recurringId,
-        date: _date,
-        note: note,
-        tagIds: _tagIds,
-      );
-      await _saveAttachments(db, id);
-    }
-    // Pagando la prima scadenza aperta, non è più da confermare; per una
-    // successiva basta il collegamento (quelle prima restano da confermare).
-    if (match != null &&
-        match.isFirstOpen &&
-        !_isTransfer &&
-        _kind == MovementKind.expense) {
-      await db.markRecurringOccurrencePaid(match.item.id, match.dueDate);
+      if (mounted) setState(() => _saving = false);
+      return;
     }
     navigator.pop(true);
   }
