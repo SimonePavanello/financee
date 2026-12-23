@@ -4500,4 +4500,88 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get hintTagsMessage =>
       'Tags group transactions from different categories, such as a holiday or a project. Add them from the transaction form and find them in filters and reports.';
+
+  @override
+  String budgetFixedDue(Object due, Object free) {
+    return '$due of fixed expenses still to pay · $free free';
+  }
+
+  @override
+  String budgetFixedDueOver(Object due, Object over) {
+    return '$due of fixed expenses still to pay: you will go over by $over';
+  }
+
+  @override
+  String get budgetFixedDueHidden => 'Fixed expenses still to pay';
+
+  @override
+  String linkedRecurringPayment(Object name, Object date) {
+    return 'Payment of “$name” due $date';
+  }
+
+  @override
+  String get linkedRecurringHint =>
+      'Linked automatically: the due date will show as paid.';
+
+  @override
+  String linkedRecurringExisting(Object name) {
+    return 'Linked to the recurring expense “$name”';
+  }
+
+  @override
+  String get unlink => 'Unlink';
+
+  @override
+  String changeFromUsual(Object change, Object usual) {
+    return '$change compared to usual ($usual)';
+  }
+
+  @override
+  String get higherThanUsual => 'Higher than usual';
+
+  @override
+  String get lowerThanUsual => 'Lower than usual';
+
+  @override
+  String get unusualAmounts => 'Unusual amounts';
+
+  @override
+  String get unusualAmountsSubtitle => 'Recent payments that differ from usual';
+
+  @override
+  String amountInsteadOf(Object amount, Object usual) {
+    return '$amount instead of $usual';
+  }
+
+  @override
+  String get thisMonthCapital => 'This month';
+
+  @override
+  String get expectedIncome => 'Expected income';
+
+  @override
+  String get incomeAverageNote => '3-month average';
+
+  @override
+  String get incomeReceivedNote => 'already received';
+
+  @override
+  String get fixedExpensesLabel => 'Fixed expenses';
+
+  @override
+  String fixedStillDue(Object amount) {
+    return '$amount still to pay';
+  }
+
+  @override
+  String get fixedAllPaid => 'all paid';
+
+  @override
+  String get spendableLabel => 'Spendable';
+
+  @override
+  String get otherExpensesSoFar => 'Other spending so far';
+
+  @override
+  String get leftToSpend => 'Left to spend';
 }

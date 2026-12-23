@@ -30,7 +30,10 @@ numero di rate e rate già pagate; `amount_cents` è sempre il totale),
 `transactions` (entrate/uscite, ciascuna con conto e categoria; una spesa può
 avere una parte `voucher_cents` pagata dal conto dei buoni
 `voucher_account_id`, essere il pagamento di un debito `debt_id` ed essere
-generata da una spesa ricorrente `recurring_expense_id`),
+generata da una spesa ricorrente, o inserita a mano e collegata a una sua
+scadenza, `recurring_expense_id`; quelle collegate a mano possono avere una
+data diversa dalla scadenza: `RecurringExpenseItem` le porta sulla scadenza
+più vicina entro `matchWindowDays`),
 `transfers` (da conto → a conto), `savings_goals` (obiettivo di un conto:
 saldo da raggiungere e scadenza facoltativa), `budgets` (limite mensile di
 una categoria di spesa), `recurring_expenses` (importo, categoria, conto,

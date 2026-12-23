@@ -2719,5 +2719,68 @@
   "hintForecastTitle": "Previsione del saldo",
   "hintForecastMessage": "Dal saldo di oggi, dalle spese ricorrenti e dalla media delle spese variabili stima come andrà il saldo nei prossimi mesi e se rischia di scendere sotto zero.",
   "hintTagsTitle": "Etichette",
-  "hintTagsMessage": "Le etichette raggruppano movimenti di categorie diverse, come una vacanza o un progetto. Le aggiungi dal modulo del movimento e le ritrovi nei filtri e nei report."
+  "hintTagsMessage": "Le etichette raggruppano movimenti di categorie diverse, come una vacanza o un progetto. Le aggiungi dal modulo del movimento e le ritrovi nei filtri e nei report.",
+  "budgetFixedDue": "{due} di spese fisse ancora da pagare · liberi {free}",
+  "@budgetFixedDue": {
+    "placeholders": {
+      "due": {},
+      "free": {}
+    }
+  },
+  "budgetFixedDueOver": "{due} di spese fisse ancora da pagare: sforerai di {over}",
+  "@budgetFixedDueOver": {
+    "placeholders": {
+      "due": {},
+      "over": {}
+    }
+  },
+  "budgetFixedDueHidden": "Ci sono spese fisse ancora da pagare",
+  "linkedRecurringPayment": "Pagamento di «{name}» del {date}",
+  "@linkedRecurringPayment": {
+    "placeholders": {
+      "name": {},
+      "date": {}
+    }
+  },
+  "linkedRecurringHint": "Collegato in automatico: la scadenza risulterà pagata.",
+  "linkedRecurringExisting": "Collegato alla spesa ricorrente «{name}»",
+  "@linkedRecurringExisting": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "unlink": "Scollega",
+  "changeFromUsual": "{change} rispetto al solito ({usual})",
+  "@changeFromUsual": {
+    "placeholders": {
+      "change": {},
+      "usual": {}
+    }
+  },
+  "higherThanUsual": "Più alto del solito",
+  "lowerThanUsual": "Più basso del solito",
+  "unusualAmounts": "Importi insoliti",
+  "unusualAmountsSubtitle": "Pagamenti recenti diversi dal solito",
+  "amountInsteadOf": "{amount} invece di {usual}",
+  "@amountInsteadOf": {
+    "placeholders": {
+      "amount": {},
+      "usual": {}
+    }
+  },
+  "thisMonthCapital": "Questo mese",
+  "expectedIncome": "Entrate previste",
+  "incomeAverageNote": "media degli ultimi 3 mesi",
+  "incomeReceivedNote": "già ricevute",
+  "fixedExpensesLabel": "Spese fisse",
+  "fixedStillDue": "{amount} ancora da pagare",
+  "@fixedStillDue": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "fixedAllPaid": "tutte pagate",
+  "spendableLabel": "Spendibile",
+  "otherExpensesSoFar": "Altre spese finora",
+  "leftToSpend": "Resta da spendere"
 }

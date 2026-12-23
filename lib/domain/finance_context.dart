@@ -1397,6 +1397,7 @@ class FinanceSnapshot {
     month: month,
     today: today,
     warningPercent: budgetWarningPercent,
+    recurring: recurring,
   );
 
   static Map<String, Object?> budgetJson(BudgetStatus s) => {
@@ -1408,6 +1409,7 @@ class FinanceSnapshot {
     'percent': (s.ratio * 100).round(),
     'level': s.level.name,
     if (s.projectedCents != null) 'projected_end_of_month': s.projectedCents! / 100,
+    if (s.fixedDueCents > 0) 'recurring_still_due': s.fixedDueCents / 100,
   };
 
   Map<String, Object?> _getBudgets(Map<String, Object?> args) {

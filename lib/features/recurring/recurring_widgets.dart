@@ -254,6 +254,9 @@ class RecurringOccurrenceTile extends ConsumerWidget {
     final (status, statusColor) = occurrenceStatusLabel(o, today, scheme);
     final pending = o.status == OccurrenceStatus.pending;
     final willAutoRecord = pending && item.expense.autoRecord;
+    final anomaly = o.status == OccurrenceStatus.recorded
+        ? item.anomalyOn(o.date)
+        : null;
 
     return InkWell(
       borderRadius: BorderRadius.circular(16),
@@ -300,6 +303,14 @@ class RecurringOccurrenceTile extends ConsumerWidget {
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
+                            if (anomaly != null)
+                              TextSpan(
+                                text: ' · ${anomalyChangeLabel(anomaly)}',
+                                style: const TextStyle(
+                                  color: AppColors.warning,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                           ],
                         ),
                         maxLines: 1,
@@ -407,6 +418,7 @@ class RecurringOverviewCard extends ConsumerWidget {
     final upcoming = upcomingOccurrences(items, today, days: 14);
     final shownUpcoming = upcoming.take(pending.isEmpty ? 4 : 2).toList();
     final monthly = monthlyRecurringCents(items, today);
+    final anomalies = recentAnomalies(items, today);
     return AppCard(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
       child: Column(
@@ -421,6 +433,13 @@ class RecurringOverviewCard extends ConsumerWidget {
               child: Text(l10n.viewAllFeminine),
             ),
           ),
+          const SizedBox(height: 12),
+          const FixedMonthSummary(),
+          if (anomalies.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            for (final a in anomalies.take(2)) RecurringAnomalyTile(anomaly: a),
+            const Divider(indent: 58),
+          ],
           const SizedBox(height: 4),
           for (final (i, o) in pending.take(3).indexed) ...[
             if (i > 0) const Divider(indent: 58),
@@ -453,6 +472,209 @@ class RecurringOverviewCard extends ConsumerWidget {
                 ),
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "+58%" o "−20%" rispetto all'importo abituale.
+String anomalyChangeLabel(AmountAnomaly a) =>
+    '${a.isHigher ? '+' : '−'}${formatPercent(a.change.abs())}';
+
+/// "+58% rispetto al solito (60,00 €)".
+String anomalyChangeText(AmountAnomaly a) =>
+    l10n.changeFromUsual(anomalyChangeLabel(a), formatMoney(a.usualCents));
+
+/// Riga di un pagamento diverso dal solito: spesa, giorno e importi.
+class RecurringAnomalyTile extends StatelessWidget {
+  const RecurringAnomalyTile({super.key, required this.anomaly});
+
+  final RecurringAnomaly anomaly;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final a = anomaly.anomaly;
+    final item = anomaly.item;
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: () => showRecurringExpenseEditor(context, existing: item.expense),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        child: Row(
+          children: [
+            CategoryAvatar.icon(
+              icon: a.isHigher
+                  ? Icons.trending_up_rounded
+                  : Icons.trending_down_rounded,
+              color: AppColors.warning,
+              size: 42,
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.expense.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  SensitiveText(
+                    visibleText:
+                        '${formatShortDate(anomaly.date)} · '
+                        '${l10n.amountInsteadOf(formatMoney(a.paidCents), formatMoney(a.usualCents))}',
+                    hiddenText:
+                        '${formatShortDate(anomaly.date)} · '
+                        '${a.isHigher ? l10n.higherThanUsual : l10n.lowerThanUsual}',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              anomalyChangeLabel(a),
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: AppColors.warning,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Spese fisse del mese rispetto alle entrate: entrate previste, spese
+/// fisse (pagate e da pagare), quanto resta di spendibile e, tolte le altre
+/// spese, quanto resta da spendere.
+class FixedMonthSummary extends ConsumerWidget {
+  const FixedMonthSummary({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final m = ref.watch(fixedExpensesMonthProvider).asData?.value;
+    if (m == null || (m.fixedCents == 0 && !m.hasIncome)) {
+      return const SizedBox.shrink();
+    }
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final muted = scheme.onSurfaceVariant;
+
+    Widget row(
+      String label,
+      int cents, {
+      String? note,
+      String? hiddenNote,
+      bool strong = false,
+      bool negative = false,
+      Color? color,
+    }) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style:
+                      (strong
+                              ? theme.textTheme.bodyMedium
+                              : theme.textTheme.bodySmall)
+                          ?.copyWith(
+                            fontWeight: strong
+                                ? FontWeight.w800
+                                : FontWeight.w600,
+                          ),
+                ),
+                if (note != null)
+                  SensitiveText(
+                    visibleText: note,
+                    hiddenText: hiddenNote ?? note,
+                    style: theme.textTheme.labelSmall?.copyWith(color: muted),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          SensitiveText(
+            visibleText: negative
+                ? '−${formatMoney(cents)}'
+                : formatMoney(cents),
+            hiddenText: kHiddenAmount,
+            style:
+                (strong
+                        ? theme.textTheme.titleSmall
+                        : theme.textTheme.bodyMedium)
+                    ?.copyWith(fontWeight: FontWeight.w800, color: color),
+          ),
+        ],
+      ),
+    );
+
+    final fixedNote = m.fixedDueCents > 0
+        ? l10n.fixedStillDue(formatMoney(m.fixedDueCents))
+        : l10n.fixedAllPaid;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '${l10n.thisMonthCapital} · ${capitalize(formatMonthYear(m.month))}',
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: muted,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          if (m.hasIncome)
+            row(
+              l10n.expectedIncome,
+              m.expectedIncomeCents,
+              note: m.incomeFromAverage
+                  ? l10n.incomeAverageNote
+                  : l10n.incomeReceivedNote,
+              color: AppColors.income,
+            ),
+          row(
+            l10n.fixedExpensesLabel,
+            m.fixedCents,
+            note: fixedNote,
+            hiddenNote: m.fixedDueCents > 0
+                ? l10n.budgetFixedDueHidden
+                : l10n.fixedAllPaid,
+            negative: true,
+          ),
+          if (m.hasIncome) ...[
+            const Divider(height: 12),
+            row(l10n.spendableLabel, m.spendableCents, strong: true),
+            row(l10n.otherExpensesSoFar, m.variableSpentCents, negative: true),
+            row(
+              l10n.leftToSpend,
+              m.leftCents.abs(),
+              strong: true,
+              negative: m.leftCents < 0,
+              color: m.leftCents < 0 ? AppColors.expense : AppColors.income,
+            ),
+          ],
         ],
       ),
     );

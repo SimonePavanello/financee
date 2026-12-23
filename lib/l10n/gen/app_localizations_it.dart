@@ -4502,4 +4502,88 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get hintTagsMessage =>
       'Le etichette raggruppano movimenti di categorie diverse, come una vacanza o un progetto. Le aggiungi dal modulo del movimento e le ritrovi nei filtri e nei report.';
+
+  @override
+  String budgetFixedDue(Object due, Object free) {
+    return '$due di spese fisse ancora da pagare · liberi $free';
+  }
+
+  @override
+  String budgetFixedDueOver(Object due, Object over) {
+    return '$due di spese fisse ancora da pagare: sforerai di $over';
+  }
+
+  @override
+  String get budgetFixedDueHidden => 'Ci sono spese fisse ancora da pagare';
+
+  @override
+  String linkedRecurringPayment(Object name, Object date) {
+    return 'Pagamento di «$name» del $date';
+  }
+
+  @override
+  String get linkedRecurringHint =>
+      'Collegato in automatico: la scadenza risulterà pagata.';
+
+  @override
+  String linkedRecurringExisting(Object name) {
+    return 'Collegato alla spesa ricorrente «$name»';
+  }
+
+  @override
+  String get unlink => 'Scollega';
+
+  @override
+  String changeFromUsual(Object change, Object usual) {
+    return '$change rispetto al solito ($usual)';
+  }
+
+  @override
+  String get higherThanUsual => 'Più alto del solito';
+
+  @override
+  String get lowerThanUsual => 'Più basso del solito';
+
+  @override
+  String get unusualAmounts => 'Importi insoliti';
+
+  @override
+  String get unusualAmountsSubtitle => 'Pagamenti recenti diversi dal solito';
+
+  @override
+  String amountInsteadOf(Object amount, Object usual) {
+    return '$amount invece di $usual';
+  }
+
+  @override
+  String get thisMonthCapital => 'Questo mese';
+
+  @override
+  String get expectedIncome => 'Entrate previste';
+
+  @override
+  String get incomeAverageNote => 'media degli ultimi 3 mesi';
+
+  @override
+  String get incomeReceivedNote => 'già ricevute';
+
+  @override
+  String get fixedExpensesLabel => 'Spese fisse';
+
+  @override
+  String fixedStillDue(Object amount) {
+    return '$amount ancora da pagare';
+  }
+
+  @override
+  String get fixedAllPaid => 'tutte pagate';
+
+  @override
+  String get spendableLabel => 'Spendibile';
+
+  @override
+  String get otherExpensesSoFar => 'Altre spese finora';
+
+  @override
+  String get leftToSpend => 'Resta da spendere';
 }

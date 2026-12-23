@@ -433,6 +433,30 @@ Stream<List<RecurringExpenseItem>> watchRecurringItems(AppDatabase db) =>
       ),
     );
 
+/// Spese fisse del mese in corso rispetto alle entrate.
+final fixedExpensesMonthProvider =
+    StreamProvider.autoDispose<FixedExpensesMonth>((ref) {
+  final db = ref.watch(databaseProvider);
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  return combineLatestAll([
+    watchRecurringItems(db),
+    db.watchTransactionsBetween(
+      DateTime(
+        today.year,
+        today.month - FixedExpensesMonth.kIncomeHistoryMonths,
+      ),
+      DateTime(today.year, today.month + 1),
+    ),
+  ]).map(
+    (v) => FixedExpensesMonth.compute(
+      items: v[0] as List<RecurringExpenseItem>,
+      transactions: v[1] as List<TransactionWithCategory>,
+      today: today,
+    ),
+  );
+});
+
 // -----------------------------------------------------------------------------
 // Retribuzione (RAL e RAT)
 // -----------------------------------------------------------------------------
@@ -565,6 +589,7 @@ final budgetStatusesProvider = StreamProvider.autoDispose
     db.watchBudgets(),
     db.watchCategories(),
     db.watchTransactionsBetween(start, DateTime(start.year, start.month + 1)),
+    watchRecurringItems(db),
   ]).map(
     (v) => BudgetStatus.compute(
       budgets: v[0] as List<BudgetEntity>,
@@ -573,6 +598,7 @@ final budgetStatusesProvider = StreamProvider.autoDispose
       month: start,
       today: DateTime.now(),
       warningPercent: warning,
+      recurring: v[3] as List<RecurringExpenseItem>,
     ),
   );
 });
