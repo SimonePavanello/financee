@@ -1042,6 +1042,34 @@ void main() {
       expect(await db.watchTagUsage().first, {work: 1});
     });
 
+    test('con etichette non si blocca se è in corso un\'altra transazione',
+        () async {
+      // Come sul telefono: database in un isolate separato.
+      final dir = Directory.systemTemp.createTempSync('financee_lock');
+      final other = AppDatabase(
+        NativeDatabase.createInBackground(File('${dir.path}/db.sqlite')),
+      );
+      final category = (await other.getCategories())
+          .firstWhere((c) => c.type == TxType.expense);
+      final account = (await other.getAccounts()).single;
+      final tag = await other.createTag(name: 'Vacanza', color: 1);
+      for (var i = 0; i < 5; i++) {
+        final busy = other.transaction(() => other.getAccounts());
+        final add = other.addTransaction(
+          type: TxType.expense,
+          amountCents: 1000,
+          categoryId: category.id,
+          accountId: account.id,
+          date: DateTime(2026, 12, 23),
+          tagIds: [tag],
+        );
+        await Future.wait([busy, add]).timeout(const Duration(seconds: 5));
+      }
+      expect(await other.watchTagUsage().first, {tag: 5});
+      await other.close();
+      dir.deleteSync(recursive: true);
+    });
+
     test('eliminando l\'etichetta il movimento resta', () async {
       final trip = await db.createTag(name: 'Vacanza', color: 1);
       final id = await expense('Hotel', tagIds: [trip]);
