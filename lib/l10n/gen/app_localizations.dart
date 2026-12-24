@@ -7693,6 +7693,204 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Resta da spendere'**
   String get leftToSpend;
+
+  /// No description provided for @syncDevices.
+  ///
+  /// In it, this message translates to:
+  /// **'Sincronizza dispositivi'**
+  String get syncDevices;
+
+  /// No description provided for @syncDevicesSubtitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Copia i dati da un dispositivo all\'altro con un codice QR, sulla stessa rete Wi-Fi e senza server'**
+  String get syncDevicesSubtitle;
+
+  /// No description provided for @syncShowQr.
+  ///
+  /// In it, this message translates to:
+  /// **'Mostra il codice QR'**
+  String get syncShowQr;
+
+  /// No description provided for @syncShowQrSubtitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Su questo dispositivo ci sono i dati giusti'**
+  String get syncShowQrSubtitle;
+
+  /// No description provided for @syncScanQr.
+  ///
+  /// In it, this message translates to:
+  /// **'Scansiona il codice QR'**
+  String get syncScanQr;
+
+  /// No description provided for @syncScanQrSubtitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Allinea questo dispositivo all\'altro'**
+  String get syncScanQrSubtitle;
+
+  /// No description provided for @syncPreparing.
+  ///
+  /// In it, this message translates to:
+  /// **'Preparo i dati…'**
+  String get syncPreparing;
+
+  /// No description provided for @syncShowHow.
+  ///
+  /// In it, this message translates to:
+  /// **'Sull\'altro dispositivo apri Impostazioni > Sincronizza dispositivi > Scansiona il codice QR.'**
+  String get syncShowHow;
+
+  /// No description provided for @syncShowNotes.
+  ///
+  /// In it, this message translates to:
+  /// **'Tieni aperta questa schermata: tutti e due i dispositivi devono essere sulla stessa rete Wi-Fi. Il codice vale una volta sola, per 5 minuti: non mostrarlo ad altri.'**
+  String get syncShowNotes;
+
+  /// No description provided for @syncSent.
+  ///
+  /// In it, this message translates to:
+  /// **'Dati inviati'**
+  String get syncSent;
+
+  /// No description provided for @syncSentMessage.
+  ///
+  /// In it, this message translates to:
+  /// **'Completa la sincronizzazione sull\'altro dispositivo. I dati di questo dispositivo non sono cambiati.'**
+  String get syncSentMessage;
+
+  /// No description provided for @syncCodeExpired.
+  ///
+  /// In it, this message translates to:
+  /// **'Codice scaduto'**
+  String get syncCodeExpired;
+
+  /// No description provided for @syncCodeExpiredMessage.
+  ///
+  /// In it, this message translates to:
+  /// **'Per sicurezza il codice vale 5 minuti.'**
+  String get syncCodeExpiredMessage;
+
+  /// No description provided for @syncNewCode.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuovo codice'**
+  String get syncNewCode;
+
+  /// No description provided for @syncFailedTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Sincronizzazione non riuscita'**
+  String get syncFailedTitle;
+
+  /// No description provided for @syncRetry.
+  ///
+  /// In it, this message translates to:
+  /// **'Riprova'**
+  String get syncRetry;
+
+  /// No description provided for @syncScanHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Inquadra il codice mostrato dall\'altro dispositivo'**
+  String get syncScanHint;
+
+  /// No description provided for @syncNotACode.
+  ///
+  /// In it, this message translates to:
+  /// **'Questo non è un codice di sincronizzazione di Financee.'**
+  String get syncNotACode;
+
+  /// No description provided for @syncCameraDenied.
+  ///
+  /// In it, this message translates to:
+  /// **'Per leggere il codice permetti a Financee di usare la fotocamera nelle impostazioni del dispositivo.'**
+  String get syncCameraDenied;
+
+  /// No description provided for @syncCameraUnavailable.
+  ///
+  /// In it, this message translates to:
+  /// **'La fotocamera non è disponibile.'**
+  String get syncCameraUnavailable;
+
+  /// No description provided for @syncReceiving.
+  ///
+  /// In it, this message translates to:
+  /// **'Ricevo i dati dall\'altro dispositivo…'**
+  String get syncReceiving;
+
+  /// No description provided for @syncReceivingHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Se compare la richiesta, permetti l\'accesso ai dispositivi sulla rete locale.'**
+  String get syncReceivingHint;
+
+  /// No description provided for @syncReceivedData.
+  ///
+  /// In it, this message translates to:
+  /// **'Dati dell\'altro dispositivo'**
+  String get syncReceivedData;
+
+  /// No description provided for @syncReplaceWarning.
+  ///
+  /// In it, this message translates to:
+  /// **'I dati di questo dispositivo verranno sostituiti: quelli inseriti solo qui non ci saranno più. Prima ne viene salvata una copia.'**
+  String get syncReplaceWarning;
+
+  /// No description provided for @syncAlign.
+  ///
+  /// In it, this message translates to:
+  /// **'Allinea questo dispositivo'**
+  String get syncAlign;
+
+  /// No description provided for @syncReplaceMessage.
+  ///
+  /// In it, this message translates to:
+  /// **'Conti, movimenti e tutto il resto su questo dispositivo diventeranno uguali a quelli dell\'altro. Prima viene salvata una copia dei dati attuali.'**
+  String get syncReplaceMessage;
+
+  /// No description provided for @syncDone.
+  ///
+  /// In it, this message translates to:
+  /// **'Dispositivi allineati'**
+  String get syncDone;
+
+  /// No description provided for @syncDoneMessage.
+  ///
+  /// In it, this message translates to:
+  /// **'Questo dispositivo ha ora gli stessi dati dell\'altro.'**
+  String get syncDoneMessage;
+
+  /// No description provided for @syncSafetyCopy.
+  ///
+  /// In it, this message translates to:
+  /// **'I dati di prima sono in {folder}, nel file {file}.'**
+  String syncSafetyCopy(Object folder, Object file);
+
+  /// No description provided for @syncNoNetwork.
+  ///
+  /// In it, this message translates to:
+  /// **'Collega il dispositivo a una rete Wi-Fi e riprova.'**
+  String get syncNoNetwork;
+
+  /// No description provided for @syncUnreachable.
+  ///
+  /// In it, this message translates to:
+  /// **'L\'altro dispositivo non risponde. Controlla che siano sulla stessa rete Wi-Fi, che il codice sia ancora sullo schermo e che Financee possa accedere alla rete locale.'**
+  String get syncUnreachable;
+
+  /// No description provided for @syncExpired.
+  ///
+  /// In it, this message translates to:
+  /// **'Il codice non è più valido: mostrane uno nuovo sull\'altro dispositivo.'**
+  String get syncExpired;
+
+  /// No description provided for @syncDamaged.
+  ///
+  /// In it, this message translates to:
+  /// **'I dati ricevuti non sono leggibili. Riprova con un nuovo codice.'**
+  String get syncDamaged;
 }
 
 class _AppLocalizationsDelegate

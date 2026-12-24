@@ -6,7 +6,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Financee uses the camera to photograph receipts and fill in expenses."
+            "value": "Financee uses the camera to photograph receipts and to read another device's QR code."
           }
         }
       }
@@ -37,6 +37,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Financee opens the photos you choose to read receipts and fill in expenses."
+          }
+        }
+      }
+    },
+    "NSLocalNetworkUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Financee connects to your other device on the same Wi-Fi network to copy the data."
           }
         }
       }

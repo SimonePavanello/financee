@@ -313,6 +313,15 @@ cambia nulla. Se non fai un backup da 30 giorni, la dashboard te lo ricorda.
 Gli allegati sono compresi nel backup; per un file più leggero puoi
 escluderli dalle impostazioni.
 
+### 🔄 Sincronizza dispositivi
+Da Impostazioni un dispositivo mostra un codice QR e l'altro lo scansiona:
+dopo un'anteprima e una conferma, chi scansiona diventa una copia del primo
+(allegati e valuta compresi). I dati passano direttamente da un dispositivo
+all'altro sulla stessa rete Wi-Fi, cifrati e senza server; il codice vale
+una volta sola, per 5 minuti. È una copia, non un'unione: i dati inseriti
+solo sul dispositivo che scansiona vengono sostituiti, dopo averne salvata
+una copia. Disponibile su iOS e Android, non sul web.
+
 ## Provala
 
 Serve [Flutter](https://docs.flutter.dev/get-started/install) (canale

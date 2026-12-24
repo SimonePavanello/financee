@@ -18,6 +18,8 @@ import '../salary/salary_screen.dart';
 import '../categories/categories_screen.dart';
 import '../onboarding/onboarding_state.dart';
 import '../shell/nav_tabs.dart';
+import '../sync/sync_screens.dart';
+import '../sync/sync_transport.dart';
 import 'currency_widgets.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -170,6 +172,10 @@ class SettingsScreen extends ConsumerWidget {
                 const SizedBox(height: 20),
                 const BackupSettingsCard(),
                 const SizedBox(height: 20),
+                if (syncSupported) ...[
+                  const SyncSettingsCard(),
+                  const SizedBox(height: 20),
+                ],
                 const AssistantSettingsCard(),
                 const SizedBox(height: 20),
                 const _GuideCard(),

@@ -114,7 +114,9 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Financee usa la fotocamera per fotografare gli scontrini e compilare le spese.</string>
+	<string>Financee usa la fotocamera per fotografare gli scontrini e per leggere il codice QR di un altro dispositivo.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Financee si collega all'altro tuo dispositivo sulla stessa rete Wi-Fi per copiare i dati.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Financee usa il microfono per farti fare domande a voce all'assistente.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

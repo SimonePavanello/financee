@@ -97,21 +97,8 @@ class _RestoreBackupScreenState extends ConsumerState<RestoreBackupScreen> {
         );
         return;
       }
-      await ref.read(databaseProvider).restoreBackup(backup);
-      final prefs = ref.read(sharedPreferencesProvider);
-      for (final MapEntry(:key, :value) in backup.settings.entries) {
-        switch (value) {
-          case final int v:
-            await prefs.setInt(key, v);
-          case final String v:
-            await prefs.setString(key, v);
-          case final bool v:
-            await prefs.setBool(key, v);
-        }
-      }
-      ref.invalidate(mealVoucherValueProvider);
+      await applyAppBackup(ref, backup);
       ref.read(lastBackupProvider.notifier).set(backup.createdAt);
-      ref.read(accountFilterProvider.notifier).set(null);
       setState(() => _done = true);
     } on BackupIntegrityException catch (e) {
       setState(() => _error = e.toString());
@@ -163,10 +150,13 @@ class _RestoreBackupScreenState extends ConsumerState<RestoreBackupScreen> {
                     ),
                   )
                 else ...[
-                  _PreviewCard(
-                    fileName: _fileName!,
+                  BackupPreviewCard(
+                    title: _fileName!,
                     backup: backup,
-                    onChange: _busy ? null : _pickFile,
+                    trailing: TextButton(
+                      onPressed: _busy ? null : _pickFile,
+                      child: Text(l10n.changeAction),
+                    ),
                   ),
                   const SizedBox(height: 16),
                   AppCard(
@@ -241,16 +231,17 @@ String _time(DateTime d) =>
     '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 
 /// Cosa contiene il backup, confrontato con i dati attuali.
-class _PreviewCard extends ConsumerWidget {
-  const _PreviewCard({
-    required this.fileName,
+class BackupPreviewCard extends ConsumerWidget {
+  const BackupPreviewCard({
+    super.key,
+    required this.title,
     required this.backup,
-    required this.onChange,
+    this.trailing,
   });
 
-  final String fileName;
+  final String title;
   final BackupFile backup;
-  final VoidCallback? onChange;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -268,13 +259,10 @@ class _PreviewCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SectionHeader(
-            title: fileName,
+            title: title,
             subtitle:
                 l10n.createdOnAt(formatDate(backup.createdAt), _time(backup.createdAt)),
-            trailing: TextButton(
-              onPressed: onChange,
-              child: Text(l10n.changeAction),
-            ),
+            trailing: trailing,
           ),
           const SizedBox(height: 14),
           Wrap(

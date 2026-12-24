@@ -41,6 +41,9 @@ dependencies:
   timezone: ^0.11.2
   app_links: ^7.2.2
   home_widget: ^0.11.0
+  qr_flutter: ^4.1.0
+  mobile_scanner: ^7.5.1
+  cryptography: ^2.9.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
