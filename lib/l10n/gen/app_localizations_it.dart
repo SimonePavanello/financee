@@ -4586,4 +4586,121 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get leftToSpend => 'Resta da spendere';
+
+  @override
+  String get syncDevices => 'Sincronizza dispositivi';
+
+  @override
+  String get syncDevicesSubtitle =>
+      'Copia i dati da un dispositivo all\'altro con un codice QR, sulla stessa rete Wi-Fi e senza server';
+
+  @override
+  String get syncShowQr => 'Mostra il codice QR';
+
+  @override
+  String get syncShowQrSubtitle =>
+      'Su questo dispositivo ci sono i dati giusti';
+
+  @override
+  String get syncScanQr => 'Scansiona il codice QR';
+
+  @override
+  String get syncScanQrSubtitle => 'Allinea questo dispositivo all\'altro';
+
+  @override
+  String get syncPreparing => 'Preparo i dati…';
+
+  @override
+  String get syncShowHow =>
+      'Sull\'altro dispositivo apri Impostazioni > Sincronizza dispositivi > Scansiona il codice QR.';
+
+  @override
+  String get syncShowNotes =>
+      'Tieni aperta questa schermata: tutti e due i dispositivi devono essere sulla stessa rete Wi-Fi. Il codice vale una volta sola, per 5 minuti: non mostrarlo ad altri.';
+
+  @override
+  String get syncSent => 'Dati inviati';
+
+  @override
+  String get syncSentMessage =>
+      'Completa la sincronizzazione sull\'altro dispositivo. I dati di questo dispositivo non sono cambiati.';
+
+  @override
+  String get syncCodeExpired => 'Codice scaduto';
+
+  @override
+  String get syncCodeExpiredMessage => 'Per sicurezza il codice vale 5 minuti.';
+
+  @override
+  String get syncNewCode => 'Nuovo codice';
+
+  @override
+  String get syncFailedTitle => 'Sincronizzazione non riuscita';
+
+  @override
+  String get syncRetry => 'Riprova';
+
+  @override
+  String get syncScanHint =>
+      'Inquadra il codice mostrato dall\'altro dispositivo';
+
+  @override
+  String get syncNotACode =>
+      'Questo non è un codice di sincronizzazione di Financee.';
+
+  @override
+  String get syncCameraDenied =>
+      'Per leggere il codice permetti a Financee di usare la fotocamera nelle impostazioni del dispositivo.';
+
+  @override
+  String get syncCameraUnavailable => 'La fotocamera non è disponibile.';
+
+  @override
+  String get syncReceiving => 'Ricevo i dati dall\'altro dispositivo…';
+
+  @override
+  String get syncReceivingHint =>
+      'Se compare la richiesta, permetti l\'accesso ai dispositivi sulla rete locale.';
+
+  @override
+  String get syncReceivedData => 'Dati dell\'altro dispositivo';
+
+  @override
+  String get syncReplaceWarning =>
+      'I dati di questo dispositivo verranno sostituiti: quelli inseriti solo qui non ci saranno più. Prima ne viene salvata una copia.';
+
+  @override
+  String get syncAlign => 'Allinea questo dispositivo';
+
+  @override
+  String get syncReplaceMessage =>
+      'Conti, movimenti e tutto il resto su questo dispositivo diventeranno uguali a quelli dell\'altro. Prima viene salvata una copia dei dati attuali.';
+
+  @override
+  String get syncDone => 'Dispositivi allineati';
+
+  @override
+  String get syncDoneMessage =>
+      'Questo dispositivo ha ora gli stessi dati dell\'altro.';
+
+  @override
+  String syncSafetyCopy(Object folder, Object file) {
+    return 'I dati di prima sono in $folder, nel file $file.';
+  }
+
+  @override
+  String get syncNoNetwork =>
+      'Collega il dispositivo a una rete Wi-Fi e riprova.';
+
+  @override
+  String get syncUnreachable =>
+      'L\'altro dispositivo non risponde. Controlla che siano sulla stessa rete Wi-Fi, che il codice sia ancora sullo schermo e che Financee possa accedere alla rete locale.';
+
+  @override
+  String get syncExpired =>
+      'Il codice non è più valido: mostrane uno nuovo sull\'altro dispositivo.';
+
+  @override
+  String get syncDamaged =>
+      'I dati ricevuti non sono leggibili. Riprova con un nuovo codice.';
 }

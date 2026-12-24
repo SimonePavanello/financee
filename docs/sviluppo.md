@@ -79,6 +79,17 @@ secondi dal 1970), più la versione dello schema da cui è stato creato.
 Formato e ripristino sono in `lib/data/backup/backup.dart`; si ripristinano
 anche i backup creati quando l'app si chiamava Financiee.
 
+## Sincronizzazione tra dispositivi
+
+Chi invia (`SyncSender` in `lib/features/sync/sync_transport_io.dart`) apre
+un server HTTP su una porta libera e offre un backup completo compresso e
+cifrato (AES-256-GCM). Il QR (`lib/data/sync/sync_code.dart`) contiene
+indirizzi IP locali, porta, un percorso casuale e la chiave: la chiave non
+passa mai dalla rete. Chi riceve scarica, decifra, conferma con un `POST` (da
+lì il codice non vale più) e ripristina come da un file di backup. Su iOS la
+prima connessione fa comparire la richiesta per la rete locale e fallisce
+finché non viene accettata: per questo si riprova per 30 secondi.
+
 ## Lingue
 
 I testi sono nei file ARB `lib/l10n/app_it.arb` (il modello) e

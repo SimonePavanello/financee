@@ -14,16 +14,36 @@ import 'restore_backup_screen.dart';
 /// Dopo quanti giorni dall'ultimo backup la dashboard lo ricorda.
 const kBackupReminderDays = 30;
 
-/// Copia di tutti i dati con le impostazioni da conservare.
-Future<BackupFile> createAppBackup(WidgetRef ref) {
+/// Copia di tutti i dati con le impostazioni da conservare. Gli allegati
+/// seguono la scelta delle impostazioni, se [includeAttachments] è `null`.
+Future<BackupFile> createAppBackup(WidgetRef ref, {bool? includeAttachments}) {
   final prefs = ref.read(sharedPreferencesProvider);
   return ref.read(databaseProvider).createBackup(
-    includeAttachments: ref.read(backupAttachmentsProvider),
+    includeAttachments:
+        includeAttachments ?? ref.read(backupAttachmentsProvider),
     settings: {
       for (final k in kBackupSettingKeys)
         if (prefs.get(k) case final Object v) k: v,
     },
   );
+}
+
+/// Sostituisce tutti i dati e le impostazioni con quelli di [backup].
+Future<void> applyAppBackup(WidgetRef ref, BackupFile backup) async {
+  await ref.read(databaseProvider).restoreBackup(backup);
+  final prefs = ref.read(sharedPreferencesProvider);
+  for (final MapEntry(:key, :value) in backup.settings.entries) {
+    switch (value) {
+      case final int v:
+        await prefs.setInt(key, v);
+      case final String v:
+        await prefs.setString(key, v);
+      case final bool v:
+        await prefs.setBool(key, v);
+    }
+  }
+  ref.invalidate(mealVoucherValueProvider);
+  ref.read(accountFilterProvider.notifier).set(null);
 }
 
 /// Esporta un backup (web: download; Android: menu di condivisione) e

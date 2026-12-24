@@ -4584,4 +4584,120 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get leftToSpend => 'Left to spend';
+
+  @override
+  String get syncDevices => 'Sync devices';
+
+  @override
+  String get syncDevicesSubtitle =>
+      'Copy your data from one device to another with a QR code, on the same Wi-Fi network and without a server';
+
+  @override
+  String get syncShowQr => 'Show the QR code';
+
+  @override
+  String get syncShowQrSubtitle => 'This device has the right data';
+
+  @override
+  String get syncScanQr => 'Scan the QR code';
+
+  @override
+  String get syncScanQrSubtitle => 'Align this device with the other one';
+
+  @override
+  String get syncPreparing => 'Preparing the data…';
+
+  @override
+  String get syncShowHow =>
+      'On the other device open Settings > Sync devices > Scan the QR code.';
+
+  @override
+  String get syncShowNotes =>
+      'Keep this screen open: both devices must be on the same Wi-Fi network. The code works once, for 5 minutes: don\'t show it to anyone else.';
+
+  @override
+  String get syncSent => 'Data sent';
+
+  @override
+  String get syncSentMessage =>
+      'Finish syncing on the other device. The data on this device hasn\'t changed.';
+
+  @override
+  String get syncCodeExpired => 'Code expired';
+
+  @override
+  String get syncCodeExpiredMessage =>
+      'For security, the code works for 5 minutes.';
+
+  @override
+  String get syncNewCode => 'New code';
+
+  @override
+  String get syncFailedTitle => 'Sync failed';
+
+  @override
+  String get syncRetry => 'Try again';
+
+  @override
+  String get syncScanHint =>
+      'Point the camera at the code shown on the other device';
+
+  @override
+  String get syncNotACode => 'This isn\'t a Financee sync code.';
+
+  @override
+  String get syncCameraDenied =>
+      'To read the code, allow Financee to use the camera in the device settings.';
+
+  @override
+  String get syncCameraUnavailable => 'The camera isn\'t available.';
+
+  @override
+  String get syncReceiving => 'Receiving the data from the other device…';
+
+  @override
+  String get syncReceivingHint =>
+      'If asked, allow access to devices on your local network.';
+
+  @override
+  String get syncReceivedData => 'Data from the other device';
+
+  @override
+  String get syncReplaceWarning =>
+      'The data on this device will be replaced: anything entered only here will be gone. A copy is saved first.';
+
+  @override
+  String get syncAlign => 'Align this device';
+
+  @override
+  String get syncReplaceMessage =>
+      'Accounts, transactions and everything else on this device will match the other one. A copy of the current data is saved first.';
+
+  @override
+  String get syncDone => 'Devices aligned';
+
+  @override
+  String get syncDoneMessage =>
+      'This device now has the same data as the other one.';
+
+  @override
+  String syncSafetyCopy(Object folder, Object file) {
+    return 'The previous data is in $folder, in the file $file.';
+  }
+
+  @override
+  String get syncNoNetwork =>
+      'Connect the device to a Wi-Fi network and try again.';
+
+  @override
+  String get syncUnreachable =>
+      'The other device isn\'t responding. Check that both are on the same Wi-Fi network, that the code is still on screen and that Financee can access the local network.';
+
+  @override
+  String get syncExpired =>
+      'The code is no longer valid: show a new one on the other device.';
+
+  @override
+  String get syncDamaged =>
+      'The received data can\'t be read. Try again with a new code.';
 }
